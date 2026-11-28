@@ -29,8 +29,9 @@ This repository contains a modular Python data pipeline that ingests, transforms
 - Python
 - Polars
 - Requests
-- PostgreSQL (downstream integration)
+- PostgreSQL 16 (psycopg driver)
 - Pytest
+- GitHub Actions (continuous integration)
 - Git/GitHub
 
 ## Data Pipeline Architecture
@@ -89,6 +90,9 @@ Key columns:
 - city_mpg: City fuel efficiency
 - highway_mpg: Highway fuel efficiency
 - fuel_type: Regular or premium gasoline
+- base_model: EPA's grouping of trims (for example "330i xDrive" belongs to "3 Series")
+- vehicle_class, engine_displ_l, cylinders, transmission, drive, powertrain: EPA specifications
+- epa_annual_fuel_cost: EPA's own national fuel cost estimate
 
 Current scope: 2,390 configurations across seven manufacturers, model years 2020-2025.
 
@@ -132,23 +136,25 @@ Current output: 20,157 observations across 28 geographic areas, covering January
 - `nhtsa_expanded_lookup_status.csv`: Expanded recall lookup audit.
 - `recall_targets.csv`: Make/model/year combinations selected for expanded API retrieval.
 
-## PostgreSQL Handoff
+## Database (PostgreSQL)
 
-The three primary cleaned datasets are intended for relational database integration.
+The cleaned datasets are stored in PostgreSQL 16, in a schema named `autoatlas`.
 
-Suggested tables:
+- Schema, views and query functions: `sql/01_schema.sql`, `sql/02_queries.sql`
+- Entity-relationship diagram: [`sql/ERD.md`](sql/ERD.md)
+- Design decisions and how the CSVs become tables: [`sql/README.md`](sql/README.md)
 
-- vehicles
-- recalls
-- gas_prices
+Load the data (creates or updates the schema first, and is safe to re-run):
 
-EPA vehicle_id uniquely identifies vehicle configurations.
+    export DATABASE_URL=postgresql://user:password@localhost:5432/autoatlas
+    python -m src.load_postgres --init
 
-NHTSA campaign_number identifies recall campaigns but is not unique across vehicle models and model years. A composite key or separate recall relationship table is needed.
+The connection string is read from the `DATABASE_URL` environment variable and is never stored in the repository.
 
-Gasoline prices can be identified by date, region, and fuel grade.
+The loader groups the 2,390 EPA configurations into 559 cars (make, base model, year), translates NHTSA model names to those cars, and maps EIA regions and fuel grades to EIA codes. The dashboard reads one function:
 
-The downstream team will design the relational schema, implement SQL queries, and calculate estimated annual fuel expenses.
+    SELECT * FROM autoatlas.compare_vehicles(
+        ARRAY['TOYOTA|RAV4|2021', 'HONDA|CR-V|2021'], 'NUS', 12000);
 
 ## Data Quality and Limitations
 
@@ -167,6 +173,8 @@ EPA and NHTSA do not consistently use identical model names.
 Current validation identified 662 candidate vehicle-recall links involving 228 EPA vehicle configurations.
 
 The remaining 2,162 configurations lack an exact-name recall candidate in the collected data. This does not mean they have zero recalls.
+
+In the database, trims are grouped into cars, which raises coverage: 1,269 of the 2,390 configurations belong to a car whose recall lookup was run. `compare_vehicles` returns `recalls_checked`, which is false for cars that were never looked up.
 
 Candidate matches are not verified trim- or VIN-specific recall applicability.
 
@@ -194,12 +202,17 @@ Fuel expenses are estimates based on vehicle MPG, gasoline grade, regional price
 
 ## Testing
 
-Six automated tests currently validate vehicle specifications, recall records, gasoline prices, model normalization, candidate links, and unmatched-vehicle coverage.
+    python -m pytest tests/ -v          # Python tests
+    tests/run_tests.sh                  # SQL tests (needs DATABASE_URL, empty test database)
 
-Latest result: 6 tests passed.
+- **Ingestion and cleaning** (`tests/test_transform.py`, 6 tests): vehicle specifications, recall records, gasoline prices, model normalization, candidate links, and unmatched-vehicle coverage.
+- **Database loader** (`tests/test_load.py`, 11 tests): trim grouping, NHTSA name matching, recall splitting, EIA codes, key uniqueness and foreign keys on the real files, and one end-to-end run from the CSV files through PostgreSQL to `compare_vehicles`. The end-to-end test runs when `TEST_DATABASE_URL` is set.
+- **Database** (`tests/test_db.sql`, 35 assertions): constraints, views and functions, run by `tests/run_tests.sh`.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of these against a PostgreSQL 16 container on every pull request and every push to `main`.
 
 ## Project Collaboration
 
 This ingestion and transformation pipeline is designed for integration into the shared AutoAtlas project repository.
 
-Subsequent development includes PostgreSQL integration, SQL analytics, orchestration, dashboard development, Docker, and CI/CD.
+PostgreSQL storage, SQL analytics, automated tests and continuous integration are in place. Subsequent development includes orchestration, dashboard development, Docker, and deployment.
