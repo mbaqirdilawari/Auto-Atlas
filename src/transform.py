@@ -29,6 +29,15 @@ def clean_epa():
             "highway08",
             "fuelType1",
             "fuelType2",
+            # Extra fields the PostgreSQL schema stores (see sql/README.md)
+            "baseModel",
+            "VClass",
+            "displ",
+            "cylinders",
+            "trany",
+            "drive",
+            "atvType",
+            "fuelCost08",
         ],
         infer_schema_length=0,
     )
@@ -46,6 +55,15 @@ def clean_epa():
         pl.col("highway08").cast(pl.Float64, strict=False).alias("highway_mpg"),
         pl.col("fuelType1").str.strip_chars().alias("fuel_type"),
         pl.col("fuelType2").str.strip_chars().alias("secondary_fuel"),
+        # baseModel is EPA's own grouping of trims, e.g. "330i xDrive" -> "3 Series"
+        pl.col("baseModel").str.strip_chars().alias("base_model"),
+        pl.col("VClass").str.strip_chars().alias("vehicle_class"),
+        pl.col("displ").cast(pl.Float64, strict=False).alias("engine_displ_l"),
+        pl.col("cylinders").cast(pl.Int32, strict=False).alias("cylinders"),
+        pl.col("trany").str.strip_chars().alias("transmission"),
+        pl.col("drive").str.strip_chars().alias("drive"),
+        pl.col("atvType").str.strip_chars().alias("powertrain"),
+        pl.col("fuelCost08").cast(pl.Int32, strict=False).alias("epa_annual_fuel_cost"),
     )
 
     # 3. Filter manufacturers, years, and fuel types
