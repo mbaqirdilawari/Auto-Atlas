@@ -84,7 +84,7 @@ A `Makefile` wraps the common commands:
     make test        # tests that need no database
     make test-all    # every test, as CI runs them
 
-Run `make help` for the full list.
+Run `make help` for the full list. `make test-all`, `make pipeline` and `make db-reset` delete or overwrite data, so they ask for confirmation first. `make test-all` also refuses to run unless the test database's name contains `test`.
 
 ## Processed Datasets
 
