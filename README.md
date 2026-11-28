@@ -73,6 +73,19 @@ Run automated tests:
 
     python -m pytest tests/ -v
 
+### Shortcuts
+
+A `Makefile` wraps the common commands:
+
+    make install     # create .venv and install dependencies
+    make db-up       # start a local PostgreSQL 16 in Docker
+    make load        # create the schema and load the cleaned CSVs
+    make psql        # open a SQL prompt
+    make test        # tests that need no database
+    make test-all    # every test, as CI runs them
+
+Run `make help` for the full list.
+
 ## Processed Datasets
 
 The pipeline generates three primary datasets in `data/processed/`.
