@@ -1,0 +1,406 @@
+"""Reshape the cleaned CSVs into the tables defined in sql/01_schema.sql.
+
+Everything here is plain Polars: DataFrames in, DataFrames out, no database.
+That keeps the logic testable without PostgreSQL. src/load_postgres.py does
+the actual inserts.
+
+The main idea is the "car": one row per make + model + year, e.g.
+'TOYOTA|RAV4|2021'. EPA lists every trim separately ("RAV4 AWD LE",
+"RAV4 Hybrid AWD"), so the trims are grouped under EPA's own baseModel. NHTSA
+spells models its own way ("330I" in one year, "3 SERIES" in another), so
+each NHTSA name is translated to a car and the translation is kept in
+vehicle_name_map.
+"""
+
+from pathlib import Path
+
+import polars as pl
+
+from src.build_model_mapping import normalize_model
+
+PROCESSED_DIR = Path(__file__).resolve().parent.parent / "data" / "processed"
+
+# EIA area codes, read from the "Sourcekey" row of the EIA workbook
+# (for example EMM_EPMR_PTE_NUS_DPG is U.S. regular gasoline).
+EIA_REGION_CODES = {
+    "U.S.": "NUS",
+    "East Coast": "R10",
+    "New England (PADD 1A)": "R1X",
+    "Central Atlantic (PADD 1B)": "R1Y",
+    "Lower Atlantic (PADD 1C)": "R1Z",
+    "Midwest": "R20",
+    "Gulf Coast": "R30",
+    "Rocky Mountain": "R40",
+    "West Coast": "R50",
+    "California": "SCA",
+    "Colorado": "SCO",
+    "Florida": "SFL",
+    "Massachusetts": "SMA",
+    "Minnesota": "SMN",
+    "New York": "SNY",
+    "Ohio": "SOH",
+    "Texas": "STX",
+    "Washington": "SWA",
+    "Boston, MA": "YBOS",
+    "Chicago": "YORD",
+    "Cleveland, OH": "YCLE",
+    "Denver": "YDEN",
+    "Houston": "Y44HO",
+    "Los Angeles": "Y05LA",
+    "Miami, FL": "YMIA",
+    "New York City": "Y35NY",
+    "San Francisco": "Y05SF",
+    "Seattle, WA": "Y48SE",
+}
+
+# fuel_grade in gas_prices_clean.csv -> (EIA product code, product name).
+# The product names match epa_fuel_type in autoatlas.fuel_product_map.
+EIA_PRODUCTS = {
+    "Regular": ("EPMR", "Regular Gasoline"),
+    "Premium": ("EPMP", "Premium Gasoline"),
+}
+
+# How sure we are about each way of translating an NHTSA name to a car.
+CONFIDENCE = {"base_model": 1.0, "trim_prefix": 0.9, "base_prefix": 0.8}
+
+
+def make_vehicle_id(make, model, year):
+    """Build the text key the schema expects, e.g. 'HONDA|CR-V|2019'."""
+    return f"{make.strip().upper()}|{model.strip().upper()}|{year}"
+
+
+def _tokens(name):
+    """Split a model name into normalized words: 'RX 350 L' -> ['RX', '350', 'L']."""
+    return [t for t in (normalize_model(word) for word in name.split()) if t]
+
+
+# ---------------------------------------------------------------------------
+# EPA: cars and their variants
+# ---------------------------------------------------------------------------
+def build_epa_tables(vehicles_clean):
+    """Return (cars, epa_variants, epa_name_map) from vehicles_clean.csv."""
+    df = vehicles_clean
+    if "base_model" not in df.columns:
+        # Older file without EPA's baseModel: every trim becomes its own car.
+        df = df.with_columns(pl.col("model").alias("base_model"))
+
+    df = df.with_columns(
+        pl.col("make").str.strip_chars().str.to_uppercase().alias("make_u"),
+        pl.col("base_model").str.strip_chars().str.to_uppercase().alias("model_u"),
+    ).with_columns(
+        pl.format("{}|{}|{}", "make_u", "model_u", "year").alias("car_id"),
+    )
+
+    optional = [
+        "engine_displ_l",
+        "cylinders",
+        "transmission",
+        "drive",
+        "powertrain",
+        "vehicle_class",
+        "epa_annual_fuel_cost",
+    ]
+    for name in optional:
+        if name not in df.columns:
+            df = df.with_columns(pl.lit(None).alias(name))
+
+    cars = df.group_by("car_id").agg(
+        pl.col("make_u").first().alias("make"),
+        pl.col("model_u").first().alias("model"),
+        pl.col("year").first().alias("model_year"),
+        # most common EPA class among the car's variants
+        pl.col("vehicle_class").drop_nulls().mode().sort().first(),
+    )
+
+    epa_variants = df.select(
+        pl.col("vehicle_id").alias("epa_id"),
+        pl.col("car_id").alias("vehicle_id"),
+        "base_model",
+        "engine_displ_l",
+        "cylinders",
+        "transmission",
+        "drive",
+        "fuel_type",
+        "powertrain",
+        "vehicle_class",
+        "city_mpg",
+        "highway_mpg",
+        "combined_mpg",
+        "epa_annual_fuel_cost",
+    )
+
+    # How EPA spelled each trim, and which car it belongs to.
+    epa_name_map = (
+        df.select(
+            pl.lit("EPA").alias("source"),
+            pl.col("make").alias("source_make"),
+            pl.col("model").alias("source_model"),
+            pl.col("year").alias("model_year"),
+            pl.col("car_id").alias("vehicle_id"),
+            pl.when(pl.col("model").str.to_uppercase() == pl.col("model_u"))
+            .then(pl.lit("exact"))
+            .otherwise(pl.lit("cleaned_exact"))
+            .alias("match_method"),
+            pl.lit(1.0).alias("confidence"),
+        )
+        .unique(subset=["source", "source_make", "source_model", "model_year"])
+        .sort(["source_make", "source_model", "model_year"])
+    )
+
+    return cars, epa_variants, epa_name_map
+
+
+# ---------------------------------------------------------------------------
+# NHTSA: translate each NHTSA model name to a car
+# ---------------------------------------------------------------------------
+def _build_lookup(vehicles_clean):
+    """Index the EPA cars so an NHTSA name can be looked up quickly.
+
+    Returns two dictionaries keyed by (MAKE, year):
+      base_names:  {normalized base model: car_id}
+      trim_keys:   {normalized trim prefix: set of car_ids}
+    """
+    base_names, trim_keys = {}, {}
+    cars, _, _ = build_epa_tables(vehicles_clean)
+    for car_id, make, model, year, _ in cars.iter_rows():
+        base_names.setdefault((make, year), {})["".join(_tokens(model))] = car_id
+
+    df = vehicles_clean
+    base_col = "base_model" if "base_model" in df.columns else "model"
+    for make, model, base, year in (
+        df.select("make", "model", base_col, "year").unique().iter_rows()
+    ):
+        car_id = make_vehicle_id(make, base, year)
+        words = _tokens(model)
+        keys = trim_keys.setdefault((make.strip().upper(), year), {})
+        for n in range(1, len(words) + 1):
+            keys.setdefault("".join(words[:n]), set()).add(car_id)
+
+    return base_names, trim_keys
+
+
+def resolve_nhtsa_name(make, model, year, base_names, trim_keys):
+    """Find the car an NHTSA model name refers to.
+
+    Tried in order, most certain first:
+      1. base_model:  the name is the car's base model ('3 SERIES', 'RAV4').
+      2. trim_prefix: the name is the start of exactly one car's trim names
+                      ('330I' -> '330i xDrive' -> 3 SERIES).
+      3. base_prefix: the name starts with a base model, plus a body style
+                      or similar ('GLC-CLASS COUPE' -> GLC-CLASS).
+    Whole words are compared, so 'M3' never matches 'M340i'.
+
+    Returns (car_id, rule), or (None, None) when no car fits.
+    """
+    key = (make.strip().upper(), year)
+    words = _tokens(model)
+    name = "".join(words)
+    bases = base_names.get(key, {})
+
+    if name in bases:
+        return bases[name], "base_model"
+
+    candidates = trim_keys.get(key, {}).get(name, set())
+    if len(candidates) == 1:
+        return next(iter(candidates)), "trim_prefix"
+
+    for n in range(len(words) - 1, 0, -1):  # longest base model first
+        prefix = "".join(words[:n])
+        if prefix in bases:
+            return bases[prefix], "base_prefix"
+
+    return None, None
+
+
+def build_nhtsa_names(recalls_clean, lookup_statuses, vehicles_clean):
+    """One row per NHTSA (make, model, year) with the car it maps to.
+
+    Names that fit no EPA car still get a car of their own, flagged
+    in_epa = FALSE later, so their recalls are not lost.
+    """
+    names = pl.concat(
+        [
+            recalls_clean.select("make", "model", "year"),
+            *(s.select("make", "model", "year") for s in lookup_statuses),
+        ]
+    ).unique()
+
+    base_names, trim_keys = _build_lookup(vehicles_clean)
+
+    rows = []
+    for make, model, year in names.sort(["make", "model", "year"]).iter_rows():
+        car_id, rule = resolve_nhtsa_name(make, model, year, base_names, trim_keys)
+        rows.append(
+            {
+                "make": make,
+                "model": model,
+                "year": year,
+                "vehicle_id": car_id or make_vehicle_id(make, model, year),
+                "rule": rule or "nhtsa_only",
+            }
+        )
+
+    schema = {
+        "make": pl.String,
+        "model": pl.String,
+        "year": pl.Int64,
+        "vehicle_id": pl.String,
+        "rule": pl.String,
+    }
+    return pl.DataFrame(rows, schema=schema)
+
+
+# ---------------------------------------------------------------------------
+# All vehicle and recall tables together
+# ---------------------------------------------------------------------------
+def build_vehicle_and_recall_tables(vehicles_clean, recalls_clean, lookup_statuses):
+    """Return a dict of DataFrames, one per database table."""
+    cars, epa_variants, epa_name_map = build_epa_tables(vehicles_clean)
+    nhtsa_names = build_nhtsa_names(recalls_clean, lookup_statuses, vehicles_clean)
+
+    # Cars that exist only in NHTSA data
+    nhtsa_only = (
+        nhtsa_names.filter(pl.col("rule") == "nhtsa_only")
+        .select(
+            pl.col("vehicle_id").alias("car_id"),
+            pl.col("make").str.strip_chars().str.to_uppercase().alias("make"),
+            pl.col("model").str.strip_chars().str.to_uppercase().alias("model"),
+            pl.col("year").alias("model_year"),
+            pl.lit(None, dtype=pl.String).alias("vehicle_class"),
+        )
+        .unique(subset=["car_id"])
+    )
+
+    nhtsa_ids = nhtsa_names["vehicle_id"].unique()
+    vehicles = (
+        pl.concat(
+            [
+                cars.with_columns(pl.lit(True).alias("in_epa")),
+                nhtsa_only.with_columns(pl.lit(False).alias("in_epa")),
+            ],
+            how="vertical_relaxed",
+        )
+        .with_columns(pl.col("car_id").is_in(nhtsa_ids.implode()).alias("in_nhtsa"))
+        .select(
+            pl.col("car_id").alias("vehicle_id"),
+            "make",
+            "model",
+            "model_year",
+            "vehicle_class",
+            "in_epa",
+            "in_nhtsa",
+        )
+        .sort("vehicle_id")
+    )
+
+    nhtsa_name_map = nhtsa_names.select(
+        pl.lit("NHTSA_RECALLS").alias("source"),
+        pl.col("make").alias("source_make"),
+        pl.col("model").alias("source_model"),
+        pl.col("year").alias("model_year"),
+        "vehicle_id",
+        pl.when(pl.col("rule").is_in(["base_model", "nhtsa_only"]))
+        .then(pl.lit("exact"))
+        .otherwise(pl.lit("cleaned_exact"))
+        .alias("match_method"),
+        pl.col("rule")
+        .replace_strict(CONFIDENCE, default=1.0, return_dtype=pl.Float64)
+        .alias("confidence"),
+    )
+
+    # One row per campaign. The text is identical on every row of a campaign.
+    recalls = (
+        recalls_clean.sort(["campaign_number", "make", "model", "year"])
+        .group_by("campaign_number", maintain_order=True)
+        .agg(
+            pl.col("report_date").first(),
+            pl.col("summary").first(),
+            pl.col("consequence").first(),
+            pl.col("remedy").first(),
+        )
+        .with_columns(pl.col("report_date").cast(pl.String).str.to_date())
+    )
+
+    # Link table: one recall x one car x one component
+    recall_vehicles = (
+        recalls_clean.join(
+            nhtsa_names.select("make", "model", "year", "vehicle_id"),
+            on=["make", "model", "year"],
+            how="inner",
+        )
+        .select("campaign_number", "vehicle_id", "component")
+        .unique()
+        .sort(["campaign_number", "vehicle_id", "component"])
+    )
+
+    return {
+        "vehicles": vehicles,
+        "vehicle_name_map": pl.concat(
+            [epa_name_map, nhtsa_name_map], how="vertical_relaxed"
+        ),
+        "epa_variants": epa_variants,
+        "recalls": recalls,
+        "recall_vehicles": recall_vehicles,
+    }
+
+
+# ---------------------------------------------------------------------------
+# EIA: gas prices
+# ---------------------------------------------------------------------------
+def build_gas_prices(gas_prices_clean):
+    """Return (gas_prices, rejected). Rows with a region or grade we have no
+    code for go to `rejected`; they are never silently dropped."""
+    products = pl.DataFrame(
+        [
+            {"fuel_grade": grade, "product_code": code, "product_name": name}
+            for grade, (code, name) in EIA_PRODUCTS.items()
+        ]
+    )
+    regions = pl.DataFrame(
+        [
+            {"region": name, "region_code": code}
+            for name, code in EIA_REGION_CODES.items()
+        ]
+    )
+
+    df = gas_prices_clean.join(regions, on="region", how="left").join(
+        products, on="fuel_grade", how="left"
+    )
+
+    known = pl.col("region_code").is_not_null() & pl.col("product_code").is_not_null()
+    rejected = df.filter(~known).select(gas_prices_clean.columns)
+
+    gas_prices = df.filter(known).select(
+        pl.col("date").cast(pl.String).str.to_date().alias("week_date"),
+        "region_code",
+        pl.col("region").alias("region_name"),
+        "product_code",
+        "product_name",
+        pl.col("price_per_gallon").round(3).alias("price_usd_per_gal"),
+    )
+    return gas_prices, rejected
+
+
+# ---------------------------------------------------------------------------
+# Read the CSVs and build everything
+# ---------------------------------------------------------------------------
+def build_all(processed_dir=PROCESSED_DIR):
+    """Read data/processed/ and return (tables, rejected_gas_rows)."""
+    processed_dir = Path(processed_dir)
+    vehicles_clean = pl.read_csv(processed_dir / "vehicles_clean.csv")
+    recalls_clean = pl.read_csv(processed_dir / "recalls_clean.csv")
+    gas_prices_clean = pl.read_csv(processed_dir / "gas_prices_clean.csv")
+
+    # Every make/model/year that was sent to the NHTSA API, with or without
+    # recalls. This is what lets us tell "checked, none found" from "not checked".
+    lookup_statuses = [
+        pl.read_csv(processed_dir / name)
+        for name in ("nhtsa_lookup_status.csv", "nhtsa_expanded_lookup_status.csv")
+        if (processed_dir / name).exists()
+    ]
+
+    tables = build_vehicle_and_recall_tables(
+        vehicles_clean, recalls_clean, lookup_statuses
+    )
+    tables["gas_prices"], rejected = build_gas_prices(gas_prices_clean)
+    return tables, rejected

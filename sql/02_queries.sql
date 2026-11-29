@@ -265,7 +265,9 @@ RETURNS TABLE (
     complaints_data_as_of  DATE,
     risk_score             NUMERIC,
     risk_as_of_date        DATE,
-    risk_model_version     TEXT)
+    risk_model_version     TEXT,
+    recalls_checked        BOOLEAN)   -- FALSE: no NHTSA lookup for this car, so
+                                      -- recall_count 0 means "unknown", not "none"
 LANGUAGE sql STABLE AS $$
     SELECT v.vehicle_id, v.make, v.model, v.model_year,
            f.n_variants, f.n_priced_variants,
@@ -274,7 +276,8 @@ LANGUAGE sql STABLE AS $$
            f.price_week,
            r.recall_count, r.latest_recall_date,
            c.complaints_12m, c.complaints_data_as_of,
-           s.risk_score, s.as_of_date, s.model_version
+           s.risk_score, s.as_of_date, s.model_version,
+           v.in_nhtsa
     FROM   autoatlas.vehicles v
     LEFT   JOIN autoatlas.fuel_cost_by_vehicle(p_region_code, p_annual_miles) f
            ON f.vehicle_id = v.vehicle_id

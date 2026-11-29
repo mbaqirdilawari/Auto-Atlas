@@ -9,6 +9,9 @@ Owners: Annemarie + Luel · v0.3 · due Sun Nov 29
 | `sql/00_reset.sql` | **Development only.** Deletes the whole `autoatlas` schema. Never run from Prefect. |
 | `sql/01_schema.sql` | Creates the tables, keys, constraints and indexes. Safe to re-run, never deletes data, and runs as one transaction. |
 | `sql/02_queries.sql` | Views and functions for fuel cost, recalls, complaints, comparison and data quality. Safe to re-run, and runs as one transaction: if anything fails, the old versions stay. It never uses CASCADE, so if you build a view on top of these, the rebuild stops with an error instead of deleting your view. Drop your view first, then re-create it afterwards. |
+| `src/build_db_tables.py` | Reshapes the cleaned CSVs in `data/processed/` into these tables (plain Polars, no database needed) |
+| `src/load_postgres.py` | Loads those tables into PostgreSQL. Safe to re-run. |
+| `tests/test_load.py` | Tests for the two files above, including one end-to-end run: CSV → PostgreSQL → `compare_vehicles` |
 | `tests/sample_data.sql` | Made-up rows, each one built to test one rule (not real data) |
 | `tests/test_db.sql` | 35 automated SQL assertions. Any failure stops the run with an error. |
 | `tests/run_tests.sh` | Full test run: reset → build → load → re-run check (setup must keep the data) → the 35 assertions |
@@ -18,10 +21,30 @@ Owners: Annemarie + Luel · v0.3 · due Sun Nov 29
 # Set up or update the real database (keeps existing data)
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_queries.sql
 
+# Load the cleaned CSVs (add --init to create or update the schema first)
+DATABASE_URL=postgresql://user:pass@localhost:5432/autoatlas python -m src.load_postgres --init
+
 # Run the tests (EMPTY test database only; this deletes the schema first)
 DATABASE_URL=postgresql://user:pass@localhost:5432/autoatlas_test tests/run_tests.sh
+TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/autoatlas_test python -m pytest tests/ -v
 ```
-For CI, Luel can add a Postgres 16 service container to GitHub Actions and run `tests/run_tests.sh`. The script exits non-zero if any check fails.
+GitHub Actions (`.github/workflows/ci.yml`) runs both test commands against a Postgres 16 container on every pull request and every push to `main`. Without `TEST_DATABASE_URL`, pytest skips the end-to-end test and runs the rest.
+
+## How the CSVs become tables (`src/load_postgres.py`)
+| Table | Built from | How |
+|---|---|---|
+| `vehicles` | `vehicles_clean.csv` | One car per make + EPA `baseModel` + year, so "RAV4 AWD LE" and "RAV4 Hybrid AWD" are both `TOYOTA|RAV4|2021`. 2,390 EPA configurations become 559 cars. |
+| `epa_variants` | `vehicles_clean.csv` | One row per EPA configuration, pointing at its car. `epa_id` is the EPA `id`. |
+| `vehicle_name_map` | all sources | How each source spelled a car. An NHTSA name is matched to a car by its base model (`3 SERIES`), or by the start of exactly one car's trim names (`330I` → "330i xDrive" → 3 Series, confidence 0.9). Whole words are compared, so `M3` never matches `M340i`. |
+| `recalls` | `recalls_clean.csv` | One row per campaign. |
+| `recall_vehicles` | `recalls_clean.csv` | One row per campaign, car and component. |
+| `gas_prices` | `gas_prices_clean.csv` | Region names and grades become EIA codes (`U.S.` → `NUS`, `Regular` → `EPMR`). The codes were read from the series keys in the EIA workbook. |
+
+- **`in_nhtsa` means "the recall lookup was run for this car"**, whether or not it returned anything. `compare_vehicles` returns it as `recalls_checked`. When it is FALSE, a `recall_count` of 0 means "unknown", not "no recalls". Currently 245 of the 559 EPA cars have been looked up.
+- **The load is one transaction and is safe to re-run.** Rows are upserted on their primary keys. `epa_variants`, `vehicle_name_map` and `recall_vehicles` are full snapshots, so rows that are no longer in the CSVs are removed. `vehicles` and `gas_prices` are only added to or updated.
+- **Every run is logged** in `pipeline_runs`. Price rows with a region or grade that has no EIA code go to `quarantine_rows` and are never dropped silently.
+- **Not loaded yet:** `complaints` and `recall_risk_scores` (no data), and `recalls.vehicles_affected` / `influenced_by` (not in the recall CSV).
+- **Known limit:** EPA's `baseModel` is sometimes broad. BMW M2, M3 and M5 share the base model `M`, and Audi RS 3 to RS 7 share `RS`.
 
 ## Load order (for the Prefect flow)
 1. `vehicles` (`fuel_product_map` is filled in by the schema script)
@@ -73,7 +96,7 @@ All objects carry the `autoatlas.` prefix, so they work from any connection with
 - [ ] Check that POTAFF is the same on every row of a campaign.
 - [ ] Check that CMPLID is unique, and see how often ODINO repeats.
 - [ ] Check that injuries, deaths, crash and fire are repeated identically on rows that share an ODINO. If not, revisit the MAX / BOOL_OR in `v_complaints_dedup`.
-- [ ] Check the EIA product codes (`EPMR`, `EPMM`, `EPMP`, `EPD2D`) and region (`duoarea`) codes against a real API response. The test data uses made-up codes.
+- [x] Check the EIA product and region codes. `EPMR`, `EPMP` and the 28 region codes in `src/build_db_tables.py` were read from the series keys in the EIA workbook (`pswrgvwall.xls`).
 - [ ] List every distinct EPA `fuelType1`, `fuelType2` and `atvType` value, and add any missing ones to `fuel_product_map`.
 - [ ] Find out how each source writes missing, unknown and zero values (blank, `9999`, `0`).
 - [ ] Measure the match rate (`v_match_rate`) and cross-source coverage (`v_source_coverage`).

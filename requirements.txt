@@ -6,6 +6,8 @@ packaging==26.4
 pluggy==1.7.0
 polars==2.2.0
 polars-runtime-32==2.2.0
+psycopg==3.3.9
+psycopg-binary==3.3.9
 Pygments==2.21.0
 pytest==9.2.0
 requests==2.34.2
