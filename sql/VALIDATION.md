@@ -41,5 +41,5 @@ The comparison query returns the same values reported in the database/CI handoff
 - [x] Date range per source
 - [x] Re-runs don't duplicate (upserts, verified)
 - [x] `EXPLAIN ANALYZE` on `compare_vehicles`
-- [ ] ~~POTAFF consistency~~ Not applicable: no POTAFF in the API data (note C)
+- [ ] ~~POTAFF consistency~~ Not applicable: no POTAFF column in the recall data (note C)
 - [ ] ~~CMPLID / ODINO checks~~ Not applicable until complaints are loaded (note D)
