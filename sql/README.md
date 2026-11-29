@@ -12,6 +12,7 @@ Owners: Annemarie + Luel · v0.3 · due Sun Nov 29
 | `src/build_db_tables.py` | Reshapes the cleaned CSVs in `data/processed/` into these tables (plain Polars, no database needed) |
 | `src/load_postgres.py` | Loads those tables into PostgreSQL. Safe to re-run. |
 | `tests/test_load.py` | Tests for the two files above, including one end-to-end run: CSV → PostgreSQL → `compare_vehicles` |
+| `sql/validation_checks.sql` | Read-only checks on the loaded real data; results are in `VALIDATION.md` |
 | `tests/sample_data.sql` | Made-up rows, each one built to test one rule (not real data) |
 | `tests/test_db.sql` | 35 automated SQL assertions. Any failure stops the run with an error. |
 | `tests/run_tests.sh` | Full test run: reset → build → load → re-run check (setup must keep the data) → the 35 assertions |
@@ -92,17 +93,16 @@ All objects carry the `autoatlas.` prefix, so they work from any connection with
 - [ ] **`recall_features` (Recall Radar training table):** store it in Postgres or as Parquet? This is for the ML owner to decide, so it isn't created here yet.
 - [ ] Nada: will recalls and complaints come from the bulk flat files or the per-car API? The flat files are needed for history.
 
-## Checks to run once the real data is loaded
-- [ ] Check that POTAFF is the same on every row of a campaign.
-- [ ] Check that CMPLID is unique, and see how often ODINO repeats.
-- [ ] Check that injuries, deaths, crash and fire are repeated identically on rows that share an ODINO. If not, revisit the MAX / BOOL_OR in `v_complaints_dedup`.
-- [x] Check the EIA product and region codes. `EPMR`, `EPMP` and the 28 region codes in `src/build_db_tables.py` were read from the series keys in the EIA workbook (`pswrgvwall.xls`).
-- [ ] List every distinct EPA `fuelType1`, `fuelType2` and `atvType` value, and add any missing ones to `fuel_product_map`.
-- [ ] Find out how each source writes missing, unknown and zero values (blank, `9999`, `0`).
-- [ ] Measure the match rate (`v_match_rate`) and cross-source coverage (`v_source_coverage`).
-- [ ] Check the date range each source covers. Recalls start in 2010 (`FLAT_RCL_POST_2010`), so consider starting all sources there.
-- [ ] Make sure incremental loads use `INSERT ... ON CONFLICT` on the primary keys, so re-runs don't create duplicates.
-- [ ] Run `EXPLAIN ANALYZE` on `compare_vehicles` and save the output for the report.
+## Real-data validation (done Nov 29, 2026)
+Results are in [`VALIDATION.md`](VALIDATION.md). Re-run them any time with `psql "$DATABASE_URL" -f sql/validation_checks.sql`.
+- [x] EIA product and region codes (confirmed from the EIA workbook)
+- [x] EPA fuel types: only Regular/Premium gasoline and conventional hybrids in scope, all mapped
+- [x] Missing / unknown / zero values
+- [x] Match rate and cross-source coverage (`v_match_rate` is 100% by construction; use `v_source_coverage`)
+- [x] Date range per source
+- [x] Re-running the load creates no duplicates
+- [x] `EXPLAIN ANALYZE` on `compare_vehicles` (about 6 ms)
+- Not applicable with the current data: POTAFF consistency (the recall data has no POTAFF column) and the CMPLID / ODINO checks (complaints aren't loaded yet)
 
 ## Undercurrents: examples from the database layer
 For the team's "Undercurrents of Data Engineering" README section. **Implemented** means it exists and is tested in this folder. **Planned** depends on a teammate's component; move it to Implemented once it actually works.
