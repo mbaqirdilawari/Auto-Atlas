@@ -1,0 +1,292 @@
+"""Tests for the Recall Radar data and feature steps (no files, no network).
+
+The most important ones are the no-leakage tests: features may only use
+events BEFORE the cutoff, and the label only events ON OR AFTER it.
+"""
+
+import datetime as dt
+
+import polars as pl
+import pytest
+
+from src.ml.data import clean_nhtsa_model, complaint_events, part_group, recall_events
+from src.ml.features import (
+    COMPLAINT_FEATURES,
+    FEATURE_SETS,
+    RECALL_FEATURES,
+    add_labels,
+    add_months,
+    build_features,
+    build_grid,
+    last_labeled_cutoff,
+    quarter_starts,
+    scoring_grid,
+)
+
+D = dt.date
+CAR = "HONDA|CR-V|2023"
+
+
+def cars_table():
+    return pl.DataFrame(
+        {
+            "car_id": [CAR, "TOYOTA|RAV4|2023"],
+            "make": ["HONDA", "TOYOTA"],
+            "model": ["CR-V", "RAV4"],
+            "model_year": [2023, 2023],
+            "body_type": ["suv", "suv"],
+            "n_variants": [4, 6],
+            "is_hybrid": [1, 1],
+        },
+        schema_overrides={"model_year": pl.Int32, "is_hybrid": pl.Int8},
+    )
+
+
+def recalls_table(rows):
+    return pl.DataFrame(
+        rows, schema={"car_id": pl.String, "campaign_number": pl.String, "report_date": pl.Date, "started_by": pl.String},
+        orient="row",
+    )
+
+
+def complaints_table(rows):
+    """rows: (car_id, odi, date, crash, fire, injuries, deaths, component)"""
+    raw = pl.DataFrame(
+        rows,
+        schema={
+            "car_id": pl.String, "odi_number": pl.Int64, "received_date": pl.Date,
+            "crash": pl.Boolean, "fire": pl.Boolean, "injuries": pl.Int64,
+            "deaths": pl.Int64, "component": pl.String,
+        },
+        orient="row",
+    )
+    per = raw.group_by("car_id", "odi_number").agg(
+        pl.col("received_date").min(), pl.col("crash").any(), pl.col("fire").any(),
+        pl.col("injuries").max(), pl.col("deaths").max(),
+    )
+    parts = raw.select("car_id", "odi_number", "component", "received_date").unique()
+    return per, parts
+
+
+def inputs_for(recalls, complaints, data_end=D(2026, 11, 12)):
+    per, parts = complaints
+    return {
+        "cars": cars_table(),
+        "recalls": recalls,
+        "complaints": per,
+        "components": parts,
+        "data_end": data_end,
+    }
+
+
+def one_row(inputs, cutoff, car=CAR):
+    grid = pl.DataFrame({"car_id": [car], "cutoff": [cutoff]})
+    return build_features(grid, inputs).row(0, named=True)
+
+
+# ---------------------------------------------------------------------------
+# Dates and rows
+# ---------------------------------------------------------------------------
+def test_add_months_handles_month_ends_and_years():
+    assert add_months(D(2023, 1, 31), 1) == D(2023, 2, 28)
+    assert add_months(D(2023, 11, 1), 3) == D(2024, 2, 1)
+    assert add_months(D(2024, 4, 1), -12) == D(2023, 4, 1)
+
+
+def test_quarter_starts_are_jan_apr_jul_oct():
+    assert quarter_starts(D(2022, 5, 15), D(2023, 1, 1)) == [
+        D(2022, 7, 1), D(2022, 10, 1), D(2023, 1, 1)
+    ]
+
+
+def test_last_labeled_cutoff_leaves_a_full_year_of_answers():
+    assert last_labeled_cutoff(D(2026, 11, 12)) == D(2025, 10, 1)
+    assert last_labeled_cutoff(D(2026, 10, 1)) == D(2025, 10, 1)
+    assert last_labeled_cutoff(D(2026, 9, 30)) == D(2025, 7, 1)
+
+
+def test_rows_start_when_the_model_year_goes_on_sale():
+    grid = build_grid(cars_table().head(1), D(2023, 1, 1))
+    assert grid["cutoff"].to_list() == [D(2022, 7, 1), D(2022, 10, 1), D(2023, 1, 1)]
+
+
+def test_scoring_grid_keeps_only_cars_already_on_sale():
+    # Model year 2028 goes on sale on July 1, 2027, after the scoring date.
+    cars = cars_table().with_columns(pl.Series("model_year", [2023, 2028], dtype=pl.Int32))
+    assert scoring_grid(cars, D(2026, 11, 12))["car_id"].to_list() == [CAR]
+
+
+# ---------------------------------------------------------------------------
+# No leakage
+# ---------------------------------------------------------------------------
+CUTOFF = D(2024, 4, 1)
+
+
+def base_events():
+    recalls = recalls_table([
+        (CAR, "23V100000", D(2023, 6, 1), "MFR"),
+        (CAR, "24V050000", D(2024, 3, 31), "MFR"),   # day before the cutoff: a feature
+        (CAR, "24V200000", D(2024, 4, 1), "NHTSA"),  # on the cutoff: label only
+    ])
+    complaints = complaints_table([
+        (CAR, 1, D(2023, 5, 1), False, False, 0, 0, "STEERING"),
+        (CAR, 2, D(2024, 3, 31), True, False, 1, 0, "STEERING"),
+        (CAR, 3, D(2024, 4, 1), True, True, 2, 1, "ENGINE"),  # on the cutoff: ignored
+    ])
+    return recalls, complaints
+
+
+def test_features_use_only_events_before_the_cutoff():
+    recalls, complaints = base_events()
+    row = one_row(inputs_for(recalls, complaints), CUTOFF)
+
+    assert row["recalls_total"] == 2
+    assert row["recalls_12m"] == 2
+    assert row["complaints_total"] == 2
+    assert row["complaints_3m"] == 1
+    assert row["crash_12m"] == 1
+    assert row["fire_12m"] == 0
+    assert row["deaths_12m"] == 0
+    assert row["top_component_12m"] == "STEERING"
+
+
+def test_adding_future_events_changes_no_feature():
+    recalls, complaints = base_events()
+    before = one_row(inputs_for(recalls, complaints), CUTOFF)
+
+    later_recalls = pl.concat([recalls, recalls_table([(CAR, "25V001000", D(2025, 1, 1), "MFR")])])
+    per, parts = complaints
+    more = complaints_table([(CAR, 9, D(2024, 6, 1), True, True, 5, 2, "AIR BAGS")])
+    later = (pl.concat([per, more[0]], how="vertical_relaxed"), pl.concat([parts, more[1]]))
+    after = one_row(inputs_for(later_recalls, later), CUTOFF)
+
+    features = sorted(set(FEATURE_SETS["v1_with_complaints"]) | {"complaints_3m", "complaints_12m"})
+    assert {f: before[f] for f in features} == {f: after[f] for f in features}
+
+
+def test_label_window_is_cutoff_inclusive_and_end_exclusive():
+    recalls = recalls_table([(CAR, "25V000000", D(2025, 4, 1), "MFR")])  # exactly 12 months later
+    complaints = complaints_table([(CAR, 1, D(2023, 1, 1), False, False, 0, 0, "SEATS")])
+    inputs = inputs_for(recalls, complaints)
+    assert one_row(inputs, CUTOFF)["recall_next_12m"] == 0
+
+    recalls = recalls_table([(CAR, "25V000000", D(2025, 3, 31), "MFR")])  # one day earlier
+    assert one_row(inputs_for(recalls, complaints), CUTOFF)["recall_next_12m"] == 1
+
+
+def test_label_is_unknown_until_the_year_ahead_is_over():
+    recalls, complaints = base_events()
+    inputs = inputs_for(recalls, complaints, data_end=D(2025, 3, 1))
+    assert one_row(inputs, CUTOFF)["recall_next_12m"] is None
+
+
+def test_labels_split_by_who_started_the_recall():
+    recalls, complaints = base_events()
+    row = one_row(inputs_for(recalls, complaints), CUTOFF)
+    assert row["recall_next_12m"] == 1
+    assert row["nhtsa_recall_next_12m"] == 1
+    assert row["mfr_recall_next_12m"] == 0
+    assert row["next_recall_campaign"] == "24V200000"
+
+
+def test_labels_ignore_recalls_before_the_cutoff():
+    recalls = recalls_table([(CAR, "24V050000", D(2024, 3, 31), "MFR")])
+    grid = pl.DataFrame({"car_id": [CAR], "cutoff": [CUTOFF]})
+    assert add_labels(grid, recalls, D(2026, 11, 12))["recall_next_12m"].to_list() == [0]
+
+
+# ---------------------------------------------------------------------------
+# Feature details
+# ---------------------------------------------------------------------------
+def test_months_without_a_recall_count_from_launch_when_never_recalled():
+    recalls = recalls_table([])
+    complaints = complaints_table([(CAR, 1, D(2023, 1, 1), False, False, 0, 0, "SEATS")])
+    row = one_row(inputs_for(recalls, complaints), D(2023, 7, 1))
+    assert row["ever_recalled"] == 0
+    assert row["months_since_last_recall_or_launch"] == pytest.approx(12.0, abs=0.1)
+    assert row["age_months"] == pytest.approx(12.0, abs=0.1)
+
+
+def test_trend_and_top_part_share():
+    rows = [(CAR, i, D(2024, 2, 1), False, False, 0, 0, "BRAKES") for i in range(3)]
+    rows += [(CAR, 10, D(2023, 12, 1), False, False, 0, 0, "ENGINE")]
+    row = one_row(inputs_for(recalls_table([]), complaints_table(rows)), CUTOFF)
+    assert row["complaints_3m"] == 3
+    assert row["complaints_prev_3m"] == 1
+    assert row["complaint_trend"] > 0
+    assert row["n_components_12m"] == 2
+    assert row["top_component_share_12m"] == pytest.approx(0.75)
+
+
+def test_complaint_volume_rank_compares_cars_on_the_same_date():
+    rows = [(CAR, i, D(2024, 2, 1), False, False, 0, 0, "BRAKES") for i in range(5)]
+    rows += [("TOYOTA|RAV4|2023", 99, D(2024, 2, 1), False, False, 0, 0, "BRAKES")]
+    inputs = inputs_for(recalls_table([]), complaints_table(rows))
+    grid = pl.DataFrame({"car_id": [CAR, "TOYOTA|RAV4|2023"], "cutoff": [CUTOFF, CUTOFF]})
+    table = build_features(grid, inputs).sort("car_id")
+    assert table["complaints_12m_rank"].to_list() == [1.0, 0.0]
+
+
+def test_feature_lists_exist_in_the_table():
+    recalls, complaints = base_events()
+    row = one_row(inputs_for(recalls, complaints), CUTOFF)
+    for name in RECALL_FEATURES + COMPLAINT_FEATURES:
+        assert row[name] is not None, name
+
+
+# ---------------------------------------------------------------------------
+# Data helpers
+# ---------------------------------------------------------------------------
+def test_complaints_are_deduplicated_like_the_database_view():
+    raw = pl.DataFrame(
+        {
+            "odi_number": [11, 11, 12],
+            "make": ["Honda"] * 3,
+            "model": ["CR-V"] * 3,
+            "year": [2023] * 3,
+            "component": ["ENGINE", "FUEL SYSTEM", "SEATS"],
+            "received_date": [D(2024, 1, 2), D(2024, 1, 1), D(2024, 2, 1)],
+            "crash": [False, True, False],
+            "fire": [False, False, False],
+            "injuries": [2, 2, 0],
+            "deaths": [0, 0, 0],
+        }
+    )
+    names = pl.DataFrame({"make": ["Honda"], "model": ["CR-V"], "year": [2023], "car_id": [CAR]})
+    per, parts = complaint_events(raw, names)
+    first = per.filter(pl.col("odi_number") == 11).row(0, named=True)
+    assert per.height == 2
+    assert first["received_date"] == D(2024, 1, 1)
+    assert first["crash"] is True
+    assert first["injuries"] == 2  # repeated on both rows, counted once
+    assert parts.filter(pl.col("odi_number") == 11).height == 2
+
+
+def test_recall_events_mark_who_started_the_recall():
+    raw = pl.DataFrame(
+        {
+            "campaign_number": ["24V1", "24V1", "24V2"],
+            "make": ["Honda"] * 3,
+            "model": ["CR-V"] * 3,
+            "year": [2023] * 3,
+            "report_date": [D(2024, 1, 1)] * 3,
+            "influenced_by": ["ODI", "ODI", "MFR"],
+        }
+    )
+    names = pl.DataFrame({"make": ["Honda"], "model": ["CR-V"], "year": [2023], "car_id": [CAR]})
+    events = recall_events(raw, names).sort("campaign_number")
+    assert events["started_by"].to_list() == ["NHTSA", "MFR"]
+
+
+def test_nhtsa_name_cleanup():
+    aliases = {("TOYOTA", "SUPRA"): "GR SUPRA"}
+    assert clean_nhtsa_model("Toyota", "redundant CAMRY", aliases) == "CAMRY"
+    assert clean_nhtsa_model("Toyota", "SUPRA", aliases) == "GR SUPRA"
+    assert clean_nhtsa_model("Honda", "CR-V", aliases) == "CR-V"
+
+
+def test_part_groups_line_up_complaints_and_recalls():
+    assert part_group("AIR BAGS:SENSOR:FRONT") == "AIR BAGS"
+    assert part_group("SERVICE BRAKES") == part_group("SERVICE BRAKES, HYDRAULIC:ABS") == "BRAKES"
+    assert part_group("ENGINE") == part_group("ENGINE AND ENGINE COOLING:ENGINE") == "ENGINE"
+    assert part_group(None) is None

@@ -1,0 +1,7 @@
+make,nhtsa_model,epa_base_model,note
+TOYOTA,SUPRA,GR SUPRA,EPA lists the Supra as GR Supra
+BMW,340I,3 SERIES,trim name not matched by prefix rules
+BMW,M440I,4 SERIES,trim name not matched by prefix rules
+BMW,740LI,7 SERIES,long-wheelbase trim name
+BMW,750LI,7 SERIES,long-wheelbase trim name
+BMW,M850I,8 SERIES,trim name not matched by prefix rules

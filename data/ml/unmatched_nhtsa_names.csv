@@ -1,0 +1,756 @@
+source,make,model,year
+recalls,Audi,ALLROAD,2020
+recalls,Audi,E TRON GT,2023
+recalls,Audi,E-TRON,2020
+recalls,Audi,E-TRON,2021
+recalls,Audi,E-TRON,2022
+recalls,Audi,E-TRON,2023
+recalls,Audi,E-TRON,2024
+recalls,Audi,E-TRON GT,2022
+recalls,Audi,E-TRON GT,2023
+recalls,Audi,E-TRON GT,2024
+recalls,Audi,E-TRON GT,2025
+recalls,Audi,E-TRON QUATTRO,2021
+recalls,Audi,E-TRON QUATTRO,2022
+recalls,Audi,E-TRON QUATTRO,2023
+recalls,Audi,E-TRON SPORTBACK,2020
+recalls,Audi,E-TRON SPORTBACK,2021
+recalls,Audi,E-TRON SPORTBACK,2022
+recalls,Audi,E-TRON SPORTBACK,2023
+recalls,Audi,E-TRON SPORTBACK,2024
+recalls,Audi,Q4 E-TRON,2022
+recalls,Audi,Q4 E-TRON,2023
+recalls,Audi,Q4 E-TRON,2024
+recalls,Audi,Q4 E-TRON,2025
+recalls,Audi,Q4 SPORTBACK E-TRON,2022
+recalls,Audi,Q4 SPORTBACK E-TRON,2023
+recalls,Audi,Q4 SPORTBACK E-TRON,2024
+recalls,Audi,Q4 SPORTBACK E-TRON,2025
+recalls,Audi,Q6 E-TRON,2025
+recalls,Audi,Q6 SPORTBACK E-TRON,2025
+recalls,Audi,S3,2021
+recalls,Audi,SQ6 E-TRON,2025
+recalls,Audi,SQ6 SPORTBACK E-TRON,2025
+recalls,BMW,330E,2020
+recalls,BMW,330E,2021
+recalls,BMW,330E,2023
+recalls,BMW,340XI,2020
+recalls,BMW,530E,2020
+recalls,BMW,530E,2021
+recalls,BMW,530E IPERFORMANCE,2020
+recalls,BMW,530E XDRIVE IPERFORMANCE,2020
+recalls,BMW,550E,2020
+recalls,BMW,550E,2021
+recalls,BMW,550E XDRIVE,2025
+recalls,BMW,740I XDRIVE,2023
+recalls,BMW,740LE,2020
+recalls,BMW,740XI,2020
+recalls,BMW,740XI,2021
+recalls,BMW,745E,2020
+recalls,BMW,745E,2022
+recalls,BMW,745LE,2020
+recalls,BMW,745LE,2021
+recalls,BMW,750E,2023
+recalls,BMW,750E,2024
+recalls,BMW,750E XDRIVE,2024
+recalls,BMW,750E XDRIVE,2025
+recalls,BMW,B7 ALPINA,2020
+recalls,BMW,B7 ALPINA,2021
+recalls,BMW,CE 04,2022
+recalls,BMW,F 750 GS,2020
+recalls,BMW,F 800 GS,2025
+recalls,BMW,F 850 GS,2020
+recalls,BMW,F 850 GS ADVENTURE,2020
+recalls,BMW,F 900 GS,2025
+recalls,BMW,F 900 R,2020
+recalls,BMW,F 900 XR,2020
+recalls,BMW,G310 GS,2020
+recalls,BMW,G310R,2020
+recalls,BMW,I4,2022
+recalls,BMW,I4,2023
+recalls,BMW,I4,2024
+recalls,BMW,I4 EDRIVE35,2025
+recalls,BMW,I4 EDRIVE40,2025
+recalls,BMW,I4 M50,2024
+recalls,BMW,I5,2024
+recalls,BMW,I5,2025
+recalls,BMW,I5 EDRIVE40,2024
+recalls,BMW,I5 EDRIVE40,2025
+recalls,BMW,I5 M60,2024
+recalls,BMW,I5 M60 XDRIVE,2024
+recalls,BMW,I5 M60 XDRIVE,2025
+recalls,BMW,I5 XDRIVE40,2025
+recalls,BMW,I7,2023
+recalls,BMW,I7,2024
+recalls,BMW,I7,2025
+recalls,BMW,I7 EDRIVE50,2024
+recalls,BMW,I7 EDRIVE50,2025
+recalls,BMW,I7 M70,2024
+recalls,BMW,I7 M70 XDRIVE,2023
+recalls,BMW,I7 M70 XDRIVE,2024
+recalls,BMW,I7 XDRIVE60,2023
+recalls,BMW,I7 XDRIVE60,2024
+recalls,BMW,I7 XDRIVE60,2025
+recalls,BMW,I8,2020
+recalls,BMW,IX,2022
+recalls,BMW,IX,2023
+recalls,BMW,IX,2024
+recalls,BMW,IX,2025
+recalls,BMW,K 1600 B,2020
+recalls,BMW,K 1600 B,2021
+recalls,BMW,K 1600 B,2022
+recalls,BMW,K 1600 B,2023
+recalls,BMW,K 1600 B,2024
+recalls,BMW,K 1600 B,2025
+recalls,BMW,K 1600 GRAND AMERICA,2020
+recalls,BMW,K 1600 GRAND AMERICA,2021
+recalls,BMW,K 1600 GRAND AMERICA,2022
+recalls,BMW,K 1600 GRAND AMERICA,2023
+recalls,BMW,K 1600 GRAND AMERICA,2024
+recalls,BMW,K 1600 GRAND AMERICA,2025
+recalls,BMW,K 1600 GT,2020
+recalls,BMW,K 1600 GT,2021
+recalls,BMW,K 1600 GT,2022
+recalls,BMW,K 1600 GT,2023
+recalls,BMW,K 1600 GT,2024
+recalls,BMW,K 1600 GT,2025
+recalls,BMW,K 1600 GTL,2020
+recalls,BMW,K 1600 GTL,2021
+recalls,BMW,K 1600 GTL,2022
+recalls,BMW,K 1600 GTL,2023
+recalls,BMW,K 1600 GTL,2024
+recalls,BMW,K 1600 GTL,2025
+recalls,BMW,K1600B,2020
+recalls,BMW,M340XI,2020
+recalls,BMW,M5,2025
+recalls,BMW,M5 SPORTSWAGON,2025
+recalls,BMW,M760LI,2020
+recalls,BMW,M760LI,2021
+recalls,BMW,R 1250 GS,2020
+recalls,BMW,R 1250 GS,2021
+recalls,BMW,R 1250 GS,2022
+recalls,BMW,R 1250 GS,2023
+recalls,BMW,R 1250 GS ADVENTURE,2020
+recalls,BMW,R 1250 GS ADVENTURE,2021
+recalls,BMW,R 1250 GS ADVENTURE,2022
+recalls,BMW,R 1250 GS ADVENTURE,2023
+recalls,BMW,R 1250 R,2020
+recalls,BMW,R 1250 R,2021
+recalls,BMW,R 1250 RS,2020
+recalls,BMW,R 1250 RS,2021
+recalls,BMW,R 1250 RT,2020
+recalls,BMW,R 1250 RT,2021
+recalls,BMW,R 1250 RT,2022
+recalls,BMW,R 1250 RT,2023
+recalls,BMW,R 1250 RT,2024
+recalls,BMW,R 1300 GS,2024
+recalls,BMW,R 1300 GS,2025
+recalls,BMW,R 1300 GS ADVENTURE,2025
+recalls,BMW,R 18,2021
+recalls,BMW,R 18,2022
+recalls,BMW,R 18,2023
+recalls,BMW,R 18,2024
+recalls,BMW,R 18 B,2021
+recalls,BMW,R 18 B,2022
+recalls,BMW,R 18 B,2023
+recalls,BMW,R 18 B,2024
+recalls,BMW,R 18 TRANSCONTINENTAL,2021
+recalls,BMW,R 18 TRANSCONTINENTAL,2022
+recalls,BMW,R 18 TRANSCONTINENTAL,2023
+recalls,BMW,R 18 TRANSCONTINENTAL,2024
+recalls,BMW,R NINE T,2020
+recalls,BMW,R NINE T PURE,2020
+recalls,BMW,R NINE T SCRAMBLER,2020
+recalls,BMW,S 1000 R,2022
+recalls,BMW,S 1000 R,2023
+recalls,BMW,S 1000 R,2025
+recalls,BMW,S 1000 RR,2020
+recalls,BMW,S 1000 RR,2021
+recalls,BMW,S 1000 RR,2022
+recalls,BMW,S 1000 RR,2023
+recalls,BMW,S 1000 RR,2024
+recalls,BMW,S 1000 RR,2025
+recalls,BMW,S 1000 XR,2020
+recalls,BMW,S 1000 XR,2021
+recalls,BMW,S 1000 XR,2022
+recalls,BMW,S 1000 XR,2023
+recalls,BMW,S1000 R,2020
+recalls,BMW,S1000 RR,2020
+recalls,BMW,XB7,2021
+recalls,BMW,XM,2023
+recalls,BMW,XM,2024
+recalls,Honda,ADV160,2024
+recalls,Honda,ADV160,2025
+recalls,Honda,CB1000SP HORNET,2025
+recalls,Honda,CB300R,2020
+recalls,Honda,CB300R,2021
+recalls,Honda,CB300R,2022
+recalls,Honda,CB300R,2023
+recalls,Honda,CB300R,2024
+recalls,Honda,CB300R,2025
+recalls,Honda,CB500F,2021
+recalls,Honda,CB500X,2020
+recalls,Honda,CB500X,2021
+recalls,Honda,CB650R,2020
+recalls,Honda,CB650R,2021
+recalls,Honda,CB650R,2024
+recalls,Honda,CBR1000RR,2021
+recalls,Honda,CBR300R,2020
+recalls,Honda,CBR300R,2021
+recalls,Honda,CBR500R,2020
+recalls,Honda,CBR500R,2021
+recalls,Honda,CBR600RR,2020
+recalls,Honda,CBR600RR,2024
+recalls,Honda,CBR600RR,2025
+recalls,Honda,CBR650R,2020
+recalls,Honda,CBR650R,2021
+recalls,Honda,CBR650R,2024
+recalls,Honda,CBR650R,2025
+recalls,Honda,CRF1100 AFRICA TWIN,2020
+recalls,Honda,CRF1100 AFRICA TWIN,2021
+recalls,Honda,CRF1100 AFRICA TWIN,2022
+recalls,Honda,CRF1100 AFRICA TWIN,2024
+recalls,Honda,CRF1100 AFRICA TWIN,2025
+recalls,Honda,CRF250L,2020
+recalls,Honda,CRF300L,2021
+recalls,Honda,GOLD WING TOUR,2020
+recalls,Honda,GOLD WING TOUR,2021
+recalls,Honda,GOLD WING TOUR,2022
+recalls,Honda,GOLD WING TOUR,2023
+recalls,Honda,GOLD WING TOUR,2024
+recalls,Honda,GROM125,2020
+recalls,Honda,MONKEY125,2020
+recalls,Honda,MONKEY125,2021
+recalls,Honda,Metropolitan,2020
+recalls,Honda,Metropolitan,2021
+recalls,Honda,Metropolitan,2022
+recalls,Honda,Metropolitan,2023
+recalls,Honda,Metropolitan,2024
+recalls,Honda,Metropolitan,2025
+recalls,Honda,NAVI,2022
+recalls,Honda,NC750X,2021
+recalls,Honda,NC750X,2024
+recalls,Honda,PROLOGUE,2024
+recalls,Honda,PROLOGUE,2025
+recalls,Honda,REBEL 1100,2021
+recalls,Honda,REBEL 1100,2025
+recalls,Honda,REBEL 300,2020
+recalls,Honda,REBEL 300,2021
+recalls,Honda,REBEL 300,2022
+recalls,Honda,REBEL 300,2023
+recalls,Honda,REBEL 300,2024
+recalls,Honda,REBEL 300,2025
+recalls,Honda,REBEL 500,2020
+recalls,Honda,REBEL 500,2021
+recalls,Honda,REBEL 500,2022
+recalls,Honda,REBEL 500,2023
+recalls,Honda,REBEL 500,2024
+recalls,Honda,REBEL 500,2025
+recalls,Honda,SCL500,2023
+recalls,Honda,SCL500,2024
+recalls,Honda,SCL500,2025
+recalls,Honda,SHADOW PHANTOM,2024
+recalls,Honda,SHADOW PHANTOM,2025
+recalls,Honda,SUPER CUB C125,2020
+recalls,Honda,SUPER CUB C125,2021
+recalls,Honda,TRAIL125,2021
+recalls,Honda,TRANSALP,2024
+recalls,Honda,VT1300CX FURY,2023
+recalls,Honda,VT1300CX FURY,2024
+recalls,Honda,VT1300CX FURY,2025
+recalls,Lexus,NX450H+,2022
+recalls,Lexus,RZ,2023
+recalls,Lexus,RZ,2024
+recalls,Lexus,RZ,2025
+recalls,Mercedes-Benz,AMG C63 S,2022
+recalls,Mercedes-Benz,AMG C63 S E,2024
+recalls,Mercedes-Benz,AMG C63 S E 4MATIC+,2025
+recalls,Mercedes-Benz,AMG CLE53 4MATIC+ CABRIOLET,2025
+recalls,Mercedes-Benz,AMG E 53 4MATIC+ WAGON,2025
+recalls,Mercedes-Benz,AMG E 53 E 4MATIC+,2025
+recalls,Mercedes-Benz,AMG E63,2022
+recalls,Mercedes-Benz,AMG EQE,2023
+recalls,Mercedes-Benz,AMG EQE 53 4MATIC,2023
+recalls,Mercedes-Benz,AMG EQE 53 4MATIC,2024
+recalls,Mercedes-Benz,AMG EQE 53 4MATIC,2025
+recalls,Mercedes-Benz,AMG EQE SUV 4MATIC,2024
+recalls,Mercedes-Benz,AMG EQE SUV 4MATIC,2025
+recalls,Mercedes-Benz,AMG EQE SUV 53 4MATIC,2024
+recalls,Mercedes-Benz,AMG EQE SUV 53 4MATIC,2025
+recalls,Mercedes-Benz,AMG EQS,2022
+recalls,Mercedes-Benz,AMG EQS,2023
+recalls,Mercedes-Benz,AMG EQS,2024
+recalls,Mercedes-Benz,AMG EQS 53,2022
+recalls,Mercedes-Benz,AMG EQS 53 4MATIC,2023
+recalls,Mercedes-Benz,AMG EQS 53 4MATIC,2024
+recalls,Mercedes-Benz,AMG GLA45,2020
+recalls,Mercedes-Benz,AMG GLC63 S E,2025
+recalls,Mercedes-Benz,AMG GLC63 S E 4MATIC+,2025
+recalls,Mercedes-Benz,AMG GLC63 S E 4MATIC+ COUPE,2025
+recalls,Mercedes-Benz,AMG GLE53 4MATIC+ COUPE,2025
+recalls,Mercedes-Benz,AMG GLE63,2020
+recalls,Mercedes-Benz,AMG GLE63 S 4MATIC+ COUPE,2025
+recalls,Mercedes-Benz,AMG GLS63,2020
+recalls,Mercedes-Benz,AMG GLS63S,2021
+recalls,Mercedes-Benz,AMG GT63 S,2022
+recalls,Mercedes-Benz,AMG GT63 S E,2024
+recalls,Mercedes-Benz,AMG GT63 S E,2025
+recalls,Mercedes-Benz,AMG S 63 E 4MATIC+,2023
+recalls,Mercedes-Benz,AMG S 63 E 4MATIC+,2024
+recalls,Mercedes-Benz,AMG S 63 E 4MATIC+,2025
+recalls,Mercedes-Benz,AMG SL63,2020
+recalls,Mercedes-Benz,AMG SL63 S E,2024
+recalls,Mercedes-Benz,AMG SL63 S E,2025
+recalls,Mercedes-Benz,C 350 E,2020
+recalls,Mercedes-Benz,CLE 300 4MATIC CABRIOLET,2024
+recalls,Mercedes-Benz,CLE 300 4MATIC CABRIOLET,2025
+recalls,Mercedes-Benz,CLE 450 4MATIC CABRIOLET,2024
+recalls,Mercedes-Benz,CLE 450 4MATIC CABRIOLET,2025
+recalls,Mercedes-Benz,E 350 E,2021
+recalls,Mercedes-Benz,E 450 4MATIC CABRIOLET,2020
+recalls,Mercedes-Benz,E 450 4MATIC WAGON,2020
+recalls,Mercedes-Benz,E63 AMG,2020
+recalls,Mercedes-Benz,EQB 250,2022
+recalls,Mercedes-Benz,EQB 250,2023
+recalls,Mercedes-Benz,EQB 250,2024
+recalls,Mercedes-Benz,EQB 250+,2023
+recalls,Mercedes-Benz,EQB 250+,2024
+recalls,Mercedes-Benz,EQB 250+,2025
+recalls,Mercedes-Benz,EQB 300 4MATIC,2022
+recalls,Mercedes-Benz,EQB 300 4MATIC,2023
+recalls,Mercedes-Benz,EQB 300 4MATIC,2024
+recalls,Mercedes-Benz,EQB 350 4MATIC,2022
+recalls,Mercedes-Benz,EQB 350 4MATIC,2023
+recalls,Mercedes-Benz,EQB 350 4MATIC,2024
+recalls,Mercedes-Benz,EQE 350 4MATIC,2023
+recalls,Mercedes-Benz,EQE 350 4MATIC,2024
+recalls,Mercedes-Benz,EQE 350 4MATIC,2025
+recalls,Mercedes-Benz,EQE 350+,2023
+recalls,Mercedes-Benz,EQE 350+,2024
+recalls,Mercedes-Benz,EQE 350+,2025
+recalls,Mercedes-Benz,EQE 500,2023
+recalls,Mercedes-Benz,EQE 500,2024
+recalls,Mercedes-Benz,EQE 500 4MATIC,2023
+recalls,Mercedes-Benz,EQE 500 4MATIC,2024
+recalls,Mercedes-Benz,EQE SUV 350 4MATIC,2023
+recalls,Mercedes-Benz,EQE SUV 350 4MATIC,2024
+recalls,Mercedes-Benz,EQE SUV 350 4MATIC,2025
+recalls,Mercedes-Benz,EQE SUV 350+,2023
+recalls,Mercedes-Benz,EQE SUV 350+,2024
+recalls,Mercedes-Benz,EQE SUV 350+,2025
+recalls,Mercedes-Benz,EQE SUV 500 4MATIC,2023
+recalls,Mercedes-Benz,EQE SUV 500 4MATIC,2024
+recalls,Mercedes-Benz,EQE SUV 500 4MATIC,2025
+recalls,Mercedes-Benz,EQE350,2023
+recalls,Mercedes-Benz,EQS 450,2022
+recalls,Mercedes-Benz,EQS 450 4MATIC,2023
+recalls,Mercedes-Benz,EQS 450 4MATIC,2024
+recalls,Mercedes-Benz,EQS 450+,2022
+recalls,Mercedes-Benz,EQS 450+,2023
+recalls,Mercedes-Benz,EQS 450+,2024
+recalls,Mercedes-Benz,EQS 580,2022
+recalls,Mercedes-Benz,EQS 580,2023
+recalls,Mercedes-Benz,EQS 580,2024
+recalls,Mercedes-Benz,EQS 580 4MATIC,2022
+recalls,Mercedes-Benz,EQS 580 4MATIC,2023
+recalls,Mercedes-Benz,EQS SUV 450 4MATIC,2023
+recalls,Mercedes-Benz,EQS SUV 450 4MATIC,2024
+recalls,Mercedes-Benz,EQS SUV 450 4MATIC,2025
+recalls,Mercedes-Benz,EQS SUV 450+,2023
+recalls,Mercedes-Benz,EQS SUV 450+,2024
+recalls,Mercedes-Benz,EQS SUV 450+,2025
+recalls,Mercedes-Benz,EQS SUV 580 4MATIC,2023
+recalls,Mercedes-Benz,EQS SUV 580 4MATIC,2024
+recalls,Mercedes-Benz,EQS SUV 580 4MATIC,2025
+recalls,Mercedes-Benz,EQS450,2023
+recalls,Mercedes-Benz,EQS580,2023
+recalls,Mercedes-Benz,ESPRINTER,2024
+recalls,Mercedes-Benz,ESPRINTER,2025
+recalls,Mercedes-Benz,G 580 EV,2025
+recalls,Mercedes-Benz,G63,2020
+recalls,Mercedes-Benz,GLC 350,2020
+recalls,Mercedes-Benz,GLC 350 E,2020
+recalls,Mercedes-Benz,GLC 350 E 4MATIC,2025
+recalls,Mercedes-Benz,GLE 350 E,2021
+recalls,Mercedes-Benz,GLE 400 E,2021
+recalls,Mercedes-Benz,GLE 450E 4MATIC,2024
+recalls,Mercedes-Benz,GLE 450E 4MATIC,2025
+recalls,Mercedes-Benz,MAYBACH GLS600,2021
+recalls,Mercedes-Benz,METRIS,2020
+recalls,Mercedes-Benz,METRIS,2021
+recalls,Mercedes-Benz,METRIS,2022
+recalls,Mercedes-Benz,METRIS,2023
+recalls,Mercedes-Benz,S 560 E,2020
+recalls,Mercedes-Benz,S 580 E,2023
+recalls,Mercedes-Benz,S 580 E 4MATIC,2023
+recalls,Mercedes-Benz,S 580 E 4MATIC,2024
+recalls,Mercedes-Benz,S 580 E 4MATIC,2025
+recalls,Mercedes-Benz,SPRINTER (VS30),2020
+recalls,Mercedes-Benz,SPRINTER 1500,2020
+recalls,Mercedes-Benz,SPRINTER 1500,2021
+recalls,Mercedes-Benz,SPRINTER 1500,2022
+recalls,Mercedes-Benz,SPRINTER 1500,2023
+recalls,Mercedes-Benz,SPRINTER 1500,2024
+recalls,Mercedes-Benz,SPRINTER 2500,2020
+recalls,Mercedes-Benz,SPRINTER 2500,2021
+recalls,Mercedes-Benz,SPRINTER 2500,2022
+recalls,Mercedes-Benz,SPRINTER 2500,2023
+recalls,Mercedes-Benz,SPRINTER 2500,2024
+recalls,Mercedes-Benz,SPRINTER 2500,2025
+recalls,Mercedes-Benz,SPRINTER 3500,2020
+recalls,Mercedes-Benz,SPRINTER 3500,2021
+recalls,Mercedes-Benz,SPRINTER 3500,2022
+recalls,Mercedes-Benz,SPRINTER 3500,2023
+recalls,Mercedes-Benz,SPRINTER 3500,2024
+recalls,Mercedes-Benz,SPRINTER 4500,2020
+recalls,Mercedes-Benz,SPRINTER 4500,2021
+recalls,Mercedes-Benz,SPRINTER 4500,2022
+recalls,Mercedes-Benz,SPRINTER 4500,2023
+recalls,Mercedes-Benz,SPRINTER 4500,2024
+recalls,Mercedes-Benz,TOURRIDER BUSINESS,2022
+recalls,Mercedes-Benz,TOURRIDER BUSINESS,2023
+recalls,Mercedes-Benz,TOURRIDER BUSINESS,2024
+recalls,Mercedes-Benz,TOURRIDER BUSINESS,2025
+recalls,Mercedes-Benz,TOURRIDER PREMIUM,2022
+recalls,Mercedes-Benz,TOURRIDER PREMIUM,2023
+recalls,Mercedes-Benz,TOURRIDER PREMIUM,2024
+recalls,Mercedes-Benz,TOURRIDER PREMIUM,2025
+recalls,Mercedes-Benz,redundant EQE 350,2024
+recalls,Mercedes-Benz,redundant EQE 350 4MATIC,2023
+recalls,Mercedes-Benz,redundant EQS 450,2023
+recalls,Mercedes-Benz,redundant EQS 450,2024
+recalls,Porsche,TAYCAN,2020
+recalls,Porsche,TAYCAN,2021
+recalls,Porsche,TAYCAN,2022
+recalls,Porsche,TAYCAN,2023
+recalls,Porsche,TAYCAN,2024
+recalls,Porsche,TAYCAN,2025
+recalls,Porsche,TAYCAN 4 CROSS TURISMO,2021
+recalls,Porsche,TAYCAN 4 CROSS TURISMO,2022
+recalls,Porsche,TAYCAN 4 CROSS TURISMO,2023
+recalls,Porsche,TAYCAN 4 CROSS TURISMO,2024
+recalls,Porsche,TAYCAN 4S,2020
+recalls,Porsche,TAYCAN 4S,2021
+recalls,Porsche,TAYCAN 4S,2022
+recalls,Porsche,TAYCAN 4S,2023
+recalls,Porsche,TAYCAN 4S,2024
+recalls,Porsche,TAYCAN 4S CROSS TURISMO,2021
+recalls,Porsche,TAYCAN 4S CROSS TURISMO,2022
+recalls,Porsche,TAYCAN 4S CROSS TURISMO,2023
+recalls,Porsche,TAYCAN 4S CROSS TURISMO,2024
+recalls,Porsche,TAYCAN CROSS TURISMO,2023
+recalls,Porsche,TAYCAN GTS,2022
+recalls,Porsche,TAYCAN GTS,2023
+recalls,Porsche,TAYCAN GTS,2024
+recalls,Porsche,TAYCAN GTS SPORT TURISMO,2022
+recalls,Porsche,TAYCAN GTS SPORT TURISMO,2023
+recalls,Porsche,TAYCAN GTS SPORT TURISMO,2024
+recalls,Porsche,TAYCAN TURBO,2020
+recalls,Porsche,TAYCAN TURBO,2021
+recalls,Porsche,TAYCAN TURBO,2022
+recalls,Porsche,TAYCAN TURBO,2023
+recalls,Porsche,TAYCAN TURBO,2024
+recalls,Porsche,TAYCAN TURBO CROSS TURISM,2021
+recalls,Porsche,TAYCAN TURBO CROSS TURISM,2022
+recalls,Porsche,TAYCAN TURBO CROSS TURISM,2023
+recalls,Porsche,TAYCAN TURBO CROSS TURISM,2024
+recalls,Porsche,TAYCAN TURBO S,2020
+recalls,Porsche,TAYCAN TURBO S,2021
+recalls,Porsche,TAYCAN TURBO S,2022
+recalls,Porsche,TAYCAN TURBO S,2023
+recalls,Porsche,TAYCAN TURBO S,2024
+recalls,Porsche,TAYCAN TURBO S CROSS TURI,2021
+recalls,Porsche,TAYCAN TURBO S CROSS TURI,2022
+recalls,Porsche,TAYCAN TURBO S CROSS TURI,2023
+recalls,Porsche,TAYCAN TURBO S CROSS TURI,2024
+recalls,Porsche,redundant BOXSTER,2021
+recalls,Porsche,redundant CAYMAN,2021
+recalls,Toyota,BZ4X,2023
+recalls,Toyota,BZ4X,2024
+recalls,Toyota,BZ4X,2025
+recalls,Toyota,MIRAI,2021
+recalls,Toyota,MIRAI,2022
+recalls,Toyota,MIRAI,2023
+recalls,Toyota,MIRAI,2024
+recalls,Toyota,MIRAI,2025
+complaints,Audi,E-TRON,2020
+complaints,Audi,E-TRON,2021
+complaints,Audi,E-TRON,2022
+complaints,Audi,E-TRON,2023
+complaints,Audi,E-TRON GT,2022
+complaints,Audi,E-TRON GT,2023
+complaints,Audi,E-TRON GT,2024
+complaints,Audi,E-TRON S,2022
+complaints,Audi,E-TRON SPORTBACK,2020
+complaints,Audi,E-TRON SPORTBACK,2021
+complaints,Audi,E-TRON SPORTBACK,2022
+complaints,Audi,Q4,2023
+complaints,Audi,Q4 E-TRON,2022
+complaints,Audi,Q4 E-TRON,2023
+complaints,Audi,Q4 E-TRON,2024
+complaints,Audi,Q4 E-TRON,2025
+complaints,Audi,Q4 E-TRON SPORTBACK,2022
+complaints,Audi,Q4 E-TRON SPORTBACK,2023
+complaints,Audi,Q4 SPORTBACK E-TRON,2023
+complaints,Audi,Q4 SPORTBACK E-TRON,2024
+complaints,Audi,Q4 SPORTBACK E-TRON,2025
+complaints,Audi,Q6 E-TRON,2025
+complaints,Audi,Q6 SPORTBACK E-TRON,2025
+complaints,Audi,SQ6 E-TRON,2025
+complaints,BMW,330E,2021
+complaints,BMW,330E,2022
+complaints,BMW,330E,2023
+complaints,BMW,330E,2024
+complaints,BMW,530E,2020
+complaints,BMW,530E,2021
+complaints,BMW,530E,2022
+complaints,BMW,530E,2023
+complaints,BMW,750E,2024
+complaints,BMW,C650 GT MAXI-SCOOTER,2020
+complaints,BMW,CE 04,2023
+complaints,BMW,F 750 GS,2023
+complaints,BMW,F 850 GS,2021
+complaints,BMW,F 850 GS,2023
+complaints,BMW,G310R,2020
+complaints,BMW,I3,2021
+complaints,BMW,I4,2022
+complaints,BMW,I4,2023
+complaints,BMW,I4,2024
+complaints,BMW,I4 EDRIVE40,2025
+complaints,BMW,I4 XDRIVE40,2025
+complaints,BMW,I5,2024
+complaints,BMW,I5,2025
+complaints,BMW,I7,2023
+complaints,BMW,I7,2024
+complaints,BMW,I7,2025
+complaints,BMW,I8,2020
+complaints,BMW,IX,2022
+complaints,BMW,IX,2023
+complaints,BMW,IX,2024
+complaints,BMW,IX,2025
+complaints,BMW,K 1600 B,2020
+complaints,BMW,K 1600 B,2022
+complaints,BMW,K 1600 B,2023
+complaints,BMW,K 1600 B,2024
+complaints,BMW,K 1600 B,2025
+complaints,BMW,K 1600 GT,2022
+complaints,BMW,K 1600 GTL,2021
+complaints,BMW,K 1600 GTL,2022
+complaints,BMW,M5,2025
+complaints,BMW,R 1250 GS,2020
+complaints,BMW,R 1250 GS,2021
+complaints,BMW,R 1250 GS,2022
+complaints,BMW,R 1250 GS,2023
+complaints,BMW,R 1250 R,2020
+complaints,BMW,R 1250 R,2022
+complaints,BMW,R 1250 RS,2021
+complaints,BMW,R 1250 RT,2020
+complaints,BMW,R 1250 RT,2021
+complaints,BMW,R 1250 RT,2022
+complaints,BMW,R 1250 RT,2023
+complaints,BMW,R 1250 RT,2024
+complaints,BMW,R 1300 GS,2024
+complaints,BMW,R 1300 GS ADVENTURE,2025
+complaints,BMW,R 18,2021
+complaints,BMW,R 18,2022
+complaints,BMW,R 18 CLASSIC,2021
+complaints,BMW,S 1000 RR,2020
+complaints,BMW,S 1000 RR,2021
+complaints,BMW,S 1000 RR,2022
+complaints,BMW,S 1000 RR,2023
+complaints,BMW,S 1000 RR,2024
+complaints,BMW,S 1000 RR,2025
+complaints,BMW,S 1000 RR US,2024
+complaints,BMW,S 1000 XR,2020
+complaints,BMW,S 1000 XR,2021
+complaints,BMW,S 1000 XR,2022
+complaints,BMW,S1000 RR,2020
+complaints,BMW,XM,2023
+complaints,BMW,XM,2025
+complaints,Honda,ADV150,2022
+complaints,Honda,ADV160,2024
+complaints,Honda,ADV160,2025
+complaints,Honda,CB1000SP,2025
+complaints,Honda,CB300,2021
+complaints,Honda,CB750 HORNET,2025
+complaints,Honda,CBF300,2020
+complaints,Honda,CBR1000RR,2025
+complaints,Honda,CBR600RR,2025
+complaints,Honda,CBR650R,2023
+complaints,Honda,CBR650R,2024
+complaints,Honda,CLARITY,2021
+complaints,Honda,CLARITY ELECTRIC,2020
+complaints,Honda,CLARITY PLUG-IN HYBRID,2020
+complaints,Honda,CLARITY PLUG-IN HYBRID,2021
+complaints,Honda,CMX1100,2022
+complaints,Honda,CMX1100,2023
+complaints,Honda,CMX1100,2024
+complaints,Honda,CMX1100,2025
+complaints,Honda,CMX300,2023
+complaints,Honda,CMX500,2021
+complaints,Honda,CMX500,2022
+complaints,Honda,CMX500,2023
+complaints,Honda,CRF1100,2021
+complaints,Honda,CRF1100,2022
+complaints,Honda,CRF1100,2025
+complaints,Honda,CRF1100 AFRICA TWIN,2020
+complaints,Honda,CRF300L,2021
+complaints,Honda,CRF300L,2023
+complaints,Honda,CRF450,2021
+complaints,Honda,CRF450L,2022
+complaints,Honda,CT125,2022
+complaints,Honda,CT125,2024
+complaints,Honda,GL1800,2020
+complaints,Honda,GL1800,2021
+complaints,Honda,GL1800,2022
+complaints,Honda,GL1800,2023
+complaints,Honda,GL1800,2024
+complaints,Honda,GROM125,2022
+complaints,Honda,GROM125,2023
+complaints,Honda,GROM125,2025
+complaints,Honda,MONKEY125,2023
+complaints,Honda,NAVI,2022
+complaints,Honda,NVA110B,2024
+complaints,Honda,NX500,2024
+complaints,Honda,PROLOGUE,2024
+complaints,Honda,PROLOGUE,2025
+complaints,Honda,REBEL 1100,2021
+complaints,Honda,SXS1000,2020
+complaints,Honda,TRAIL125,2021
+complaints,Honda,VT750,2025
+complaints,Honda,XL750,2024
+complaints,Honda,XR150L,2025
+complaints,Lexus,NX300H,2022
+complaints,Lexus,NX450H+,2022
+complaints,Lexus,RX450H,2023
+complaints,Lexus,RZ,2023
+complaints,Lexus,RZ,2024
+complaints,Lexus,RZ,2025
+complaints,Lexus,UX250 HYBRID,2020
+complaints,Lexus,UX250 HYBRID,2021
+complaints,Lexus,UX250 HYBRID,2024
+complaints,Mercedes-Benz,AMG E 53 4MATIC+ WAGON,2025
+complaints,Mercedes-Benz,AMG E53E 4MATIC,2025
+complaints,Mercedes-Benz,AMG EQE,2023
+complaints,Mercedes-Benz,AMG EQE,2024
+complaints,Mercedes-Benz,AMG EQE 4MATIC+,2024
+complaints,Mercedes-Benz,AMG EQS,2022
+complaints,Mercedes-Benz,AMG EQS,2023
+complaints,Mercedes-Benz,AMG EQS 53,2022
+complaints,Mercedes-Benz,AMG GLE63,2020
+complaints,Mercedes-Benz,AMG S 63 E 4MATIC+,2025
+complaints,Mercedes-Benz,C350,2020
+complaints,Mercedes-Benz,EQB 250,2023
+complaints,Mercedes-Benz,EQB 250+,2023
+complaints,Mercedes-Benz,EQB 250+,2024
+complaints,Mercedes-Benz,EQB 300,2023
+complaints,Mercedes-Benz,EQB 300 4MATIC,2022
+complaints,Mercedes-Benz,EQB 300 4MATIC,2023
+complaints,Mercedes-Benz,EQB 300 4MATIC,2024
+complaints,Mercedes-Benz,EQB 300 4MATIC,2025
+complaints,Mercedes-Benz,EQB 350 4MATIC,2022
+complaints,Mercedes-Benz,EQB 350 4MATIC,2023
+complaints,Mercedes-Benz,EQB300,2023
+complaints,Mercedes-Benz,EQB350,2022
+complaints,Mercedes-Benz,EQE,2023
+complaints,Mercedes-Benz,EQE 350,2023
+complaints,Mercedes-Benz,EQE 350 4MATIC,2023
+complaints,Mercedes-Benz,EQE 350 4MATIC,2024
+complaints,Mercedes-Benz,EQE 350 4MATIC,2025
+complaints,Mercedes-Benz,EQE 350+,2023
+complaints,Mercedes-Benz,EQE 350+,2024
+complaints,Mercedes-Benz,EQE 350+,2025
+complaints,Mercedes-Benz,EQE 500,2023
+complaints,Mercedes-Benz,EQE 500,2024
+complaints,Mercedes-Benz,EQE 500 4MATIC,2023
+complaints,Mercedes-Benz,EQE SUV 350 4MATIC,2023
+complaints,Mercedes-Benz,EQE SUV 350 4MATIC,2024
+complaints,Mercedes-Benz,EQE SUV 350 4MATIC,2025
+complaints,Mercedes-Benz,EQE SUV 350+,2023
+complaints,Mercedes-Benz,EQE SUV 350+,2024
+complaints,Mercedes-Benz,EQE350,2023
+complaints,Mercedes-Benz,EQE350+,2023
+complaints,Mercedes-Benz,EQE500,2023
+complaints,Mercedes-Benz,EQS,2024
+complaints,Mercedes-Benz,EQS 450,2022
+complaints,Mercedes-Benz,EQS 450,2023
+complaints,Mercedes-Benz,EQS 450 4MATIC,2023
+complaints,Mercedes-Benz,EQS 450 4MATIC,2024
+complaints,Mercedes-Benz,EQS 450+,2022
+complaints,Mercedes-Benz,EQS 450+,2023
+complaints,Mercedes-Benz,EQS 450+,2024
+complaints,Mercedes-Benz,EQS 580,2022
+complaints,Mercedes-Benz,EQS 580,2023
+complaints,Mercedes-Benz,EQS 580,2024
+complaints,Mercedes-Benz,EQS 580 4MATIC,2022
+complaints,Mercedes-Benz,EQS 580 4MATIC,2023
+complaints,Mercedes-Benz,EQS 580 4MATIC,2024
+complaints,Mercedes-Benz,EQS SUV,2024
+complaints,Mercedes-Benz,EQS SUV 450 4MATIC,2023
+complaints,Mercedes-Benz,EQS SUV 450 4MATIC,2024
+complaints,Mercedes-Benz,EQS SUV 580 4MATIC,2023
+complaints,Mercedes-Benz,EQS SUV 580 4MATIC,2024
+complaints,Mercedes-Benz,EQS SUV 580 4MATIC,2025
+complaints,Mercedes-Benz,EQS450,2022
+complaints,Mercedes-Benz,EQS450,2023
+complaints,Mercedes-Benz,EQS450+,2023
+complaints,Mercedes-Benz,EQS580,2022
+complaints,Mercedes-Benz,EQS580,2023
+complaints,Mercedes-Benz,ESPRINTER,2024
+complaints,Mercedes-Benz,G 580 EV,2025
+complaints,Mercedes-Benz,GLB200,2020
+complaints,Mercedes-Benz,GLC 350,2020
+complaints,Mercedes-Benz,GLC 350 E,2020
+complaints,Mercedes-Benz,GLC 350 E 4MATIC,2025
+complaints,Mercedes-Benz,GLC 350E 4MATIC,2025
+complaints,Mercedes-Benz,GLE,2020
+complaints,Mercedes-Benz,GLE 400 E,2024
+complaints,Mercedes-Benz,GLE 450 E,2024
+complaints,Mercedes-Benz,GLE 450E 4MATIC,2025
+complaints,Mercedes-Benz,GLE350 E,2020
+complaints,Mercedes-Benz,GLE350E,2021
+complaints,Mercedes-Benz,MAYBACH S580,2022
+complaints,Mercedes-Benz,MERCEDES-MAYBACH S-CLASS,2022
+complaints,Mercedes-Benz,MERCEDES-MAYBACH S-CLASS,2023
+complaints,Mercedes-Benz,METRIS,2020
+complaints,Mercedes-Benz,METRIS,2021
+complaints,Mercedes-Benz,METRIS,2022
+complaints,Mercedes-Benz,METRIS,2023
+complaints,Mercedes-Benz,S 560 E,2020
+complaints,Mercedes-Benz,S 580 E,2024
+complaints,Mercedes-Benz,S 580 E 4MATIC,2025
+complaints,Mercedes-Benz,SPRINTER (VS30),2020
+complaints,Mercedes-Benz,SPRINTER 1500,2020
+complaints,Mercedes-Benz,SPRINTER 1500,2021
+complaints,Mercedes-Benz,SPRINTER 1500,2022
+complaints,Mercedes-Benz,SPRINTER 1500,2023
+complaints,Mercedes-Benz,SPRINTER 1500,2024
+complaints,Mercedes-Benz,SPRINTER 2500,2020
+complaints,Mercedes-Benz,SPRINTER 2500,2021
+complaints,Mercedes-Benz,SPRINTER 2500,2022
+complaints,Mercedes-Benz,SPRINTER 2500,2023
+complaints,Mercedes-Benz,SPRINTER 2500,2024
+complaints,Mercedes-Benz,SPRINTER 3500,2020
+complaints,Mercedes-Benz,SPRINTER 3500,2021
+complaints,Mercedes-Benz,SPRINTER 3500,2022
+complaints,Mercedes-Benz,SPRINTER 3500,2023
+complaints,Mercedes-Benz,SPRINTER 3500,2024
+complaints,Mercedes-Benz,SPRINTER 4500,2020
+complaints,Mercedes-Benz,redundant EQS 450,2023
+complaints,Porsche,CAYMAN,2022
+complaints,Porsche,CAYMAN GT4,2021
+complaints,Porsche,TAYCAN,2020
+complaints,Porsche,TAYCAN,2021
+complaints,Porsche,TAYCAN,2022
+complaints,Porsche,TAYCAN,2023
+complaints,Porsche,TAYCAN,2024
+complaints,Porsche,TAYCAN,2025
+complaints,Porsche,TAYCAN 4S,2020
+complaints,Porsche,TAYCAN TURBO S,2021
+complaints,Toyota,BZ4X,2023
+complaints,Toyota,BZ4X,2024
+complaints,Toyota,BZ4X,2025
+complaints,Toyota,MIRAI,2020
+complaints,Toyota,MIRAI,2021
+complaints,Toyota,MIRAI,2022
+complaints,Toyota,MIRAI,2023
