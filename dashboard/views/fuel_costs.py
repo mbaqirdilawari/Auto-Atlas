@@ -1,8 +1,8 @@
-"""Fuel costs (docs/dashboard_plan.md, "Fuel costs").
+"""Fuel costs (docs/dashboard_design.md, "Fuel costs").
 
-Weekly EIA gas prices for the chosen region against the U.S. average, and a
-calculator for the shortlisted cars: yearly and monthly cost, and what a
-$0.50 rise in the gas price would add each year.
+The lead chart answers "How have gas prices changed where you live?": your
+region against the U.S. average, regular and premium. The shortlist part is
+one sentence and a small table, with a link to Compare's cost race.
 """
 
 import altair as alt
@@ -13,162 +13,110 @@ from dashboard import components as ui
 from dashboard import queries
 
 ss = st.session_state
-region = ss.region
-
-st.title("Fuel costs")
+region, miles = ss.region, int(ss.miles)
 
 try:
     history = queries.gas_price_history(region)
-    latest = queries.latest_prices(region)
-    region_names = queries.regions().set_index("region_code")["region_name"]
+    region_table = queries.regions()
+    vehicles = queries.vehicles()
 except queries.DatabaseUnavailable:
-    st.error("Can't reach the database right now. Nothing below is shown, so you don't see old numbers.",
-             icon=":material/cloud_off:")
+    ui.empty_state("Can't reach the database right now. Nothing is shown, so you don't see old numbers.")
     st.stop()
 
-region_label = "U.S. average" if region == "NUS" else region_names.get(region, region)
+region_names = dict(zip(region_table.region_code, region_table.region_name))
+region_text = ui.region_label(region, region_names)
+labels = {r.vehicle_id: ui.car_name(r.make, r.model, r.model_year) for r in vehicles.itertuples()}
 PRODUCTS = {"EPMR": "Regular", "EPMP": "Premium"}
-FUEL_PRODUCT = {"Regular Gasoline": "EPMR", "Premium Gasoline": "EPMP"}
 
-# --- price history ------------------------------------------------------------
+# --- header ---------------------------------------------------------------------------
+title_col, driving_col = st.columns([3, 2], vertical_alignment="bottom")
+with title_col:
+    st.html(f'<h1 class="aa-band-title" style="color:{ui.INK};margin:16px 0 0">Fuel costs</h1>')
+with driving_col:
+    with st.container(horizontal=True, horizontal_alignment="right"):
+        ui.driving_popover(region_names, key_prefix="fuel_pop")
+
+# --- gas prices ---------------------------------------------------------------------------
+ui.section("Gas prices", "local_gas_station")
+ui.answer("How have gas prices changed where you live?")
 if history.empty:
-    st.info(f"No EIA gas prices for {region_label}.", icon=":material/info:")
+    ui.empty_state(f"EIA has no gas prices for {region_text}.")
 else:
-    last_week = pd.to_datetime(history.week_date).max()
-    span = st.segmented_control("Period", ["1 year", "3 years", "All"], default="3 years", key="keep_fuel_span")
+    data = history.assign(week_date=pd.to_datetime(history.week_date),
+                          area=history.region_code.map(lambda c: "U.S. average" if c == "NUS" else region_text),
+                          fuel=history.product_code.map(PRODUCTS))
+    last_week = data.week_date.max()
+    span = st.segmented_control("Period", ["1 year", "3 years", "All"], default="3 years", key="keep_fuel_span",
+                                label_visibility="collapsed")
     years = {"1 year": 1, "3 years": 3}.get(span)
-    data = history.assign(
-        week_date=pd.to_datetime(history.week_date),
-        area=history.region_code.map(lambda c: "U.S. average" if c == "NUS" else region_label),
-        fuel=history.product_code.map(PRODUCTS),
-    )
     if years:
         data = data[data.week_date > last_week - pd.DateOffset(years=years)]
     data["series"] = data.fuel + ", " + data.area
     ends = data[data.week_date == data.week_date.max()].assign(
         label=lambda d: d.fuel + " · " + d.area + " $" + d.price_usd_per_gal.map("{:.2f}".format))
-    order = [s for s in [f"Regular, {region_label}", f"Premium, {region_label}",
-                         "Regular, U.S. average", "Premium, U.S. average"] if s in set(data.series)]
     color = alt.Color("fuel:N", scale=alt.Scale(domain=["Regular", "Premium"], range=[ui.INK, "#8A94A6"]),
                       legend=alt.Legend(title=None, orient="top"))
-    dash = alt.StrokeDash("area:N", scale=alt.Scale(domain=[region_label, "U.S. average"], range=[[1, 0], [5, 4]]),
+    dash = alt.StrokeDash("area:N", scale=alt.Scale(domain=[region_text, "U.S. average"], range=[[1, 0], [5, 4]]),
                           legend=alt.Legend(title=None, orient="top") if region != "NUS" else None)
     lines = alt.Chart(data).mark_line(strokeWidth=2).encode(
-        x=alt.X("week_date:T", title=None, axis=alt.Axis(format="%b %Y")),
-        y=alt.Y("price_usd_per_gal:Q", title="$ per gallon", scale=alt.Scale(zero=False),
-                axis=alt.Axis(format="$.2f")),
+        x=alt.X("week_date:T", title=None, axis=alt.Axis(format="%b %Y", grid=False)),
+        y=alt.Y("price_usd_per_gal:Q", title=None, scale=alt.Scale(zero=False),
+                axis=alt.Axis(format="$.2f", tickCount=4)),
         color=color, strokeDash=dash, detail="series:N",
         tooltip=[alt.Tooltip("week_date:T", title="Week of", format="%b %d, %Y"),
                  alt.Tooltip("series:N", title="Price"),
-                 alt.Tooltip("price_usd_per_gal:Q", title="$/gal", format="$.3f")])
-    labels = alt.Chart(ends).mark_text(align="left", dx=6, fontSize=12, color=ui.INK_2).encode(
+                 alt.Tooltip("price_usd_per_gal:Q", title="$ a gallon", format="$.3f")])
+    end_labels = alt.Chart(ends).mark_text(align="left", dx=6, fontSize=12, color=ui.INK_2).encode(
         x="week_date:T", y="price_usd_per_gal:Q", text="label:N")
-    title = (f"How have gas prices moved in {region_label}?" if region != "NUS"
-             else "How have U.S. gas prices moved?")
-    st.altair_chart(
-        alt.layer(lines, labels).properties(
-            height=300, padding={"right": 220},
-            title=alt.TitleParams(title, subtitle=f"{ui.OBSERVED} · EIA weekly retail prices, "
-                                  f"to the week of {ui.fmt_date(last_week)}"
-                                  + ("" if region == "NUS" else ". Dashed: U.S. average"))),
-        use_container_width=True)
+    st.altair_chart(alt.layer(lines, end_labels).properties(height=300, padding={"right": 220}),
+                    use_container_width=True)
+    st.html(f'<div class="aa-small">{ui.OBSERVED} · EIA weekly retail prices, to the week of {ui.fmt_date(last_week)}'
+            + ("" if region == "NUS" else ". Dashed: the U.S. average") + "</div>")
 
-st.divider()
-
-# --- calculator ------------------------------------------------------------------
-st.subheader("What would your shortlisted cars cost to fuel?")
-
-
-def save_miles():
-    ss.miles = ss.fuel_miles
-
-
-ss.fuel_miles = ss.miles
-c_miles, c_regular, c_premium, c_reset = st.columns([1.3, 1.3, 1.3, 1.6], vertical_alignment="bottom")
-with c_miles:
-    st.number_input("Miles per year", key="fuel_miles", min_value=0, max_value=100_000, step=1_000,
-                    on_change=save_miles, help="The same miles as the bar at the top of the page.")
-prices = {}
-edited = False
-for col, code in ((c_regular, "EPMR"), (c_premium, "EPMP")):
-    default, week = latest.get(code, (None, None))
-    key = f"keep_price_{code}_{region}"
-    with col:
-        if default is None:
-            st.text_input(f"{PRODUCTS[code]} $/gal", value="No EIA price", disabled=True)
-            prices[code] = None
-            continue
-        if key not in ss:
-            ss[key] = round(float(default), 2)
-        st.number_input(f"{PRODUCTS[code]} $/gal", key=key, min_value=0.0, max_value=20.0, step=0.05,
-                        format="%.2f", help=f"Latest EIA price for {region_label}: ${default:.3f} "
-                                            f"(week of {ui.fmt_date(week)}). Change it to try your own.")
-        prices[code] = ss[key]
-        edited |= abs(ss[key] - round(float(default), 2)) > 1e-9
-
-
-def reset_prices():
-    for code in PRODUCTS:
-        ss.pop(f"keep_price_{code}_{region}", None)
-
-
-with c_reset:
-    st.button("Use the latest EIA prices", on_click=reset_prices, disabled=not edited, type="tertiary",
-              icon=":material/restart_alt:")
-
-miles = int(ss.miles)
-shortlist = list(ss.shortlist)
+# --- your shortlist ---------------------------------------------------------------------------
+ui.section("Your shortlist", "playlist_add_check")
+shortlist = [v for v in ss.shortlist if v in labels]
 if not shortlist:
-    st.info(f"Add up to {ui.MAX_SHORTLIST} cars to your shortlist (the box at the top, or Explore) "
-            "to see what they cost to fuel.", icon=":material/playlist_add:")
+    ui.empty_state("Add cars to your shortlist to see what they cost to fuel.", "Browse cars",
+                   "views/explore.py", key="fuel_empty")
     st.stop()
 
 try:
-    cars = queries.comparison(tuple(shortlist), region, miles).set_index("vehicle_id")
     trims = queries.trims(tuple(shortlist), region, miles)
 except queries.DatabaseUnavailable:
-    st.error("Can't reach the database right now.", icon=":material/cloud_off:")
+    ui.empty_state("Can't reach the database right now.")
     st.stop()
 
-basis = "your prices" if edited else f"EIA prices for {region_label}"
-rows = []
+rows, extras = [], []
 for vid in shortlist:
-    name = ui.car_name(cars.at[vid, "make"], cars.at[vid, "model"], cars.at[vid, "model_year"])
-    car_trims = trims[trims.vehicle_id == vid]
-    chosen = ss.get("trims", {}).get(vid)
-    if vid not in ss.get("trims", {}):  # a trim from a shared link that Compare hasn't matched yet
-        from_link = [t for t in car_trims.epa_id if t in ss.get("trim_ids_from_link", set())]
-        chosen = from_link[0] if from_link else None
-    if chosen in set(car_trims.epa_id):
-        car_trims = car_trims[car_trims.epa_id == chosen]
-        trim_text = car_trims.variant.iloc[0]
-    else:
-        trim_text = f"All {len(car_trims)} trims" if len(car_trims) else "No EPA data"
-    costs, extras = [], []
-    for t in car_trims.itertuples():
-        price = prices.get(FUEL_PRODUCT.get(t.fuel_type))
-        if t.efficiency_unit != "MPG":
-            continue
-        cost = ui.fuel_cost(miles, t.combined_efficiency, price)
-        if cost is not None:
-            costs.append(cost)
-            extras.append(ui.extra_cost_for_rise(miles, t.combined_efficiency))
-    if costs:
-        yearly = ui.money_range(min(costs), max(costs))
-        monthly = ui.money_range(min(costs) / 12, max(costs) / 12)
-        extra = ui.money_range(min(extras), max(extras))
-    else:
-        yearly = monthly = extra = "No estimate"
-    rows.append((name, trim_text, yearly, monthly, extra))
+    t = trims[trims.vehicle_id == vid]
+    trim_id = ss.get("trims", {}).get(vid)
+    if trim_id not in set(t.epa_id):
+        from_link = [e for e in t.epa_id if e in ss.get("trim_ids_from_link", set())]
+        trim_id = from_link[0] if from_link else None
+    now = ui.car_yearly_cost(t, miles, 0.0, trim_id)
+    up = ui.car_yearly_cost(t, miles, ui.PRICE_RISE, trim_id)
+    if now is not None:
+        extras.append(up - now)
+    rows.append((labels[vid], "the trim you picked" if trim_id is not None else "average of its trims", now,
+                 None if now is None else up - now))
 
-head = "".join(f'<th scope="col">{h}</th>' for h in
-               ["Car", "Trim", "Per year", "Per month", f"If gas goes up ${ui.PRICE_RISE:.2f}"])
+if extras:
+    lo, hi = min(extras), max(extras)
+    amount = ui.money(lo) if round(lo) == round(hi) else f"{ui.money(lo)} to {ui.money(hi)}"
+    who = "your shortlist costs" if len(extras) > 1 else f"the {rows[0][0]} costs"
+    ui.answer(f"If gas goes up ${ui.PRICE_RISE:.2f}, {who} {amount} more a year.")
+else:
+    ui.answer("None of these cars has EPA fuel data, so there's no cost estimate.")
+head = "".join(f'<th scope="col">{h}</th>' for h in ["Car", "Based on", "Per year", "Per month",
+                                                          f"If gas goes up ${ui.PRICE_RISE:.2f}"])
 body = "".join(
-    f"<tr><td><strong>{ui.esc(n)}</strong></td><td class='aa-sub'>{ui.esc(t)}</td>"
-    f"<td class='aa-num'>{ui.esc(y)}</td><td class='aa-num'>{ui.esc(m)}</td>"
-    f"<td class='aa-num'>{ui.esc(e if e == 'No estimate' else e + ' more a year')}</td></tr>"
-    for n, t, y, m, e in rows)
-st.html(f'<div>{ui.provenance(ui.ESTIMATED)} <span class="aa-group-meta">{ui.fmt_miles(miles)}, {basis}. '
-        "Uses the trim you picked on Compare, otherwise the range across trims. Not a forecast.</span></div>"
-        f'<table class="aa-table" style="margin-top:8px"><colgroup><col style="width:22%"><col style="width:30%">'
-        f"<col><col><col></colgroup><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>")
+    f"<tr><td><strong>{ui.esc(name)}</strong></td><td class='aa-sub'>{ui.esc(basis)}</td>"
+    + ("<td colspan='3' class='aa-muted'>No EPA fuel data</td>" if now is None else
+       f"<td class='aa-num'>{ui.money(now)}</td><td class='aa-num'>{ui.money(now / 12)}</td>"
+       f"<td class='aa-num'>{ui.money(extra)} more a year</td>") + "</tr>"
+    for name, basis, now, extra in rows)
+st.html(f'<table class="aa-table" style="max-width:860px"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+        f'<div class="aa-small" style="margin-top:8px">{ui.ESTIMATED} · {ui.esc(region_text)} gas prices, '
+        f"{ui.miles_label(miles)} · not a forecast</div>")
+st.page_link("views/compare.py", label="See the 5-year cost race on Compare", icon=":material/arrow_forward:")

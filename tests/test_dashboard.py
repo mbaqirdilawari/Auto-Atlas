@@ -470,11 +470,30 @@ def test_outlook_sorts_by_tier_not_by_its_text():
 
 
 def test_explore_display_writes_unknowns_as_words():
-    shown = ui.explore_display(sortable_rows()).loc["AUDI|A3|2021"]
-    assert (shown[ui.COL_COST_LOW], shown[ui.COL_MPG], shown[ui.COL_COMPLAINTS]) == (
-        "No estimate", "No EPA data", "Not checked")
-    assert ui.explore_display(sortable_rows()).loc["HONDA|CR-V|2021", ui.COL_RECALLS] == "Not checked"
-    assert ui.explore_display(sortable_rows()).loc["TOYOTA|PRIUS|2021", ui.COL_COST_LOW] == "$976"
+    shown = ui.explore_display(sortable_rows())
+    assert list(shown.columns) == ui.BROWSE_COLUMNS
+    assert (shown.at["AUDI|A3|2021", ui.COL_FUEL], shown.at["AUDI|A3|2021", ui.COL_MPG]) == ("No estimate", "No EPA data")
+    assert shown.at["HONDA|CR-V|2021", ui.COL_RECALLS] == "Not checked"
+    assert shown.at["TOYOTA|PRIUS|2021", ui.COL_FUEL] == "$976–$1,004"   # the range, as text
+
+
+def test_browse_outlook_shows_ten_dots_and_the_word():
+    by_make = pd.DataFrame({"make": ["TOYOTA", "HONDA"], "risk_level": ["Low", "Medium"],
+                            "make_tier_recalled": [0.27, 0.54], "make_recalled": [0.4, 0.58],
+                            "make_tier_status": ["in_order", "not_separated"]})
+    outlook = pd.DataFrame({"vehicle_id": ["TOYOTA|RAV4|2021", "HONDA|CR-V|2021"], "risk_level": ["Low", "Medium"],
+                            "make_tier_note": [None, "Honda note"]})
+    rows = ui.explore_rows(explore_cars(), outlook, {}, [], by_make=by_make)
+    assert rows.at["TOYOTA|RAV4|2021", ui.COL_OUTLOOK] == "●●●○○○○○○○ Lower"
+    assert rows.at["HONDA|CR-V|2021", ui.COL_OUTLOOK] == "●●●●●●○○○○ Middle †"   # Honda: the make's overall record
+    assert list(ui.sort_cars(rows, ui.COL_OUTLOOK).index)[:2] == ["TOYOTA|RAV4|2021", "HONDA|CR-V|2021"]
+
+
+def test_browse_search_matches_make_and_model():
+    rows = ui.explore_rows(explore_cars(), pd.DataFrame(), {}, [])
+    assert list(ui.filter_cars(rows, text="toyota").index) == ["TOYOTA|RAV4|2021"]
+    assert list(ui.filter_cars(rows, text="honda cr").index) == ["HONDA|CR-V|2021"]
+    assert ui.filter_cars(rows, text="tesla").empty
 
 
 # --- shell (docs/dashboard_design.md, "Shell") ------------------------------------
@@ -657,16 +676,49 @@ def test_home_eyebrow_is_computed_from_the_car_list():
     assert ui.home_eyebrow(cars.iloc[:1]) == "1 car · 1 make · 2020 models"
 
 
-def test_the_clay_car_drawing_uses_the_clay_color():
-    svg = (ROOT / "dashboard" / "static" / "clay-car.svg").read_text()
-    assert "#D3D1C7" in svg and "<script" not in svg
+# --- Visual identity (docs/dashboard_design.md) -------------------------------------------
+def test_note_texts_match_the_spec_and_never_turn_unknown_into_zero():
+    assert ui.fuel_note(1802.0) == "$1,802 a year"
+    assert ui.fuel_note(None) == "no EPA fuel data"
+    assert ui.recalls_note(1, True, "Air bags", dt.date(2023, 12, 20)) == "1 · air bags, 2023"
+    assert ui.recalls_note(0, True) == "none found"
+    assert ui.recalls_note(0, False) == "not checked yet"
+    assert ui.outlook_note(0.2747) == "about 3 in 10"
+    assert ui.outlook_note(0.58, "not_separated") == "about 6 in 10, whatever the tier"
+    assert ui.outlook_note(None) == "not scored yet"
+    assert ui.complaints_note("Steering", True) == "steering"
+    assert ui.complaints_note(None, False) == "not checked yet"
 
 
-def test_clay_car_html_inlines_the_viewer_and_the_model_safely():
-    html = ui.clay_car_html(b"glTF-bytes", "const a = '</script>'; export{a};", poster_uri="data:image/png;base64,AA")
-    assert html.count("</script>") == 2                      # the viewer's own "</script" can't end the tag early
-    assert "data:model/gltf-binary;base64,Z2xURi1ieXRlcw==" in html  # the model is inlined: works offline
-    assert 'rotation-per-second="12deg"' in html and "auto-rotate" in html
-    assert "prefers-reduced-motion: reduce" in html          # no rotation when the browser asks
-    assert "disable-zoom" in html and "disable-pan" in html and 'interaction-prompt="none"' in html
-    assert ui.CLAY in html and 'poster="data:image/png;base64,AA"' in html
+def test_annotated_car_survives_the_html_sanitizer_and_reads_as_text():
+    notes = [("Fuel", "$1,802 a year"), ("Recall outlook", "about 3 in 10"), ("Recalls", "1 · air bags, 2023")]
+    html = ui.annotated_car_html(notes, title="The 2021 Toyota RAV4")
+    assert "<svg" not in html                                # st.html strips <svg>; the lines are an image
+    assert html.count('class="aa-note-in aa-note"') == 3     # the notes are real HTML text
+    assert "$1,802 a year" in html and "1 · air bags, 2023" in html
+    assert 'aria-label="The 2021 Toyota RAV4"' in html
+    import base64 as b64
+    svg = b64.b64decode(html.split("base64,")[1].split('"')[0]).decode()
+    assert "prefers-reduced-motion: reduce" in svg and "stroke-dashoffset" in svg
+    assert ui.MINT in svg                                    # the note dots
+    still = ui.annotated_car_html(notes, title="t", animate=False)
+    assert "class='d'" not in b64.b64decode(still.split("base64,")[1].split('"')[0]).decode()
+
+
+def test_band_css_has_no_raw_svg_for_the_sanitizer_to_drop():
+    assert "<svg" not in ui.identity_css()
+    assert "st-key-band_" in ui.identity_css()
+
+
+def test_controls_show_formatted_numbers():
+    assert ui.miles_label(15000) == "15,000 mi a year"
+    assert ui.gas_label(0.5) == "+$0.50 a gallon"
+    assert ui.gas_label(-0.25) == "−$0.25 a gallon"
+    assert ui.gas_label(0) == "No change"
+    assert ui.clamp_miles("12345") == 12000                  # snaps to the slider's 1,000-mile steps
+    assert set(ui.MILES_OPTIONS) >= {0, 15000, 40000} and 0.5 in ui.GAS_OPTIONS
+
+
+def test_dots_text():
+    assert ui.dots_text(0.2747) == "●●●○○○○○○○"
+    assert ui.dots_text(None) == "○" * 10

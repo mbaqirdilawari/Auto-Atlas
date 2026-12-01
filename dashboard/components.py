@@ -20,12 +20,14 @@ import streamlit as st
 from src.ml.train import make_display_name
 
 # --- design tokens (docs/dashboard_plan.md, "Look") ------------------------
-CANVAS = "#F7F8FA"
+CANVAS = "#F6F5F1"   # warm off-white (Visual identity, point 1)
 SURFACE = "#FFFFFF"
 INK = "#111827"
 INK_2 = "#4B5563"
-HAIRLINE = "#E5E7EB"
-ACCENT = "#0F4C5C"
+HAIRLINE = "#E6E3DC"
+ACCENT = "#0F4C5C"   # also the teal of the Home and Car profile bands
+MINT = "#5DCAA5"     # buttons and note dots on the teal band
+MINT_INK = "#04342C" # text on MINT
 MUTED = "#9CA3AF"
 
 # Shortlist colors, in fixed order (slot 1 = first car in the shortlist).
@@ -258,21 +260,33 @@ COL_COST_HIGH = "Fuel $/yr, high"
 COL_RECALLS = "Recalls"
 COL_COMPLAINTS = "Complaints 12 mo"
 COL_OUTLOOK = "Recall outlook"
+COL_FUEL = "Fuel per year"
 NOTE_MARK = " †"
 EXPLORE_COLUMNS = [COL_SHORTLISTED, COL_CAR, COL_BODY, COL_MPG, COL_COST_LOW, COL_COST_HIGH,
                    COL_RECALLS, COL_COMPLAINTS, COL_OUTLOOK]
+# Browse cars shows five data columns (docs/dashboard_design.md, "Browse cars");
+# complaints and the high end of the fuel range live on Compare and the profile.
+BROWSE_COLUMNS = [COL_SHORTLISTED, COL_CAR, COL_FUEL, COL_MPG, COL_RECALLS, COL_OUTLOOK]
+
+
+def dots_text(share):
+    """Ten dots as text for a table cell: '●●●○○○○○○○' (3 in 10)."""
+    n = 0 if is_missing(share) else in_ten(share)
+    return "●" * n + "○" * (10 - n)
 
 FUEL_ANY = "Any fuel"
 FUEL_REGULAR = "Regular only"
 FUEL_PREMIUM = "Premium fuel (EPA)"
 
 
-def explore_rows(cars, outlook, complaints_checked, shortlist):
+def explore_rows(cars, outlook, complaints_checked, shortlist, by_make=None):
     """One row per car for the Explore table, indexed by vehicle_id.
 
     cars: queries.load_explore. outlook: queries.outlook_rows (any subset of
     cars). complaints_checked: {vehicle_id: bool}. Filter fields (make, year,
-    body, has_hybrid, has_premium) are kept next to the shown columns.
+    body, has_hybrid, has_premium) are kept next to the shown columns. With
+    by_make (tier_track_record_by_make.csv) the outlook shows ten dots for the
+    make's record and the tier word, e.g. '●●●○○○○○○○ Lower'.
     """
     tier = outlook.set_index("vehicle_id") if len(outlook) else None
     rows = []
@@ -280,6 +294,12 @@ def explore_rows(cars, outlook, complaints_checked, shortlist):
         level = tier.at[c.vehicle_id, "risk_level"] if tier is not None and c.vehicle_id in tier.index else None
         note = tier.at[c.vehicle_id, "make_tier_note"] if level else None
         label = tier_label(level)
+        if level and by_make is not None:
+            m = by_make[(by_make.make == c.make) & (by_make.risk_level == level)]
+            status = m.make_tier_status.iloc[0] if len(m) else None
+            share = outlook_share(level, m.make_tier_recalled.iloc[0] if len(m) else None,
+                                  m.make_recalled.iloc[0] if len(m) else None, status)
+            label = f"{dots_text(share)} {TIERS[level][1]}"
         if level and not is_missing(note) and note:
             label += NOTE_MARK
         rows.append({
@@ -307,11 +327,9 @@ def explore_rows(cars, outlook, complaints_checked, shortlist):
 # Sort options for Explore: column -> (label, low-to-high wording, high-to-low wording).
 SORT_OPTIONS = {
     COL_CAR: ("Car", "A to Z", "Z to A"),
+    COL_COST_LOW: ("Fuel per year", "Cheapest first", "Most expensive first"),  # sorted by the low end
     COL_MPG: ("Best MPG", "Lowest first", "Highest first"),
-    COL_COST_LOW: ("Fuel $/yr, low", "Cheapest first", "Most expensive first"),
-    COL_COST_HIGH: ("Fuel $/yr, high", "Cheapest first", "Most expensive first"),
     COL_RECALLS: ("Recalls", "Fewest first", "Most first"),
-    COL_COMPLAINTS: ("Complaints 12 mo", "Fewest first", "Most first"),
     COL_OUTLOOK: ("Recall outlook", "Lower first", "Higher first"),
 }
 _TIER_ORDER = {"Low": 0, "Medium": 1, "High": 2}
@@ -336,24 +354,23 @@ UNKNOWN_TEXT = {"No EPA data", "No estimate", NOT_CHECKED}
 
 
 def explore_display(df):
-    """The Explore table as text, so unknowns read "Not checked" / "No estimate"
-    / "No EPA data" (never 0, never "None"). Sorting is done by sort_cars."""
-    out = df[EXPLORE_COLUMNS].copy()
-
-    def fmt(col, pattern, unknown):
-        out[col] = df[col].map(lambda v: unknown if is_missing(v) else pattern.format(v))
-
-    fmt(COL_MPG, "{:g}", "No EPA data")
-    fmt(COL_COST_LOW, "${:,.0f}", "No estimate")
-    fmt(COL_COST_HIGH, "${:,.0f}", "No estimate")
-    fmt(COL_RECALLS, "{:,.0f}", NOT_CHECKED)
-    fmt(COL_COMPLAINTS, "{:,.0f}", NOT_CHECKED)
+    """The Browse cars table as text, so unknowns read "Not checked" / "No
+    estimate" / "No EPA data" (never 0, never "None"). Sorting is done by sort_cars."""
+    out = pd.DataFrame(index=df.index)
+    out[COL_SHORTLISTED] = df[COL_SHORTLISTED]
+    out[COL_CAR] = df[COL_CAR]
+    out[COL_FUEL] = [money_range(lo, hi) for lo, hi in zip(df[COL_COST_LOW], df[COL_COST_HIGH])]
+    out[COL_MPG] = df[COL_MPG].map(lambda v: "No EPA data" if is_missing(v) else f"{v:g}")
+    out[COL_RECALLS] = df[COL_RECALLS].map(lambda v: NOT_CHECKED if is_missing(v) else f"{v:,.0f}")
+    out[COL_OUTLOOK] = df[COL_OUTLOOK]
     return out
 
 
-def filter_cars(df, makes=(), years=(), bodies=(), hybrid_only=False, fuel=FUEL_ANY):
-    """Empty filter lists mean "all"."""
+def filter_cars(df, makes=(), years=(), bodies=(), hybrid_only=False, fuel=FUEL_ANY, text=""):
+    """Empty filter lists mean "all". text matches the make and model (any case)."""
     keep = pd.Series(True, index=df.index)
+    for word in str(text or "").lower().split():
+        keep &= df[COL_CAR].str.lower().str.contains(word, regex=False)
     if makes:
         keep &= df["make"].isin(makes)
     if years:
@@ -619,21 +636,27 @@ def start_comparison(vehicle_ids):
 
 
 def car_search(labels, key):
-    """The car search (up to 4 cars) and a primary "Compare" button."""
+    """The car search (up to 4 cars) and a "Compare" button. The button is never
+    disabled: with nothing picked it says "Pick at least one car." Returns the picks."""
     picked = st.multiselect("Find cars to compare", list(labels), key=f"{key}_search", format_func=labels.get,
                             max_selections=MAX_SHORTLIST, placeholder="Try: 2021 Toyota RAV4",
                             label_visibility="collapsed")
-    if st.button("Compare", type="primary", key=f"{key}_go", disabled=not picked):
+    with st.container(key=f"mint_{key}"):
+        clicked = st.button("Compare", type="primary", key=f"{key}_go")
+    if clicked and picked:
         start_comparison(picked)
+    if clicked and not picked:
+        st.html('<div class="aa-band-msg" role="status">Pick at least one car.</div>')
+    return picked
 
 
 def popular_buttons(labels, key):
-    """One button per popular comparison: fills the shortlist and opens Compare."""
+    """Outlined chips, one per popular comparison: fills the shortlist and opens Compare."""
     pairs = popular_comparisons(set(labels))
     if not pairs:
         return
-    st.html('<div class="aa-small" style="margin-top:16px">Popular comparisons</div>')
-    with st.container(horizontal=True, key=f"{key}_popular"):
+    st.html('<div class="aa-small" style="margin-top:20px">Popular comparisons</div>')
+    with st.container(horizontal=True, key=f"chips_{key}"):
         for a, b in pairs:
             if st.button(f"{labels[a]} vs {labels[b]}", key=f"{key}_pop_{a}_{b}"):
                 start_comparison([a, b])
@@ -645,81 +668,162 @@ def car_search_and_popular(labels, key):
 
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-CLAY = "#D3D1C7"
 
 
-def _srgb_to_linear(hex_color):
-    def channel(c):
-        c = c / 255
-        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-    return [round(channel(int(hex_color[i:i + 2], 16)), 6) for i in (1, 3, 5)] + [1.0]
+# --- the annotated car (Visual identity, points 3 and 6) ---------------------------
+FEATURED_CAR = "TOYOTA|RAV4|2021"
 
 
-def clay_glb(glb_bytes, color=CLAY):
-    """The same model with every texture removed and every material one clay
-    color (glTF stores colors in linear light). Works on binary glTF (.glb)."""
-    import json
-    import struct
-
-    magic, version, _ = struct.unpack_from("<4sII", glb_bytes, 0)
-    if magic != b"glTF" or version != 2:
-        raise ValueError("not a glTF 2.0 binary file")
-    json_len, json_type = struct.unpack_from("<II", glb_bytes, 12)
-    if json_type != 0x4E4F534A:  # "JSON"
-        raise ValueError("the first chunk of a .glb must be JSON")
-    doc = json.loads(glb_bytes[20:20 + json_len])
-    rest = glb_bytes[20 + json_len:]  # the BIN chunk, unchanged
-    for key in ("images", "textures", "samplers"):
-        doc.pop(key, None)
-    for material in doc.get("materials", []):
-        for key in ("normalTexture", "occlusionTexture", "emissiveTexture"):
-            material.pop(key, None)
-        pbr = material.setdefault("pbrMetallicRoughness", {})
-        pbr.pop("baseColorTexture", None)
-        pbr.pop("metallicRoughnessTexture", None)
-        pbr.update(baseColorFactor=_srgb_to_linear(color), metallicFactor=0.0, roughnessFactor=0.85)
-    body = json.dumps(doc, separators=(",", ":")).encode("utf-8")
-    body += b" " * (-len(body) % 4)  # chunks are 4-byte aligned; JSON pads with spaces
-    chunk = struct.pack("<II", len(body), json_type) + body
-    total = 12 + len(chunk) + len(rest)
-    return struct.pack("<4sII", b"glTF", 2, total) + chunk + rest
+def fuel_note(yearly):
+    return "no EPA fuel data" if is_missing(yearly) else f"{money(yearly)} a year"
 
 
-def clay_car_html(glb_bytes, viewer_js, poster_uri=None, height=340, rotate=True):
-    """Home's turning clay car: Google's <model-viewer> with the model inlined.
+def recalls_note(count, checked, latest_part=None, latest_date=None):
+    """'1 · air bags, 2023', 'none found' or 'not checked yet' (never 0 for unknown)."""
+    if not checked:
+        return "not checked yet"
+    count = 0 if is_missing(count) else int(count)
+    if count == 0:
+        return "none found"
+    if latest_part and not is_missing(latest_date):
+        return f"{count} · {str(latest_part).lower()}, {pd.Timestamp(latest_date).year}"
+    return f"{count}"
 
-    - The script is inlined (Streamlit serves .js as text/plain, which browsers
-      won't run) and the .glb is a base64 data URI, so it works offline.
-    - Every material becomes one clay color with no texture; neutral light,
-      a soft shadow, a three-quarter view, about 12 degrees a second.
-    - No zoom, pan or interaction prompt; no rotation if the browser asks for
-      reduced motion. The poster (the same view, still) shows while it loads.
+
+def outlook_note(share, status=None):
+    if is_missing(share):
+        return "not scored yet"
+    if status == "not_separated":
+        return f"about {in_ten(share)} in 10, whatever the tier"
+    return f"about {in_ten(share)} in 10"
+
+
+def complaints_note(top_part, checked):
+    if not checked:
+        return "not checked yet"
+    return str(top_part).lower() if top_part else "no reports in 12 months"
+
+
+# Where each note points on the drawing, and where its label sits (viewBox 760 x 330).
+_NOTE_SLOTS = [
+    {"dot": (252, 160), "label": (24, 44)},    # Fuel -> the fuel door, rear quarter
+    {"dot": (424, 82), "label": (300, 24)},    # Recall outlook -> the roof rails
+    {"dot": (606, 154), "label": (560, 44)},   # Recalls -> the hood
+    {"dot": (566, 232), "label": (590, 300)},  # Owners name most -> the front wheel
+]
+
+# A generic crossover, side view, facing right; no brand features. 2px white lines:
+# a tall greenhouse, roof rails, ground clearance, large wheels and lower cladding.
+_CAR_PATHS = [
+    # body
+    "M140,206 L140,178 C140,166 150,158 165,156 L240,148 L294,100 C302,93 314,88 330,88 "
+    "L500,88 C516,88 528,95 538,106 L584,150 L624,158 C640,161 648,170 648,184 L648,206 "
+    "L616,206 A50,50 0 0 0 516,206 L276,206 A50,50 0 0 0 176,206 Z",
+    # windows
+    "M260,148 L304,104 C310,99 318,97 328,97 L410,97 L410,148 Z",
+    "M422,97 L496,97 C506,97 514,101 521,108 L552,148 L422,148 Z",
+    # roof rails, belt line, doors, cladding, lights, mirror
+    "M318,82 L494,82", "M240,151 L586,153", "M416,153 L414,200", "M306,153 L306,200",
+    "M140,194 L176,194", "M276,194 L516,194", "M616,194 L648,194",
+    "M626,168 L644,172", "M142,174 L152,171", "M552,144 L564,136",
+]
+_WHEELS = [(226, 212), (566, 212)]
+
+
+def _svg_data_uri(svg):
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii")
+
+
+def annotated_car_html(notes, title, animate=True):
+    """The line drawing with up to four notes: [(label, value)] in the order
+    Fuel, Recall outlook, Recalls, Owners name most. White on the teal band.
+
+    st.html's sanitizer removes <svg> elements, so the lines, leader lines and
+    dots are an SVG image (a data URI) and the notes are real HTML on top of it
+    (they keep the Inter font and are read as text). The lines draw on once and
+    the notes fade in, unless the browser asks for reduced motion.
     """
-    model = "data:model/gltf-binary;base64," + base64.b64encode(glb_bytes).decode("ascii")
-    script = viewer_js.replace("</script", "<\\/script")
-    poster = f' poster="{poster_uri}"' if poster_uri else ""
-    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
-html, body {{ margin: 0; padding: 0; background: transparent; overflow: hidden; }}
-model-viewer {{ width: 100%; height: {height}px; background: transparent; --poster-color: transparent; }}
-</style></head><body>
-<model-viewer id="car" src="{model}"{poster} alt="A clay model of a crossover car, turning slowly"
-  camera-orbit="35deg 75deg auto" field-of-view="26deg"{" auto-rotate" if rotate else ""} auto-rotate-delay="0"
-  rotation-per-second="12deg" interaction-prompt="none" disable-zoom disable-pan disable-tap
-  shadow-intensity="1" shadow-softness="1" environment-image="neutral" exposure="0.8"></model-viewer>
-<script type="module">{script}</script>
-<script type="module">
-const car = document.getElementById("car");
-if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) car.removeAttribute("auto-rotate");
-car.addEventListener("load", () => {{
-  for (const material of car.model.materials) {{
-    const pbr = material.pbrMetallicRoughness;
-    if (pbr.baseColorTexture && pbr.baseColorTexture.texture) pbr.baseColorTexture.setTexture(null);
-    pbr.setBaseColorFactor("{CLAY}");
-    pbr.setMetallicFactor(0);
-    pbr.setRoughnessFactor(0.85);
-  }}
-}});
-</script></body></html>"""
+    draw = " class='d'" if animate else ""
+    lines = "".join(f"<path d='{d}' pathLength='1'{draw}/>" for d in _CAR_PATHS)
+    for cx, cy in _WHEELS:
+        lines += (f"<circle cx='{cx}' cy='{cy}' r='37' pathLength='1'{draw}/>"
+                  f"<circle cx='{cx}' cy='{cy}' r='15' pathLength='1'{draw}/>")
+    marks, labels = "", []
+    for i, (label, value) in enumerate(notes[: len(_NOTE_SLOTS)]):
+        (dx, dy), (lx, ly) = _NOTE_SLOTS[i]["dot"], _NOTE_SLOTS[i]["label"]
+        anchor_y = ly + 26 if ly < dy else ly - 30
+        delay = f"{0.9 + 0.15 * i:.2f}s"
+        marks += (f"<g class='n' style='animation-delay:{delay}'>"
+                  f"<line x1='{dx}' y1='{dy}' x2='{lx + 6}' y2='{anchor_y}' stroke='white' stroke-opacity='0.55'/>"
+                  f"<circle cx='{dx}' cy='{dy}' r='4.5' fill='{MINT}'/></g>")
+        labels.append(
+            f'<div class="aa-note-in aa-note" style="left:{lx / 7.6:.2f}%;top:{(ly - 14) / 3.3:.2f}%;'
+            f'animation-delay:{delay}"><div class="aa-note-label">{html.escape(label)}</div>'
+            f'<div class="aa-note-value">{html.escape(value)}</div></div>')
+    style = ("<style>.c{fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}"
+             ".d{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.2s ease-out forwards}"
+             ".n{opacity:0;animation:fade .5s ease-out forwards}"
+             "@keyframes draw{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:1}}"
+             "@media (prefers-reduced-motion: reduce){.d{animation:none;stroke-dashoffset:0}"
+             ".n{animation:none;opacity:1}}</style>")
+    if not animate:
+        style = style.replace(".n{opacity:0;", ".n{opacity:1;")
+    svg = (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 330'>{style}"
+           f"<line x1='96' y1='249' x2='700' y2='249' stroke='white' stroke-opacity='0.3'/>"
+           f"<g class='c'>{lines}</g>{marks}</svg>")
+    summary = "; ".join(f"{label}: {value}" for label, value in notes)
+    return (f'<div class="aa-car" role="group" aria-label="{html.escape(title)}">'
+            f'<img src="{_svg_data_uri(svg)}" alt="" aria-hidden="true">{"".join(labels)}'
+            f'<span class="aa-sr">{html.escape(summary)}</span></div>')
+
+
+def car_notes(vid, region, miles, with_complaints=False):
+    """The live notes for the annotated car, from the same queries as Compare.
+    Raises queries.DatabaseUnavailable if the database can't be reached."""
+    from dashboard import queries  # imported here: components stays usable without a database
+
+    car = queries.comparison((vid,), region, int(miles)).iloc[0]
+    history = queries.recall_history(vid)
+    latest = history.iloc[0] if len(history) else None
+    latest_part = (part_name(str(latest.components).split(";")[0]) if latest is not None else None)
+    notes = [("Fuel", fuel_note(car.avg_annual_fuel_cost))]
+    share, status = None, None
+    tiers = queries.outlook_tiers((vid,))
+    if len(tiers):
+        level = tiers.risk_level.iloc[0]
+        try:
+            by_make = queries.tier_track_record_by_make()
+            m = by_make[(by_make.make == car.make) & (by_make.risk_level == level)]
+        except FileNotFoundError:
+            m = pd.DataFrame()
+        if len(m):
+            status = m.make_tier_status.iloc[0]
+            share = outlook_share(level, m.make_tier_recalled.iloc[0], m.make_recalled.iloc[0], status)
+    notes.append(("Recall outlook", outlook_note(share, status)))
+    notes.append(("Recalls", recalls_note(car.recall_count, bool(car.recalls_checked), latest_part,
+                                          latest.report_date if latest is not None else None)))
+    if with_complaints:
+        try:
+            checked = queries.complaints_checked([vid], queries.score_notes())[vid]
+        except FileNotFoundError:
+            checked = False
+        dates = queries.data_dates(region)
+        parts = top_parts(queries.complaints(vid), dates["complaints_to"]) if checked else pd.DataFrame()
+        notes.append(("Owners name most", complaints_note(parts.part.iloc[0] if len(parts) else None, checked)))
+    return notes
+
+
+def contour_background():
+    """Faint map contour lines (white, about 7% opacity) as a CSS background image."""
+    lines = []
+    for i, (y, amp) in enumerate([(40, 18), (95, 26), (150, 20), (205, 30), (260, 22), (315, 28), (370, 18)]):
+        shift = 120 * (i % 3)
+        lines.append(f"M-50,{y} C{150 + shift},{y - amp} {350 + shift},{y + amp} {600 + shift},{y} "
+                     f"S{1000 + shift},{y - amp} 1300,{y}")
+    svg = ("<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='400' viewBox='0 0 1200 400'>"
+           + "".join(f"<path d='{d}' fill='none' stroke='white' stroke-opacity='0.07' stroke-width='1.5'/>"
+                     for d in lines) + "</svg>")
+    return f'url("{_svg_data_uri(svg)}")'
 
 
 def home_eyebrow(vehicles):
@@ -792,6 +896,100 @@ def outlook_sentence(make, risk_level, share, status, backtest_years):
     word = TIERS[risk_level][1]
     return (f"About {in_ten(share)} in 10 {make_name} model-years with a {word} outlook got a new recall "
             f"within 12 months ({years}).")
+
+
+def recall_timeline_chart(rows, end_date):
+    """One row per car: a dot per recall campaign by report date (same-month
+    recalls are offset so they stay countable), a dashed line with "Not checked"
+    for a car never looked up, and "No recalls found" for a checked car with none.
+
+    rows: [{"name", "color", "checked", "history"}] where history is the car's
+    v_recall_history rows. Returns an Altair chart about 48px tall per car.
+    """
+    import json
+
+    n = len(rows)
+    end = pd.Timestamp(end_date)
+    firsts = [pd.Timestamp(r["history"].report_date.min()) for r in rows if r["checked"] and len(r["history"])]
+    first = min(firsts or [end])
+    start = min(pd.Timestamp("2020-01-01"), pd.Timestamp(first.year, 1, 1))
+    dots, lines = [], []
+    for row, car in enumerate(rows):
+        h = car["history"]
+        status = "" if car["checked"] and len(h) else ("No recalls found" if car["checked"] else NOT_CHECKED)
+        lines.append({"row": row, "start": start, "end": end, "dashed": not car["checked"], "status": status,
+                      "mid": start + (end - start) / 2})
+        if not car["checked"]:
+            continue
+        h = h.assign(month=pd.to_datetime(h.report_date).dt.to_period("M"))
+        for _, group in h.groupby("month"):
+            k = len(group)
+            for i, r in enumerate(group.itertuples()):
+                parts = "; ".join(sorted({part_name(c) for c in str(r.components).split(";")}))
+                summary = str(r.summary or "No summary in NHTSA data.")
+                dots.append({"row": row + (i - (k - 1) / 2) * 0.22, "date": pd.Timestamp(r.report_date),
+                             "car": car["name"], "when": fmt_date(r.report_date), "parts": parts,
+                             "summary": summary[:160] + ("…" if len(summary) > 160 else ""),
+                             "remedy": str(r.remedy or "Not stated.")[:160], "campaign": r.campaign_number})
+    lines = pd.DataFrame(lines)
+    y = alt.Y("row:Q", title=None, scale=alt.Scale(domain=[n - 0.5, -0.5], nice=False),
+              axis=alt.Axis(values=list(range(n)), labelExpr=f"{json.dumps([r['name'] for r in rows])}[datum.value]",
+                            grid=False, domain=False, ticks=False, labelFontSize=13, labelColor=INK, labelLimit=200))
+    x = alt.X("start:T", title=None, scale=alt.Scale(domain=[start.isoformat(), end.isoformat()]),
+              axis=alt.Axis(format="%Y", tickCount="year", grid=False))
+    layers = [alt.Chart(lines[~lines.dashed]).mark_rule(color=HAIRLINE, strokeWidth=1.5).encode(x=x, x2="end:T", y=y)]
+    if lines.dashed.any():
+        layers.append(alt.Chart(lines[lines.dashed]).mark_rule(color=MUTED, strokeWidth=1.5, strokeDash=[4, 4])
+                      .encode(x=x, x2="end:T", y=y))
+    status = lines[lines.status != ""]
+    if len(status):
+        layers.append(alt.Chart(status).mark_text(fontSize=12, color=INK_2, dy=-10).encode(
+            x="mid:T", y=y, text="status:N"))
+    if dots:
+        layers.append(alt.Chart(pd.DataFrame(dots)).mark_circle(size=80, opacity=1, stroke="white", strokeWidth=1)
+                      .encode(x="date:T", y=y,
+                              color=alt.Color("car:N", scale=alt.Scale(domain=[r["name"] for r in rows],
+                                                                       range=[r["color"] for r in rows]), legend=None),
+                              tooltip=[alt.Tooltip("when:N", title="Date"), alt.Tooltip("parts:N", title="Parts"),
+                                       alt.Tooltip("summary:N", title="Summary"),
+                                       alt.Tooltip("remedy:N", title="Remedy"),
+                                       alt.Tooltip("campaign:N", title="NHTSA campaign")]))
+    return alt.layer(*layers).properties(height=48 * n + 30, padding={"left": 8, "right": 24})
+
+
+def outlook_card_html(make, level, by_make, backtest):
+    """The Recall outlook card: ten dots, the tier word and one sentence. For a
+    make the tiers don't separate, the make note leads and the card is grey."""
+    if level not in TIERS:
+        return (provenance(NOT_CHECKED)
+                + '<div class="aa-small" style="margin-top:4px">This car has no Recall outlook yet.</div>')
+    m = by_make[(by_make.make == make) & (by_make.risk_level == level)] if len(by_make) else pd.DataFrame()
+    status = m.make_tier_status.iloc[0] if len(m) else None
+    note = m.make_tier_note.iloc[0] if len(m) and not is_missing(m.make_tier_note.iloc[0]) else None
+    share = outlook_share(level, m.make_tier_recalled.iloc[0] if len(m) else None,
+                          m.make_recalled.iloc[0] if len(m) else None, status)
+    muted = status == "not_separated"
+    card = f'<div style="margin-bottom:8px">{html.escape(note)}</div>' if muted and note else ""
+    card += (f"<div>{ten_dots_html(share, muted=muted)}</div>"
+             f'<div style="font-size:16px;font-weight:600;margin-top:6px;color:{MUTED if muted else INK}">'
+             f"{html.escape(TIERS[level][1])} outlook</div>"
+             f'<div class="aa-small" style="margin-top:4px">'
+             f"{html.escape(outlook_sentence(make, level, share, status, backtest))}</div>")
+    if note and not muted:
+        card += f'<div class="aa-small" style="margin-top:6px">{html.escape(note)}</div>'
+    return card
+
+
+def why_popover(reasons, history_place):
+    """The "Why?" popover: what pushed this car's outlook up (top_reasons)."""
+    with st.popover("Why?", type="tertiary"):
+        if reasons:
+            st.markdown("What pushed this car's outlook up, compared with the average car the model learned from:\n"
+                        + "\n".join(f"- {r}" for r in reasons))
+        else:
+            st.write("Nothing pushed this car's outlook up: it is at or below the average car on every input.")
+        st.caption("These come from the Recall outlook's own NHTSA recall data, which covers more cars than "
+                   f"{history_place}, so they can mention recalls it shows as Not checked.")
 
 
 # --- Fuel costs ------------------------------------------------------------------
@@ -906,13 +1104,90 @@ CSS = f"""
 """
 
 
+def identity_css():
+    """Visual identity (docs/dashboard_design.md): the teal band, the annotated
+    car, the mint button, outlined chips, car cards and the empty state. Only
+    keyed containers (.st-key-*) and our own aa- classes are targeted."""
+    return f"""<style>
+/* Full-width teal band right under the top navigation (Home, Car profile). */
+[class*="st-key-band_"] {{
+  background-color: {ACCENT}; background-image: {contour_background()}; background-size: 1200px 400px;
+  width: 100vw; max-width: 100vw; margin-left: calc(50% - 50vw); margin-top: -1rem;
+  padding: 40px calc(50vw - 50%) 32px; box-sizing: border-box; color: #FFFFFF; }}
+[class*="st-key-band_"] .aa-eyebrow {{ color: rgba(255,255,255,0.72); }}
+[class*="st-key-band_"] .aa-slogan {{ color: #FFFFFF; }}
+[class*="st-key-band_"] .aa-lede {{ color: rgba(255,255,255,0.82); }}
+[class*="st-key-band_"] .aa-small {{ color: rgba(255,255,255,0.72); }}
+.aa-band-title {{ font-size: 28px; font-weight: 600; color: #FFFFFF; line-height: 1.2; }}
+.aa-band-sub {{ font-size: 14px; color: rgba(255,255,255,0.78); margin-top: 4px; }}
+.aa-band-msg {{ font-size: 13px; color: {MINT}; margin-top: 6px; }}
+/* The mint primary button and outlined chips on the band. */
+[class*="st-key-band_"] [class*="st-key-mint_"] button {{
+  background: {MINT}; color: {MINT_INK}; border: 1px solid {MINT}; font-weight: 600; }}
+[class*="st-key-band_"] [class*="st-key-mint_"] button:hover {{ background: #7BD6B7; border-color: #7BD6B7; color: {MINT_INK}; }}
+[class*="st-key-band_"] [class*="st-key-chips_"] button {{
+  background: transparent; color: #FFFFFF; border: 1px solid rgba(255,255,255,0.45); border-radius: 999px; }}
+[class*="st-key-band_"] [class*="st-key-chips_"] button:hover {{ border-color: #FFFFFF; color: #FFFFFF; }}
+/* White controls on the band (the "Your driving" popover) keep dark text. */
+[class*="st-key-band_"] [class*="st-key-onwhite_"] button {{ color: {INK}; background: {SURFACE}; }}
+/* The annotated line drawing: an SVG image with HTML notes on top. */
+.aa-car {{ position: relative; width: 100%; aspect-ratio: 760 / 330; max-height: 360px; }}
+.aa-car img {{ position: absolute; inset: 0; width: 100%; height: 100%; display: block; }}
+.aa-note {{ position: absolute; white-space: nowrap; line-height: 1.25; }}
+.aa-note-label {{ color: rgba(255,255,255,0.72); font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+                 text-transform: uppercase; }}
+.aa-note-value {{ color: #FFFFFF; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }}
+.aa-note-in {{ opacity: 0; animation: aa-fade 0.5s ease-out forwards; }}
+@keyframes aa-fade {{ to {{ opacity: 1; }} }}
+@media (prefers-reduced-motion: reduce) {{ .aa-note-in {{ animation: none; opacity: 1; }} }}
+.aa-sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
+/* Compare car cards: white, a 4px top bar in the car's color. */
+[class*="st-key-carcard_"] {{ background: {SURFACE}; border: 1px solid {HAIRLINE}; border-top-width: 4px;
+  border-radius: 6px; padding: 12px 14px 8px; }}
+.aa-card-name {{ font-size: 15px; font-weight: 600; color: {INK}; line-height: 1.3; }}
+/* One empty-state style: the mark, one sentence, an action. */
+.aa-empty {{ text-align: center; margin: 32px auto 12px; max-width: 520px; }}
+.aa-empty-text {{ font-size: 16px; color: {INK}; margin-top: 12px; }}
+</style>"""
+
+
 def inject_css():
-    st.html(CSS)
+    st.html(CSS + identity_css())
+
+
+def empty_state(sentence, action_label=None, page=None, key=None):
+    """No blue info boxes: the mark, one sentence and (optionally) an action."""
+    st.html('<div class="aa-empty"><img src="app/static/autoatlas-mark.svg" alt="" width="40" height="40">'
+            f'<div class="aa-empty-text">{html.escape(sentence)}</div></div>')
+    if action_label and page:
+        with st.container(horizontal=True, horizontal_alignment="center"):
+            if st.button(action_label, type="primary", key=key or f"empty_{page}"):
+                st.switch_page(page)
 
 
 # --- shell pieces (every page) -------------------------------------------------
 MAX_MILES = 40_000
 GAS_MIN, GAS_MAX, GAS_STEP = -1.00, 2.00, 0.25
+MILES_STEP = 1_000
+MILES_OPTIONS = list(range(0, MAX_MILES + 1, MILES_STEP))
+GAS_OPTIONS = [round(GAS_MIN + GAS_STEP * i, 2) for i in range(int((GAS_MAX - GAS_MIN) / GAS_STEP) + 1)]
+
+
+def miles_label(miles):
+    """'15,000 mi a year' (controls never show a raw 15000)."""
+    return f"{int(miles):,} mi a year"
+
+
+def gas_label(change):
+    """'+$0.50 a gallon', '−$0.25 a gallon' or 'No change'."""
+    if not change:
+        return "No change"
+    sign = "+" if change > 0 else "−"
+    return f"{sign}${abs(change):.2f} a gallon"
+
+
+def price_label(price):
+    return f"${price:.2f} a gallon"
 
 
 def clamp_miles(value):
@@ -924,7 +1199,8 @@ def clamp_miles(value):
         return DEFAULT_MILES
     if miles < 0:
         return DEFAULT_MILES
-    return min(miles, MAX_MILES)
+    # Snap to the slider's 1,000-mile steps, so the control shows the number used.
+    return min(int(round(miles / MILES_STEP) * MILES_STEP), MAX_MILES)
 
 
 def parse_gas(value):
@@ -953,7 +1229,7 @@ def driving_popover(region_names, key_prefix="pop"):
     writes the same session keys as every other control (region, miles)."""
     ss = st.session_state
     w_region, w_miles = f"{key_prefix}_region", f"{key_prefix}_miles"
-    ss[w_region], ss[w_miles] = ss.region, int(ss.miles)
+    ss[w_region], ss[w_miles] = ss.region, clamp_miles(ss.miles)
 
     def save():
         ss.region, ss.miles = ss[w_region], int(ss[w_miles])
@@ -963,8 +1239,8 @@ def driving_popover(region_names, key_prefix="pop"):
         st.selectbox("Region", list(region_names), key=w_region, on_change=save,
                      format_func=lambda c: region_label(c, region_names),
                      help="Gas prices come from EIA for this region.")
-        st.slider("Miles per year", 0, MAX_MILES, step=1_000, key=w_miles, on_change=save,
-                  help="15,000 is EPA's assumption")
+        st.select_slider("Miles per year", MILES_OPTIONS, key=w_miles, on_change=save, format_func=miles_label,
+                         help="15,000 is EPA's assumption")
 
 
 def shortlist_tray(names):

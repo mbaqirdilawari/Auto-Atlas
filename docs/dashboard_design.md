@@ -79,6 +79,50 @@ A shopper can't tell what matters. The redesign keeps all the data and puts it i
 
 All numbers use even-width digits (`font-variant-numeric: tabular-nums`).
 
+## Visual identity
+
+Decided after Checkpoint 2, because the first build worked but looked generic. Where this
+section disagrees with an earlier one, this section wins.
+
+1. **Canvas:** warm off-white #F6F5F1 instead of #F7F8FA; hairlines #E6E3DC. Cards stay
+   white (#FFFFFF).
+2. **Home hero:** a full-width deep teal band (#0F4C5C) right under the top navigation,
+   with faint map contour lines (white, about 7% opacity, SVG).
+   - White slogan and text, a white search box.
+   - The Compare button is #5DCAA5 with #04342C text.
+   - Popular comparisons are outlined chips.
+   - **Never show a disabled button.** If no car is picked, say "Pick at least one car."
+3. **The car is an annotated line drawing, not a 3D model.**
+   - A generic crossover, side view, no brand features, white 2px lines, drawn in SVG
+     with `st.html`.
+   - Three notes with thin leader lines and #5DCAA5 dots, computed live for the featured
+     car (default the 2021 Toyota RAV4; it changes to the car the user picks in the
+     search):
+     - Fuel: "$1,802 a year"
+     - Recalls: the count, the latest part and its year ("1 · air bags, 2023"), or
+       "not checked yet"
+     - Recall outlook: "about 3 in 10"
+   - The lines draw on once (CSS `stroke-dashoffset`, about 1.2 s) and the notes fade in,
+     except with `prefers-reduced-motion`.
+   - The 3D car, its component and its files (`dashboard/static/car`,
+     `dashboard/static/vendor`) are removed, and so are their credits.
+4. **Compare car header as cards:** white, a 4px top bar in the car's color, the name at
+   15 / 600, body type and trim in small text. The trim picker moves into a small "Change
+   trim" popover; Profile and Remove become icon buttons with tooltips.
+5. **Every number a control shows is formatted:** "15,000 mi a year", "+$0.50 a gallon",
+   never a raw "15000". (Streamlit's slider can't add thousands separators, so these are
+   `st.select_slider`s with formatted labels.)
+6. **Car profile opens with the same annotated drawing** in a teal band, with this car's
+   numbers (fuel, recalls, the part owners name most, outlook). It replaces the summary
+   strip.
+7. **No blue `st.info` boxes.** One empty-state style everywhere: the mark, one sentence
+   and an action.
+8. **Old links** (`/explore`, `/data_methods`) open the new pages instead of "Page not
+   found".
+9. **One car count:** 560 cars are in the database. The 2021 Audi A3 has no EPA fuel data,
+   so the Recall outlook scored 559. Pages say "560 cars", and "560 cars (559 with a
+   Recall outlook)" where the outlook matters.
+
 ## Shell (every page)
 
 **Navigation**
@@ -141,6 +185,9 @@ All numbers use even-width digits (`font-variant-numeric: tabular-nums`).
 - The footer.
 
 ### The 3D car
+
+> **Replaced** by the annotated line drawing (see "Visual identity", point 3). Kept
+> here for the record.
 
 - **Model:** the SUV from the Kenney Car Kit (CC0, https://kenney.nl/assets/car-kit), or the
   closest crossover in the kit, as a `.glb`. Credit it on About the data.
@@ -377,7 +424,7 @@ year · average of each car's trims unless you pick one · not a forecast".
   - the logo and slogan
   - the team (names and roles from the team README)
   - the data sources with links
-  - credits: 3D car by Kenney (CC0), Inter font (SIL OFL), model-viewer (Apache-2.0)
+  - credits: Inter font (SIL OFL)
 - Green, amber and red status colors are allowed on this page only.
 
 ## Wording

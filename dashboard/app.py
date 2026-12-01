@@ -103,6 +103,16 @@ for _key in [k for k in st.session_state if str(k).startswith("keep_")]:
     st.session_state[_key] = st.session_state[_key]
 
 # --- navigation (top, no sidebar) ----------------------------------------------
+# Old links (from before the redesign) open the new pages instead of "Page not
+# found". The link's region, miles and cars are already in session state, and
+# write_link() puts them back into the new page's address.
+def _forward(path):
+    def forward():
+        st.switch_page(path)
+    return forward
+
+
+
 pages = [
     st.Page(PAGES / "home.py", title="Home", icon=":material/home:", default=True),
     st.Page(PAGES / "compare.py", title="Compare", icon=":material/view_column:"),
@@ -112,6 +122,9 @@ pages = [
     # Opens from Browse cars and Compare; not in the menu.
     st.Page(PAGES / "car_profile.py", title="Car profile", icon=":material/directions_car:",
             url_path="car", visibility="hidden"),
+    st.Page(_forward("views/explore.py"), title="Browse cars", url_path="explore", visibility="hidden"),
+    st.Page(_forward("views/data_methods.py"), title="About the data", url_path="data_methods",
+            visibility="hidden"),
 ]
 page = st.navigation(pages, position="top")
 st.set_page_config(page_title=f"{page.title} · AutoAtlas")

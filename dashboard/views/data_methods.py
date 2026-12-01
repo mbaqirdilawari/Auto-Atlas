@@ -77,8 +77,10 @@ st.divider()
 st.subheader("How much is covered?")
 try:
     notes = queries.score_notes()
-    complaints_checked = int(notes.complaints_checked.astype(bool).sum())
     scored = len(notes)
+    # Counted over all cars: a car the outlook didn't score (the 2021 Audi A3,
+    # which has no EPA data) counts as not checked, as on every other page.
+    complaints_checked = sum(queries.complaints_checked(vehicles.vehicle_id, notes).values())
 except FileNotFoundError:
     complaints_checked, scored = None, None
 
@@ -88,9 +90,8 @@ m1.metric("Cars with a recall lookup", f"{int(cover['recalls_checked']):,} of {t
           help="The others show recalls as Not checked, never as zero.")
 m1.caption(f"{total - int(cover['recalls_checked']):,} cars show recalls as Not checked.")
 if complaints_checked is not None:
-    m2.metric("Cars with complaints downloaded", f"{complaints_checked:,} of {scored:,}",
-              help="Counted among the cars the Recall outlook scored.")
-    m2.caption(f"{scored - complaints_checked:,} cars show complaints as Not checked.")
+    m2.metric("Cars with complaints downloaded", f"{complaints_checked:,} of {total:,}")
+    m2.caption(f"{total - complaints_checked:,} cars show complaints as Not checked.")
 m3.metric("NHTSA cars matched to EPA data", f"{int(cover['nhtsa_with_epa']):,} of {int(cover['nhtsa_vehicles']):,}",
           help="Name matching between NHTSA and EPA (v_source_coverage).")
 m3.caption(f"{float(cover['pct_nhtsa_with_epa']):.1f}% matched.")
@@ -111,6 +112,12 @@ try:
 except (FileNotFoundError, KeyError):
     years_label, lines = "the backtest years", "- The track record file is missing."
 
+if scored is not None:
+    unscored = [ui.car_name(r.make, r.model, r.model_year) for r in vehicles.itertuples()
+                if r.vehicle_id not in set(notes.vehicle_id)]
+    st.write(f"{total:,} cars ({scored:,} with a Recall outlook)."
+             + (f" Not scored: the {', the '.join(unscored)}, which has no EPA data." if len(unscored) == 1 else
+                (f" Not scored: {len(unscored)} cars without EPA data." if unscored else "")))
 st.markdown(f"""
 The Recall outlook puts each car in one of three tiers by how likely it is to get a new recall in the
 next 12 months, **compared with other cars on the same date**. It is a model estimate, not a safety

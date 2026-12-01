@@ -7,8 +7,6 @@ sentence, one picture and one provenance line. No car is called a winner.
 Data rules: docs/dashboard_plan.md.
 """
 
-import json
-
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -34,9 +32,7 @@ shortlist = [v for v in ss.shortlist if v in labels]
 if not shortlist:
     _, middle, _ = st.columns([1, 2, 1])
     with middle:
-        st.html('<div style="text-align:center;margin-top:48px">'
-                '<img src="app/static/autoatlas-mark.svg" alt="" width="56" height="56"></div>'
-                '<div class="aa-answer" style="text-align:center">Pick 2 to 4 cars to compare</div>')
+        ui.empty_state("Pick 2 to 4 cars to compare.")
         ui.car_search_and_popular(labels, key="cmp_empty")
     st.stop()
 
@@ -101,9 +97,16 @@ def trim_label(row):
     return " · ".join(parts)
 
 
+def open_profile(vid):
+    ss.profile = vid
+
+
+# Each card's top bar takes its car's shortlist color.
+st.html("<style>" + "".join(f".st-key-carcard_{i} {{ border-top-color: {colors[v]} !important; }}"
+                            for i, v in enumerate(ids)) + "</style>")
 with st.container(key="compare_cars"):
     car_cols, add_col = car_columns()
-    for col, vid in zip(car_cols, ids):
+    for i, (col, vid) in enumerate(zip(car_cols, ids)):
         car_trims = trims_all[trims_all.vehicle_id == vid]
         options = [None] + car_trims.epa_id.astype(int).tolist()
         if vid not in ss.trims:  # first visit: take the trim from a shared link, if any
@@ -113,20 +116,30 @@ with st.container(key="compare_cars"):
         chosen = ss.trims[vid] if ss.trims[vid] in options else None
         trim_names = {int(r.epa_id): trim_label(r) for r in car_trims.itertuples()}
         body, icon = ui.body_type(classes.get(vid))
-        with col:
-            st.html(f'<div style="font-size:16px;font-weight:600;line-height:1.3">'
-                    f'<span class="aa-swatch" style="background:{colors[vid]}"></span>{ui.esc(names[vid])}</div>')
-            st.caption(f":material/{icon}: {body}")
-            st.selectbox(
-                "Trim", options, index=options.index(chosen), key=f"trim_picker__{vid}",
-                format_func=lambda t, tn=trim_names: "All trims (average)" if t is None else tn[t],
-                on_change=remember_trim, args=(vid,), disabled=len(options) == 1, label_visibility="collapsed")
-            with st.container(horizontal=True, gap="small"):
-                if st.button("Profile", key=f"profile_btn__{vid}", type="tertiary", icon=":material/arrow_forward:"):
-                    ss.profile = vid
+        if not len(car_trims):
+            trim_text = "No EPA trim data"
+        elif chosen is None:
+            trim_text = "All trims (average)" if len(car_trims) > 1 else "1 trim"
+        else:
+            trim_text = trim_names[chosen]
+        with col, st.container(key=f"carcard_{i}"):
+            st.html(f'<div class="aa-card-name">{ui.esc(names[vid])}</div>'
+                    f'<div class="aa-small"><span class="aa-icon" style="font-size:13px;vertical-align:-2px">{icon}'
+                    f"</span> {ui.esc(body)}</div>"
+                    f'<div class="aa-small" style="margin-top:2px">{ui.esc(trim_text)}</div>')
+            with st.container(horizontal=True, gap="small", vertical_alignment="center"):
+                if len(options) > 2:
+                    with st.popover("Change trim", type="tertiary"):
+                        st.radio(
+                            "Trim", options, index=options.index(chosen), key=f"trim_picker__{vid}",
+                            format_func=lambda t, tn=trim_names: "All trims (average)" if t is None else tn[t],
+                            on_change=remember_trim, args=(vid,), label_visibility="collapsed")
+                st.space("stretch")
+                if st.button("", key=f"profile_btn__{vid}", type="tertiary", icon=":material/open_in_new:",
+                             help=f"Open the {names[vid]} profile", on_click=open_profile, args=(vid,)):
                     st.switch_page("views/car_profile.py")
-                st.button("Remove", key=f"remove__{vid}", type="tertiary", icon=":material/close:",
-                          on_click=remove_car, args=(vid,), help=f"Remove the {names[vid]}")
+                st.button("", key=f"remove__{vid}", type="tertiary", icon=":material/close:",
+                          on_click=remove_car, args=(vid,), help=f"Remove the {names[vid]} from the comparison")
     if add_col is not None:
         with add_col:
             st.selectbox("Add a car", [v for v in labels if v not in ids], index=None, key="cmp_add",
@@ -153,7 +166,8 @@ def fuel_price_line(trims, gas):
 @st.fragment
 def cost_section():
     ui.section("Cost to drive", "local_gas_station")
-    ss.cmp_region, ss.cmp_miles, ss.cmp_gas = ss.region, int(ss.miles), float(ss.get("gas", 0.0))
+    ss.cmp_region, ss.cmp_miles = ss.region, ui.clamp_miles(ss.miles)
+    ss.cmp_gas = ui.parse_gas(ss.get("gas", 0.0))
     c_region, c_miles, c_gas = st.columns([1.2, 1.6, 1.6], gap="large")
     with c_region:
         st.selectbox("Region", list(region_names), key="cmp_region",
@@ -161,12 +175,12 @@ def cost_section():
                      on_change=save_setting, args=("cmp_region", "region", "region", str),
                      help="Gas prices come from EIA for this region.")
     with c_miles:
-        st.slider("Miles per year", 0, ui.MAX_MILES, step=1_000, key="cmp_miles", format="%d",
-                  on_change=save_setting, args=("cmp_miles", "miles", "miles", lambda v: str(int(v))),
-                  help="15,000 is EPA's assumption")
+        st.select_slider("Miles per year", ui.MILES_OPTIONS, key="cmp_miles", format_func=ui.miles_label,
+                         on_change=save_setting, args=("cmp_miles", "miles", "miles", lambda v: str(int(v))),
+                         help="15,000 is EPA's assumption")
     with c_gas:
-        st.slider("If gas prices change ($ a gallon)", ui.GAS_MIN, ui.GAS_MAX, step=ui.GAS_STEP, key="cmp_gas",
-                  format="%+.2f", on_change=save_setting, args=("cmp_gas", "gas", "gas", lambda v: f"{v:.2f}"))
+        st.select_slider("If gas prices change", ui.GAS_OPTIONS, key="cmp_gas", format_func=ui.gas_label,
+                         on_change=save_setting, args=("cmp_gas", "gas", "gas", lambda v: f"{v:.2f}"))
     region, miles, gas = ss.region, int(ss.miles), float(ss.get("gas", 0.0))
     try:
         trims = queries.trims(ids, region, miles)
@@ -208,7 +222,7 @@ def cost_section():
     cost_race_chart(yearly)
     region_text = ui.region_label(region, region_names)
     st.html(f'<div class="aa-small">{ui.ESTIMATED} · EIA gas price, week of {ui.fmt_date(dates["prices_to"])} '
-            f"({ui.esc(region_text)}){f' {gas:+.2f} $/gal' if gas else ''} · {miles:,} miles a year · "
+            f"({ui.esc(region_text)}){f', {ui.gas_label(gas)}' if gas else ''} · {ui.miles_label(miles)} · "
             "average of each car's trims unless you pick one · not a forecast</div>")
     details(trims, yearly, miles, gas)
 
@@ -332,60 +346,9 @@ ui.answer(ui.recall_answer([(names[v], cars.at[v, "recall_count"], bool(cars.at[
                             for v in ids]))
 
 
-def recall_timeline():
-    end = pd.Timestamp(dates["recalls_to"])
-    first = min([pd.Timestamp(h.report_date.min()) for h in histories.values() if len(h)] or [end])
-    start = min(pd.Timestamp("2020-01-01"), pd.Timestamp(first.year, 1, 1))
-    dots, lines = [], []
-    for row, vid in enumerate(ids):
-        checked = bool(cars.at[vid, "recalls_checked"])
-        h = histories[vid]
-        status = "" if checked and len(h) else ("No recalls found" if checked else ui.NOT_CHECKED)
-        lines.append({"row": row, "start": start, "end": end, "dashed": not checked, "status": status,
-                      "mid": start + (end - start) / 2})
-        if not checked:
-            continue
-        h = h.assign(month=pd.to_datetime(h.report_date).dt.to_period("M"))
-        for _, group in h.groupby("month"):
-            k = len(group)
-            for i, r in enumerate(group.itertuples()):
-                parts = "; ".join(sorted({ui.part_name(c) for c in str(r.components).split(";")}))
-                summary = str(r.summary or "No summary in NHTSA data.")
-                dots.append({"row": row + (i - (k - 1) / 2) * 0.22, "date": pd.Timestamp(r.report_date),
-                             "car": names[vid], "when": ui.fmt_date(r.report_date), "parts": parts,
-                             "summary": summary[:160] + ("…" if len(summary) > 160 else ""),
-                             "remedy": str(r.remedy or "Not stated.")[:160], "campaign": r.campaign_number})
-    lines = pd.DataFrame(lines)
-    y_names = json.dumps([names[v] for v in ids])
-    y = alt.Y("row:Q", title=None, scale=alt.Scale(domain=[n - 0.5, -0.5], nice=False),
-              axis=alt.Axis(values=list(range(n)), labelExpr=f"{y_names}[datum.value]", grid=False, domain=False,
-                            ticks=False, labelFontSize=13, labelColor=ui.INK, labelLimit=200))
-    x = alt.X("start:T", title=None, scale=alt.Scale(domain=[start.isoformat(), end.isoformat()]),
-              axis=alt.Axis(format="%Y", tickCount="year", grid=False))
-    solid = alt.Chart(lines[~lines.dashed]).mark_rule(color=ui.HAIRLINE, strokeWidth=1.5).encode(
-        x=x, x2="end:T", y=y)
-    layers = [solid]
-    if lines.dashed.any():
-        layers.append(alt.Chart(lines[lines.dashed]).mark_rule(color=ui.MUTED, strokeWidth=1.5,
-                                                               strokeDash=[4, 4]).encode(x=x, x2="end:T", y=y))
-    status = lines[lines.status != ""]
-    if len(status):
-        layers.append(alt.Chart(status).mark_text(fontSize=12, color=ui.INK_2, dy=-10).encode(
-            x="mid:T", y=y, text="status:N"))
-    if dots:
-        d = pd.DataFrame(dots)
-        layers.append(alt.Chart(d).mark_circle(size=80, opacity=1, stroke="white", strokeWidth=1).encode(
-            x="date:T", y=y,
-            color=alt.Color("car:N", scale=alt.Scale(domain=[names[v] for v in ids],
-                                                     range=[colors[v] for v in ids]), legend=None),
-            tooltip=[alt.Tooltip("when:N", title="Date"), alt.Tooltip("parts:N", title="Parts"),
-                     alt.Tooltip("summary:N", title="Summary"), alt.Tooltip("remedy:N", title="Remedy"),
-                     alt.Tooltip("campaign:N", title="NHTSA campaign")]))
-    st.altair_chart(alt.layer(*layers).properties(height=48 * n + 30, padding={"left": 8, "right": 24}),
-                    use_container_width=True)
-
-
-recall_timeline()
+st.altair_chart(ui.recall_timeline_chart(
+    [{"name": names[v], "color": colors[v], "checked": bool(cars.at[v, "recalls_checked"]), "history": histories[v]}
+     for v in ids], dates["recalls_to"]), use_container_width=True)
 st.html(f'<div class="aa-small">{ui.OBSERVED} · NHTSA recalls to {ui.fmt_date(dates["recalls_to"])}</div>')
 
 # --- 4. Owner complaints -----------------------------------------------------------------
@@ -441,34 +404,9 @@ for col, vid in zip(car_cols, ids):
             st.html(car_tag(vid) + ui.provenance(ui.NOT_CHECKED)
                     + '<div class="aa-small" style="margin-top:4px">This car has no Recall outlook yet.</div>')
             continue
-        make = cars.at[vid, "make"]
-        m = by_make[(by_make.make == make) & (by_make.risk_level == level)] if len(by_make) else pd.DataFrame()
-        status = m.make_tier_status.iloc[0] if len(m) else None
-        note = m.make_tier_note.iloc[0] if len(m) and not ui.is_missing(m.make_tier_note.iloc[0]) else None
-        share = ui.outlook_share(level, m.make_tier_recalled.iloc[0] if len(m) else None,
-                                 m.make_recalled.iloc[0] if len(m) else None, status)
-        muted = status == "not_separated"
-        word = f"{ui.TIERS[level][1]} outlook"
-        card = car_tag(vid)
-        if muted and note:
-            card += f'<div style="margin-bottom:8px">{ui.esc(note)}</div>'
-        card += (f"<div>{ui.ten_dots_html(share, muted=muted)}</div>"
-                 f'<div style="font-size:16px;font-weight:600;margin-top:6px;color:{ui.MUTED if muted else ui.INK}">'
-                 f"{ui.esc(word)}</div>"
-                 f'<div class="aa-small" style="margin-top:4px">'
-                 f"{ui.esc(ui.outlook_sentence(make, level, share, status, backtest))}</div>")
-        if note and not muted:
-            card += f'<div class="aa-small" style="margin-top:6px">{ui.esc(note)}</div>'
-        st.html(card)
-        reasons = ui.split_reasons(note_of.at[vid, "top_reasons"]) if vid in note_of.index else []
-        with st.popover("Why?", type="tertiary"):
-            if reasons:
-                st.markdown("What pushed this car's outlook up, compared with the average car the model learned "
-                            "from:\n" + "\n".join(f"- {r}" for r in reasons))
-            else:
-                st.write("Nothing pushed this car's outlook up: it is at or below the average car on every input.")
-            st.caption("These come from the Recall outlook's own NHTSA recall data, which covers more cars than "
-                       "the Recall history above, so they can mention recalls it shows as Not checked.")
+        st.html(car_tag(vid) + ui.outlook_card_html(cars.at[vid, "make"], level, by_make, backtest))
+        ui.why_popover(ui.split_reasons(note_of.at[vid, "top_reasons"]) if vid in note_of.index else [],
+                       "the Recall history above")
 st.html(f'<div class="aa-small" style="margin-top:8px">{ui.MODEL} · as of {ui.fmt_date(dates["outlook_as_of"])}</div>')
 
 # --- 6. export and share -------------------------------------------------------------------
