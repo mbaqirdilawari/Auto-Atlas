@@ -56,6 +56,25 @@ FEATURE_SETS = {
     "v1_with_complaints": CAR_FEATURES + RECALL_FEATURES + COMPLAINT_FEATURES,
 }
 
+# Version 2 inputs (audit, Nov 30, 2026). Three problems with the inputs above:
+#   * age keeps lowering the risk forever, but the recall rate stops falling
+#     after about 3 years (57% in a car's first year, about 32% from year 3),
+#     and 2025 had many cars older than any car seen in training;
+#   * months since the last recall matters most when it is short, so a log
+#     scale fits it better than a straight line;
+#   * one campaign usually covers several model years, so a recall of the
+#     same model in ANOTHER year is a strong sign for this one.
+AGE_CAP_MONTHS = 48            # older cars are treated as 48 months old
+MODEL_RECALL_CAP_MONTHS = 60   # "no recall of this model yet" counts as 60 months
+TIMING_FEATURES = [
+    "log_months_since_recall_or_launch",
+    "log_age_capped",
+    "recalls_12m",
+    "ever_recalled",
+    "model_recalls_12m",
+    "model_months_since_last_recall",
+]
+
 FEATURES_FILE = ML_DIR / "recall_features.parquet"
 META_FILE = ML_DIR / "recall_features_meta.json"
 
@@ -162,6 +181,62 @@ def recall_features(grid, recalls, cars):
         )
         .alias("months_since_last_recall_or_launch"),
     ).drop("model_year")
+
+
+def nameplate(car_id_col="car_id"):
+    """'HONDA|CR-V|2023' -> 'HONDA|CR-V': the same model in any model year."""
+    return pl.col(car_id_col).str.replace(r"\|\d{4}$", "")
+
+
+def same_model_recall_features(grid, recalls):
+    """Recalls of the same model in ANY model year, known on the cutoff date.
+
+    A campaign usually covers several model years at once, so a recent recall
+    of the 2024 CR-V is a sign for the 2023 CR-V too. Only campaigns reported
+    before the cutoff count (report_date < cutoff), like every other feature.
+    """
+    past = (
+        grid.with_columns(nameplate().alias("nameplate"))
+        .join(
+            recalls.with_columns(nameplate().alias("nameplate")).select(
+                "nameplate", "campaign_number", "report_date"
+            ),
+            on="nameplate",
+            how="inner",
+        )
+        .filter(pl.col("report_date") < pl.col("cutoff"))
+        .group_by("car_id", "cutoff")
+        .agg(
+            pl.col("campaign_number")
+            .filter(pl.col("report_date") >= _ago(12))
+            .n_unique()
+            .alias("model_recalls_12m"),
+            pl.col("report_date").max().alias("model_last_recall_date"),
+        )
+    )
+    return (
+        grid.join(past, on=["car_id", "cutoff"], how="left")
+        .with_columns(
+            pl.col("model_recalls_12m").fill_null(0),
+            (
+                (pl.col("cutoff") - pl.col("model_last_recall_date")).dt.total_days() / 30.4375
+            )
+            .fill_null(MODEL_RECALL_CAP_MONTHS)
+            .clip(0, MODEL_RECALL_CAP_MONTHS)
+            .round(2)
+            .alias("model_months_since_last_recall"),
+        )
+        .drop("model_last_recall_date")
+    )
+
+
+def timing_transforms(table):
+    """Log scales and the age cap used by the version 2 inputs."""
+    return table.with_columns(
+        (pl.col("months_since_last_recall_or_launch") + 1).log().round(4)
+        .alias("log_months_since_recall_or_launch"),
+        (pl.col("age_months").clip(0, AGE_CAP_MONTHS) + 1).log().round(4).alias("log_age_capped"),
+    )
 
 
 def complaint_features(grid, complaints, components):
@@ -292,6 +367,10 @@ def build_features(grid, inputs, with_labels=True):
     out = out.join(
         recall_features(grid, inputs["recalls"], cars), on=["car_id", "cutoff"], how="left"
     )
+    out = out.join(
+        same_model_recall_features(grid, inputs["recalls"]), on=["car_id", "cutoff"], how="left"
+    )
+    out = timing_transforms(out)
     out = out.join(
         complaint_features(grid, inputs["complaints"], inputs["components"]),
         on=["car_id", "cutoff"],

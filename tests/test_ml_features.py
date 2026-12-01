@@ -11,9 +11,12 @@ import pytest
 
 from src.ml.data import clean_nhtsa_model, complaint_events, part_group, recall_events
 from src.ml.features import (
+    AGE_CAP_MONTHS,
     COMPLAINT_FEATURES,
     FEATURE_SETS,
+    MODEL_RECALL_CAP_MONTHS,
     RECALL_FEATURES,
+    TIMING_FEATURES,
     add_labels,
     add_months,
     build_features,
@@ -154,13 +157,18 @@ def test_adding_future_events_changes_no_feature():
     recalls, complaints = base_events()
     before = one_row(inputs_for(recalls, complaints), CUTOFF)
 
-    later_recalls = pl.concat([recalls, recalls_table([(CAR, "25V001000", D(2025, 1, 1), "MFR")])])
+    later_recalls = pl.concat([recalls, recalls_table([
+        (CAR, "25V001000", D(2025, 1, 1), "MFR"),
+        ("HONDA|CR-V|2024", "24V300000", D(2024, 6, 1), "MFR"),  # same model, other year, later
+    ])])
     per, parts = complaints
     more = complaints_table([(CAR, 9, D(2024, 6, 1), True, True, 5, 2, "AIR BAGS")])
     later = (pl.concat([per, more[0]], how="vertical_relaxed"), pl.concat([parts, more[1]]))
     after = one_row(inputs_for(later_recalls, later), CUTOFF)
 
-    features = sorted(set(FEATURE_SETS["v1_with_complaints"]) | {"complaints_3m", "complaints_12m"})
+    features = sorted(
+        set(FEATURE_SETS["v1_with_complaints"]) | set(TIMING_FEATURES) | {"complaints_3m", "complaints_12m"}
+    )
     assert {f: before[f] for f in features} == {f: after[f] for f in features}
 
 
@@ -230,8 +238,41 @@ def test_complaint_volume_rank_compares_cars_on_the_same_date():
 def test_feature_lists_exist_in_the_table():
     recalls, complaints = base_events()
     row = one_row(inputs_for(recalls, complaints), CUTOFF)
-    for name in RECALL_FEATURES + COMPLAINT_FEATURES:
+    for name in RECALL_FEATURES + COMPLAINT_FEATURES + TIMING_FEATURES:
         assert row[name] is not None, name
+
+
+def test_same_model_recalls_count_other_model_years_before_the_cutoff():
+    recalls = recalls_table([
+        ("HONDA|CR-V|2024", "24V010000", D(2024, 2, 1), "MFR"),    # other year, 2 months before
+        ("HONDA|CR-V|2021", "22V020000", D(2022, 1, 1), "MFR"),    # other year, over 12 months before
+        ("HONDA|CR-V|2024", "24V500000", D(2024, 4, 1), "MFR"),    # on the cutoff: not known yet
+        ("HONDA|CR-V HYBRID|2024", "24V030000", D(2024, 3, 1), "MFR"),  # a different model
+        ("TOYOTA|RAV4|2023", "24V040000", D(2024, 3, 1), "MFR"),   # a different make
+    ])
+    complaints = complaints_table([(CAR, 1, D(2023, 1, 1), False, False, 0, 0, "SEATS")])
+    row = one_row(inputs_for(recalls, complaints), CUTOFF)
+    assert row["model_recalls_12m"] == 1
+    assert row["model_months_since_last_recall"] == pytest.approx(2.0, abs=0.1)
+    assert row["recalls_total"] == 0  # the car's own history is unchanged
+
+
+def test_a_model_never_recalled_gets_the_capped_value():
+    complaints = complaints_table([(CAR, 1, D(2023, 1, 1), False, False, 0, 0, "SEATS")])
+    row = one_row(inputs_for(recalls_table([]), complaints), CUTOFF)
+    assert row["model_recalls_12m"] == 0
+    assert row["model_months_since_last_recall"] == MODEL_RECALL_CAP_MONTHS
+
+
+def test_age_is_capped_and_months_use_a_log_scale():
+    import math
+
+    complaints = complaints_table([(CAR, 1, D(2023, 1, 1), False, False, 0, 0, "SEATS")])
+    young = one_row(inputs_for(recalls_table([]), complaints), D(2023, 7, 1))   # 12 months on sale
+    old = one_row(inputs_for(recalls_table([]), complaints), D(2029, 7, 1))     # 84 months on sale
+    assert young["log_age_capped"] == pytest.approx(math.log(13), abs=0.01)
+    assert old["log_age_capped"] == pytest.approx(math.log(AGE_CAP_MONTHS + 1), abs=1e-4)
+    assert young["log_months_since_recall_or_launch"] == pytest.approx(math.log(13), abs=0.01)
 
 
 # ---------------------------------------------------------------------------
