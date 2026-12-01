@@ -10,6 +10,11 @@ The main idea is the "car": one row per make + model + year, e.g.
 spells models its own way ("330I" in one year, "3 SERIES" in another), so
 each NHTSA name is translated to a car and the translation is kept in
 vehicle_name_map.
+
+Recalls come from recalls_flat.csv (NHTSA's bulk recall file, see
+src.ingest_nhtsa_recalls_flat). Its names are linked to cars by Recall
+Radar's own linking (src.ml.data.link_names), so the database and the model
+count the same recalls for every car.
 """
 
 from pathlib import Path
@@ -212,75 +217,81 @@ def resolve_nhtsa_name(make, model, year, base_names, trim_keys):
     return None, None
 
 
-def build_nhtsa_names(recalls_clean, lookup_statuses, vehicles_clean):
-    """One row per NHTSA (make, model, year) with the car it maps to.
+def build_nhtsa_names(recalls, vehicles_clean):
+    """One row per NHTSA (make, model, year) in the recall file, with its car.
 
-    Names that fit no EPA car still get a car of their own, flagged
-    in_epa = FALSE later, so their recalls are not lost.
+    The names are linked exactly the way Recall Radar links them
+    (src.ml.data.link_names: the 'redundant ' clean-up, the reviewed alias
+    file data/reference/model_aliases.csv, then src.load_complaints.match_name),
+    so every car's recall count in the database equals the count the model
+    uses. vehicle_id is null for a name that fits no EPA car; those names are
+    quarantined by the loader, not given a car of their own.
+
+    A name gets two rows only when the alias file points it to two cars
+    (NHTSA's 'METRIS' is EPA's Metris Cargo and Metris Passenger).
     """
-    names = pl.concat(
-        [
-            recalls_clean.select("make", "model", "year"),
-            *(s.select("make", "model", "year") for s in lookup_statuses),
-        ]
-    ).unique()
+    # Imported here: src.ml.data itself imports from this module.
+    from src.ml.data import _REDUNDANT, link_names, load_aliases
 
-    base_names, trim_keys = _build_lookup(vehicles_clean)
+    cars, _, _ = build_epa_tables(vehicles_clean)
+    aliases = load_aliases()
+    names = link_names(recalls, vehicles_clean, set(cars["car_id"].to_list()), aliases)
 
-    rows = []
-    for make, model, year in names.sort(["make", "model", "year"]).iter_rows():
-        car_id, rule = resolve_nhtsa_name(make, model, year, base_names, trim_keys)
-        rows.append(
-            {
-                "make": make,
-                "model": model,
-                "year": year,
-                "vehicle_id": car_id or make_vehicle_id(make, model, year),
-                "rule": rule or "nhtsa_only",
-            }
-        )
+    def used_alias(make, model):
+        cleaned = _REDUNDANT.sub("", model).strip().upper()
+        return (make.strip().upper(), cleaned) in aliases
 
-    schema = {
-        "make": pl.String,
-        "model": pl.String,
-        "year": pl.Int64,
-        "vehicle_id": pl.String,
-        "rule": pl.String,
-    }
-    return pl.DataFrame(rows, schema=schema)
+    return names.rename({"car_id": "vehicle_id"}).with_columns(
+        pl.struct("make", "model")
+        .map_elements(lambda r: used_alias(r["make"], r["model"]), return_dtype=pl.Boolean)
+        .alias("alias")
+    )
+
+
+def _match_method(rule, alias):
+    if alias:
+        return "alias"
+    return "exact" if rule == "base_model" else "cleaned_exact"
+
+
+def _confidence(rule, alias):
+    if alias:
+        return 1.0  # the alias file is reviewed by hand
+    base_rule = rule.removesuffix("_after_cleanup").removesuffix("_without_make")
+    return CONFIDENCE.get(base_rule, 1.0)
 
 
 # ---------------------------------------------------------------------------
 # All vehicle and recall tables together
 # ---------------------------------------------------------------------------
-def build_vehicle_and_recall_tables(vehicles_clean, recalls_clean, lookup_statuses):
-    """Return a dict of DataFrames, one per database table."""
+def build_vehicle_and_recall_tables(vehicles_clean, recalls):
+    """Return (tables, unmatched_names).
+
+    tables is a dict of DataFrames, one per database table. recalls is
+    recalls_flat.csv: NHTSA's bulk recall file for every make and model year
+    in the EPA data, so every car's recalls were looked up (in_nhtsa = TRUE)
+    and a car with no rows has 0 recalls, not "unknown".
+
+    unmatched_names has one row per NHTSA name that fits no car, with how
+    many recall rows it had; the loader puts them in quarantine_rows.
+    """
+    from src.ingest_nhtsa_recalls_flat import scope_from_vehicles
+
     cars, epa_variants, epa_name_map = build_epa_tables(vehicles_clean)
-    nhtsa_names = build_nhtsa_names(recalls_clean, lookup_statuses, vehicles_clean)
+    nhtsa_names = build_nhtsa_names(recalls, vehicles_clean)
+    linked_names = nhtsa_names.filter(pl.col("vehicle_id").is_not_null())
 
-    # Cars that exist only in NHTSA data
-    nhtsa_only = (
-        nhtsa_names.filter(pl.col("rule") == "nhtsa_only")
-        .select(
-            pl.col("vehicle_id").alias("car_id"),
-            pl.col("make").str.strip_chars().str.to_uppercase().alias("make"),
-            pl.col("model").str.strip_chars().str.to_uppercase().alias("model"),
-            pl.col("year").alias("model_year"),
-            pl.lit(None, dtype=pl.String).alias("vehicle_class"),
-        )
-        .unique(subset=["car_id"])
-    )
-
-    nhtsa_ids = nhtsa_names["vehicle_id"].unique()
+    # The bulk file was cut to these makes and years (src.ingest_nhtsa_recalls_flat),
+    # so a car inside them was checked. A car outside them would stay unknown.
+    makes, first_year, last_year = scope_from_vehicles(vehicles_clean)
     vehicles = (
-        pl.concat(
-            [
-                cars.with_columns(pl.lit(True).alias("in_epa")),
-                nhtsa_only.with_columns(pl.lit(False).alias("in_epa")),
-            ],
-            how="vertical_relaxed",
+        cars.with_columns(
+            pl.lit(True).alias("in_epa"),
+            (
+                pl.col("make").is_in(list(makes))
+                & pl.col("model_year").is_between(first_year, last_year)
+            ).alias("in_nhtsa"),
         )
-        .with_columns(pl.col("car_id").is_in(nhtsa_ids.implode()).alias("in_nhtsa"))
         .select(
             pl.col("car_id").alias("vehicle_id"),
             "make",
@@ -293,38 +304,31 @@ def build_vehicle_and_recall_tables(vehicles_clean, recalls_clean, lookup_status
         .sort("vehicle_id")
     )
 
-    nhtsa_name_map = nhtsa_names.select(
-        pl.lit("NHTSA_RECALLS").alias("source"),
-        pl.col("make").alias("source_make"),
-        pl.col("model").alias("source_model"),
-        pl.col("year").alias("model_year"),
-        "vehicle_id",
-        pl.when(pl.col("rule").is_in(["base_model", "nhtsa_only"]))
-        .then(pl.lit("exact"))
-        .otherwise(pl.lit("cleaned_exact"))
-        .alias("match_method"),
-        pl.col("rule")
-        .replace_strict(CONFIDENCE, default=1.0, return_dtype=pl.Float64)
-        .alias("confidence"),
-    )
-
-    # One row per campaign. The text is identical on every row of a campaign.
-    recalls = (
-        recalls_clean.sort(["campaign_number", "make", "model", "year"])
-        .group_by("campaign_number", maintain_order=True)
-        .agg(
-            pl.col("report_date").first(),
-            pl.col("summary").first(),
-            pl.col("consequence").first(),
-            pl.col("remedy").first(),
+    # The map's key is the NHTSA name, so a name the alias file points to two
+    # cars keeps one row here (the first car). Both cars get its recalls in
+    # recall_vehicles.
+    nhtsa_name_map = (
+        linked_names.sort(["make", "model", "year", "vehicle_id"])
+        .unique(subset=["make", "model", "year"], keep="first", maintain_order=True)
+        .select(
+            pl.lit("NHTSA_RECALLS").alias("source"),
+            pl.col("make").alias("source_make"),
+            pl.col("model").alias("source_model"),
+            pl.col("year").alias("model_year"),
+            "vehicle_id",
+            pl.struct("rule", "alias")
+            .map_elements(lambda r: _match_method(r["rule"], r["alias"]), return_dtype=pl.String)
+            .alias("match_method"),
+            pl.struct("rule", "alias")
+            .map_elements(lambda r: _confidence(r["rule"], r["alias"]), return_dtype=pl.Float64)
+            .alias("confidence"),
         )
-        .with_columns(pl.col("report_date").cast(pl.String).str.to_date())
     )
 
     # Link table: one recall x one car x one component
     recall_vehicles = (
-        recalls_clean.join(
-            nhtsa_names.select("make", "model", "year", "vehicle_id"),
+        recalls.join(
+            linked_names.select("make", "model", "year", "vehicle_id"),
             on=["make", "model", "year"],
             how="inner",
         )
@@ -333,15 +337,49 @@ def build_vehicle_and_recall_tables(vehicles_clean, recalls_clean, lookup_status
         .sort(["campaign_number", "vehicle_id", "component"])
     )
 
-    return {
+    # One row per campaign that reached at least one car. The campaign fields
+    # are identical on every row of a campaign. vehicles_affected (POTAFF) is
+    # the campaign-wide total across all models.
+    linked_campaigns = recall_vehicles["campaign_number"].unique().implode()
+    recalls_table = (
+        recalls.filter(pl.col("campaign_number").is_in(linked_campaigns))
+        .sort(["campaign_number", "make", "model", "year"])
+        .group_by("campaign_number", maintain_order=True)
+        .agg(
+            pl.col("report_date").first(),
+            pl.col("vehicles_affected").first(),
+            pl.col("influenced_by").first(),
+            pl.col("summary").first(),
+            pl.col("consequence").first(),
+            pl.col("remedy").first(),
+        )
+        .with_columns(
+            pl.col("report_date").cast(pl.String).str.to_date(),
+            pl.col("vehicles_affected").cast(pl.Int64),
+        )
+    )
+
+    unmatched_names = (
+        recalls.join(
+            nhtsa_names.filter(pl.col("vehicle_id").is_null()).select("make", "model", "year"),
+            on=["make", "model", "year"],
+            how="inner",
+        )
+        .group_by("make", "model", "year")
+        .agg(pl.len().alias("recall_rows"))
+        .sort(["make", "model", "year"])
+    )
+
+    tables = {
         "vehicles": vehicles,
         "vehicle_name_map": pl.concat(
             [epa_name_map, nhtsa_name_map], how="vertical_relaxed"
         ),
         "epa_variants": epa_variants,
-        "recalls": recalls,
+        "recalls": recalls_table,
         "recall_vehicles": recall_vehicles,
     }
+    return tables, unmatched_names
 
 
 # ---------------------------------------------------------------------------
@@ -385,22 +423,12 @@ def build_gas_prices(gas_prices_clean):
 # Read the CSVs and build everything
 # ---------------------------------------------------------------------------
 def build_all(processed_dir=PROCESSED_DIR):
-    """Read data/processed/ and return (tables, rejected_gas_rows)."""
+    """Read data/processed/ and return (tables, rejected_gas_rows, unmatched_recall_names)."""
     processed_dir = Path(processed_dir)
     vehicles_clean = pl.read_csv(processed_dir / "vehicles_clean.csv")
-    recalls_clean = pl.read_csv(processed_dir / "recalls_clean.csv")
+    recalls = pl.read_csv(processed_dir / "recalls_flat.csv")
     gas_prices_clean = pl.read_csv(processed_dir / "gas_prices_clean.csv")
 
-    # Every make/model/year that was sent to the NHTSA API, with or without
-    # recalls. This is what lets us tell "checked, none found" from "not checked".
-    lookup_statuses = [
-        pl.read_csv(processed_dir / name)
-        for name in ("nhtsa_lookup_status.csv", "nhtsa_expanded_lookup_status.csv")
-        if (processed_dir / name).exists()
-    ]
-
-    tables = build_vehicle_and_recall_tables(
-        vehicles_clean, recalls_clean, lookup_statuses
-    )
+    tables, unmatched = build_vehicle_and_recall_tables(vehicles_clean, recalls)
     tables["gas_prices"], rejected = build_gas_prices(gas_prices_clean)
-    return tables, rejected
+    return tables, rejected, unmatched
