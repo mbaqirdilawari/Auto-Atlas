@@ -648,7 +648,44 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 CLAY = "#D3D1C7"
 
 
-def clay_car_html(glb_bytes, viewer_js, poster_uri=None, height=340):
+def _srgb_to_linear(hex_color):
+    def channel(c):
+        c = c / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return [round(channel(int(hex_color[i:i + 2], 16)), 6) for i in (1, 3, 5)] + [1.0]
+
+
+def clay_glb(glb_bytes, color=CLAY):
+    """The same model with every texture removed and every material one clay
+    color (glTF stores colors in linear light). Works on binary glTF (.glb)."""
+    import json
+    import struct
+
+    magic, version, _ = struct.unpack_from("<4sII", glb_bytes, 0)
+    if magic != b"glTF" or version != 2:
+        raise ValueError("not a glTF 2.0 binary file")
+    json_len, json_type = struct.unpack_from("<II", glb_bytes, 12)
+    if json_type != 0x4E4F534A:  # "JSON"
+        raise ValueError("the first chunk of a .glb must be JSON")
+    doc = json.loads(glb_bytes[20:20 + json_len])
+    rest = glb_bytes[20 + json_len:]  # the BIN chunk, unchanged
+    for key in ("images", "textures", "samplers"):
+        doc.pop(key, None)
+    for material in doc.get("materials", []):
+        for key in ("normalTexture", "occlusionTexture", "emissiveTexture"):
+            material.pop(key, None)
+        pbr = material.setdefault("pbrMetallicRoughness", {})
+        pbr.pop("baseColorTexture", None)
+        pbr.pop("metallicRoughnessTexture", None)
+        pbr.update(baseColorFactor=_srgb_to_linear(color), metallicFactor=0.0, roughnessFactor=0.85)
+    body = json.dumps(doc, separators=(",", ":")).encode("utf-8")
+    body += b" " * (-len(body) % 4)  # chunks are 4-byte aligned; JSON pads with spaces
+    chunk = struct.pack("<II", len(body), json_type) + body
+    total = 12 + len(chunk) + len(rest)
+    return struct.pack("<4sII", b"glTF", 2, total) + chunk + rest
+
+
+def clay_car_html(glb_bytes, viewer_js, poster_uri=None, height=340, rotate=True):
     """Home's turning clay car: Google's <model-viewer> with the model inlined.
 
     - The script is inlined (Streamlit serves .js as text/plain, which browsers
@@ -666,9 +703,9 @@ html, body {{ margin: 0; padding: 0; background: transparent; overflow: hidden; 
 model-viewer {{ width: 100%; height: {height}px; background: transparent; --poster-color: transparent; }}
 </style></head><body>
 <model-viewer id="car" src="{model}"{poster} alt="A clay model of a crossover car, turning slowly"
-  camera-orbit="35deg 75deg auto" field-of-view="26deg" auto-rotate auto-rotate-delay="0"
+  camera-orbit="35deg 75deg auto" field-of-view="26deg"{" auto-rotate" if rotate else ""} auto-rotate-delay="0"
   rotation-per-second="12deg" interaction-prompt="none" disable-zoom disable-pan disable-tap
-  shadow-intensity="1" shadow-softness="1" environment-image="neutral" exposure="1"></model-viewer>
+  shadow-intensity="1" shadow-softness="1" environment-image="neutral" exposure="0.8"></model-viewer>
 <script type="module">{script}</script>
 <script type="module">
 const car = document.getElementById("car");
