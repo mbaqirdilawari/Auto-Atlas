@@ -9,7 +9,7 @@ import datetime as dt
 import polars as pl
 import pytest
 
-from src.ml.data import clean_nhtsa_model, complaint_events, part_group, recall_events
+from src.ml.data import clean_nhtsa_model, complaint_events, link_names, part_group, recall_events
 from src.ml.features import (
     AGE_CAP_MONTHS,
     COMPLAINT_FEATURES,
@@ -320,10 +320,37 @@ def test_recall_events_mark_who_started_the_recall():
 
 
 def test_nhtsa_name_cleanup():
-    aliases = {("TOYOTA", "SUPRA"): "GR SUPRA"}
-    assert clean_nhtsa_model("Toyota", "redundant CAMRY", aliases) == "CAMRY"
-    assert clean_nhtsa_model("Toyota", "SUPRA", aliases) == "GR SUPRA"
-    assert clean_nhtsa_model("Honda", "CR-V", aliases) == "CR-V"
+    aliases = {("TOYOTA", "SUPRA"): ("GR SUPRA",)}
+    assert clean_nhtsa_model("Toyota", "redundant CAMRY", aliases) == ("CAMRY",)
+    assert clean_nhtsa_model("Toyota", "SUPRA", aliases) == ("GR SUPRA",)
+    assert clean_nhtsa_model("Honda", "CR-V", aliases) == ("CR-V",)
+
+
+def test_an_alias_can_link_one_nhtsa_name_to_two_cars():
+    # EPA lists the Metris as two cars; NHTSA's recalls just say "METRIS".
+    vehicles_clean = pl.DataFrame(
+        {
+            "vehicle_id": [1, 2, 3],
+            "make": ["Mercedes-Benz"] * 3,
+            "model": ["Metris (Cargo Van)", "Metris (Passenger Van)", "GLE350"],
+            "base_model": ["Metris Cargo", "Metris Passenger", "GLE-Class"],
+            "year": [2021] * 3,
+            "combined_mpg": [21.0, 21.0, 23.0],
+            "city_mpg": [19.0, 19.0, 20.0],
+            "highway_mpg": [24.0, 24.0, 26.0],
+            "fuel_type": ["Premium Gasoline"] * 3,
+        }
+    )
+    car_ids = {"MERCEDES-BENZ|METRIS CARGO|2021", "MERCEDES-BENZ|METRIS PASSENGER|2021",
+               "MERCEDES-BENZ|GLE-CLASS|2021"}
+    events = pl.DataFrame({"make": ["Mercedes-Benz", "Mercedes-Benz"], "model": ["METRIS", "AMG GLE63"],
+                           "year": [2021, 2021]})
+    aliases = {("MERCEDES-BENZ", "METRIS"): ("METRIS CARGO", "METRIS PASSENGER"),
+               ("MERCEDES-BENZ", "AMG GLE63"): ("GLE-CLASS",)}
+    linked = link_names(events, vehicles_clean, car_ids, aliases)
+    assert sorted(linked.filter(pl.col("model") == "METRIS")["car_id"].to_list()) == [
+        "MERCEDES-BENZ|METRIS CARGO|2021", "MERCEDES-BENZ|METRIS PASSENGER|2021"]
+    assert linked.filter(pl.col("model") == "AMG GLE63")["car_id"].to_list() == ["MERCEDES-BENZ|GLE-CLASS|2021"]
 
 
 def test_part_groups_line_up_complaints_and_recalls():

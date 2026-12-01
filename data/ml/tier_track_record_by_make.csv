@@ -1,0 +1,22 @@
+make,make_name,risk_level,make_tier_recalled,make_tier_rows,make_recalled,make_tier_status,make_tier_note
+AUDI,Audi,High,0.5817,208,0.4417,partly_separated,"In 2021–2025, High and Medium Audi cars got recalls about equally often (58% and 58%); Low ones less often (30%)."
+AUDI,Audi,Medium,0.5768,846,0.4417,partly_separated,"In 2021–2025, High and Medium Audi cars got recalls about equally often (58% and 58%); Low ones less often (30%)."
+AUDI,Audi,Low,0.2966,988,0.4417,partly_separated,"In 2021–2025, High and Medium Audi cars got recalls about equally often (58% and 58%); Low ones less often (30%)."
+BMW,BMW,High,0.5737,251,0.4538,in_order,
+BMW,BMW,Medium,0.4677,511,0.4538,in_order,
+BMW,BMW,Low,0.3871,558,0.4538,in_order,
+HONDA,Honda,High,0.5705,149,0.5818,not_separated,"In 2021–2025, the tiers did not separate Honda cars: 58% of them got a recall within 12 months, whatever their tier."
+HONDA,Honda,Medium,0.5365,315,0.5818,not_separated,"In 2021–2025, the tiers did not separate Honda cars: 58% of them got a recall within 12 months, whatever their tier."
+HONDA,Honda,Low,0.6321,318,0.5818,not_separated,"In 2021–2025, the tiers did not separate Honda cars: 58% of them got a recall within 12 months, whatever their tier."
+LEXUS,Lexus,High,0.6667,30,0.2489,in_order,
+LEXUS,Lexus,Medium,0.5064,156,0.2489,in_order,
+LEXUS,Lexus,Low,0.1767,730,0.2489,in_order,
+MERCEDES-BENZ,Mercedes-Benz,High,0.7381,443,0.549,in_order,
+MERCEDES-BENZ,Mercedes-Benz,Medium,0.5304,526,0.549,in_order,
+MERCEDES-BENZ,Mercedes-Benz,Low,0.3528,377,0.549,in_order,
+PORSCHE,Porsche,High,0.7692,52,0.4083,in_order,
+PORSCHE,Porsche,Medium,0.5448,134,0.4083,in_order,
+PORSCHE,Porsche,Low,0.2823,294,0.4083,in_order,
+TOYOTA,Toyota,High,0.8129,139,0.4,in_order,
+TOYOTA,Toyota,Medium,0.5171,410,0.4,in_order,
+TOYOTA,Toyota,Low,0.2747,841,0.4,in_order,

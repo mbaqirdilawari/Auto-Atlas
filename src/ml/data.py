@@ -37,6 +37,8 @@ ML_DIR = ROOT / "data" / "ml"
 VEHICLES_FILE = PROCESSED_DIR / "vehicles_clean.csv"
 RECALLS_FILE = PROCESSED_DIR / "recalls_flat.csv"
 COMPLAINTS_FILE = PROCESSED_DIR / "complaints_clean.csv"
+# One row per make/model/year the complaints download looked up, found or not.
+COMPLAINT_LOOKUPS_FILE = PROCESSED_DIR / "complaints_lookup_status.csv"
 
 _REDUNDANT = re.compile(r"^\s*redundant\s+", re.IGNORECASE)
 
@@ -110,37 +112,48 @@ def build_cars(vehicles_clean):
 # Linking NHTSA names to cars
 # ---------------------------------------------------------------------------
 def load_aliases(path=ALIASES_FILE):
-    """{(MAKE, NHTSA MODEL): EPA base model} from the reviewed alias file."""
+    """{(MAKE, NHTSA MODEL): (EPA base model, ...)} from the reviewed alias file.
+
+    A name can point to more than one car: NHTSA's "METRIS" is EPA's
+    "Metris Cargo" and "Metris Passenger", so a Metris recall applies to both.
+    """
     if not Path(path).exists():
         return {}
     df = pl.read_csv(path)
-    return {
-        (make.strip().upper(), model.strip().upper()): base.strip()
-        for make, model, base in df.select("make", "nhtsa_model", "epa_base_model").iter_rows()
-    }
+    out = {}
+    for make, model, base in df.select("make", "nhtsa_model", "epa_base_model").iter_rows():
+        key = (make.strip().upper(), model.strip().upper())
+        out[key] = tuple(sorted(set(out.get(key, ())) | {base.strip()}))
+    return out
 
 
 def clean_nhtsa_model(make, model, aliases):
-    """Remove the 'redundant ' prefix, then apply the alias file."""
+    """Remove the 'redundant ' prefix, then apply the alias file.
+
+    Returns a tuple of names: usually one, more when an alias points to
+    several cars.
+    """
     name = _REDUNDANT.sub("", model).strip()
-    return aliases.get((make.strip().upper(), name.upper()), name)
+    return aliases.get((make.strip().upper(), name.upper()), (name,))
 
 
 def link_names(events, vehicles_clean, car_ids, aliases):
     """Add car_id (null when no car fits) to each distinct NHTSA name.
 
-    Returns one row per (make, model, year) with car_id and the rule used.
+    Returns one row per (make, model, year) and car, with the rule used. A
+    name gets more than one row only when the alias file points it to
+    several cars.
     """
     base_names, trim_keys = _build_lookup(vehicles_clean)
     rows = []
     for make, model, year in events.select("make", "model", "year").unique().iter_rows():
-        cleaned = clean_nhtsa_model(make, model, aliases)
-        car_id, rule = match_name(make, cleaned, year, base_names, trim_keys, car_ids)
-        if car_id and cleaned != model:
-            rule = f"{rule}_after_cleanup"
-        rows.append(
-            {"make": make, "model": model, "year": year, "car_id": car_id, "rule": rule}
-        )
+        for cleaned in clean_nhtsa_model(make, model, aliases):
+            car_id, rule = match_name(make, cleaned, year, base_names, trim_keys, car_ids)
+            if car_id and cleaned != model:
+                rule = f"{rule}_after_cleanup"
+            rows.append(
+                {"make": make, "model": model, "year": year, "car_id": car_id, "rule": rule}
+            )
     schema = {
         "make": pl.String,
         "model": pl.String,
@@ -148,7 +161,7 @@ def link_names(events, vehicles_clean, car_ids, aliases):
         "car_id": pl.String,
         "rule": pl.String,
     }
-    return pl.DataFrame(rows, schema=schema).sort(["make", "model", "year"])
+    return pl.DataFrame(rows, schema=schema).unique().sort(["make", "model", "year", "car_id"], nulls_last=True)
 
 
 # ---------------------------------------------------------------------------
@@ -234,6 +247,7 @@ def load_inputs(
     recalls_file=RECALLS_FILE,
     complaints_file=COMPLAINTS_FILE,
     aliases_file=ALIASES_FILE,
+    complaint_lookups_file=COMPLAINT_LOOKUPS_FILE,
 ):
     """Read the CSVs and return a dict of DataFrames plus the data end date.
 
@@ -257,6 +271,7 @@ def load_inputs(
     complaints_dedup, components = complaint_events(complaints, complaint_names)
 
     data_end = min(recalls["report_date"].max(), complaints["received_date"].max())
+    checked = complaints_checked(complaints_dedup, vehicles_clean, car_ids, aliases, complaint_lookups_file)
     return {
         "cars": cars,
         "recalls": recall_events(recalls, recall_names),
@@ -265,8 +280,25 @@ def load_inputs(
         "components": components,
         "recall_names": recall_names,
         "complaint_names": complaint_names,
+        "complaints_checked": checked,
         "data_end": data_end,
     }
+
+
+def complaints_checked(complaints, vehicles_clean, car_ids, aliases, lookups_file=COMPLAINT_LOOKUPS_FILE):
+    """The cars whose complaints were downloaded (found or not).
+
+    A car with no complaints is "checked" only if the download looked up one
+    of its NHTSA names. The download used a fixed list of names, so some cars
+    were never looked up: for those, 0 complaints means "not checked", not
+    "no complaints".
+    """
+    checked = set(complaints["car_id"].unique().to_list())
+    if Path(lookups_file).exists():
+        lookups = pl.read_csv(lookups_file).select("make", "model", "year")
+        names = link_names(lookups, vehicles_clean, car_ids, aliases)
+        checked |= set(names["car_id"].drop_nulls().to_list())
+    return checked
 
 
 def link_report(inputs, recalls_file=RECALLS_FILE, complaints_file=COMPLAINTS_FILE):

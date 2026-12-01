@@ -243,16 +243,19 @@ def metrics(y, scores, dates=None):
     return out
 
 
-def bootstrap_difference(y, groups, scores_a, scores_b, n=1000, seed=SEED):
+def bootstrap_difference(y, groups, scores_a, scores_b, dates, n=1000, seed=SEED):
     """95% interval for (A - B) in average precision, ROC AUC and top-15% precision.
 
     Resamples whole groups. The groups are models in every model year (all
     CR-Vs together), because the same car appears in several quarters and
     one campaign usually covers several model years of the same model.
     Resampling single rows would make the interval far too narrow.
+
+    Top-15% precision is ranked within each date, like the results table and
+    the dashboard (per_date_top_precision).
     """
     rng = np.random.default_rng(seed)
-    y = np.asarray(y)
+    y, dates = np.asarray(y), np.asarray(dates)
     unique = np.unique(groups)
     rows_of = {g: np.flatnonzero(groups == g) for g in unique}
     ap_diff, top_diff, auc_diff = [], [], []
@@ -264,7 +267,8 @@ def bootstrap_difference(y, groups, scores_a, scores_b, n=1000, seed=SEED):
         a, b = scores_a[idx], scores_b[idx]
         ap_diff.append(average_precision_score(yy, a) - average_precision_score(yy, b))
         auc_diff.append(roc_auc_score(yy, a) - roc_auc_score(yy, b))
-        top_diff.append(yy[top_k_mask(a)].mean() - yy[top_k_mask(b)].mean())
+        dd = dates[idx]
+        top_diff.append(per_date_top_precision(yy, a, dd) - per_date_top_precision(yy, b, dd))
     low, high = np.percentile(ap_diff, [2.5, 97.5])
     t_low, t_high = np.percentile(top_diff, [2.5, 97.5])
     a_low, a_high = np.percentile(auc_diff, [2.5, 97.5])
@@ -410,6 +414,7 @@ def backtest(table, set_name, model_name, years=BACKTEST_YEARS):
             "train_rows": train.height,
             "results": {k: metrics(test[LABEL], s, test["cutoff"]) for k, s in scores.items()},
             "tiers": tier_rates(test, scores["model"]),
+            "tiers_by_make": tier_counts_by_make(test, scores["model"]),
         }
         out.append(entry)
     return out
@@ -440,6 +445,81 @@ def tier_rates(rows, scores):
         pl.len().alias("rows"), pl.col(LABEL).mean().round(4).alias("recall_rate")
     )
     return {t: {"rows": int(n), "recall_rate": float(r)} for t, n, r in rates.iter_rows()}
+
+
+def tier_counts_by_make(rows, scores):
+    """Rows and recalls per make and tier. Tiers are still set among ALL cars
+    on each date, exactly as the dashboard sets them; only the counting is
+    split by make."""
+    ranked = assign_tiers(rows.with_columns(pl.Series("s", scores)), "s")
+    counts = ranked.group_by("make", "risk_level").agg(
+        pl.len().alias("rows"), pl.col(LABEL).sum().alias("recalled")
+    )
+    out = {}
+    for make, tier, n, recalled in counts.iter_rows():
+        out.setdefault(make, {})[tier] = {"rows": int(n), "recalled": int(recalled)}
+    return out
+
+
+# Two tiers whose recall shares are less than 5 percentage points apart count
+# as "about the same" in a make's record: with a few hundred car-quarters per
+# tier, smaller gaps are within the noise.
+SAME_WITHIN = 0.05
+
+
+def make_display_name(make):
+    return make if make in ("BMW",) else make.title()
+
+
+def make_tier_summary(record):
+    """Each make's track record per tier, pooled over the backtest years.
+
+    status (tiers less than SAME_WITHIN apart count as about the same):
+      in_order          High clearly above Medium, Medium clearly above Low
+      partly_separated  High clearly above Low, but High and Medium (or
+                        Medium and Low) were about the same
+      not_separated     High not clearly above Low: the tier says nothing
+                        about cars of this make
+    """
+    names = [name for name, _ in TIERS]
+    years = [b["year"] for b in record]
+    span = f"{years[0]}\u2013{years[-1]}"
+    pooled = {}
+    for b in record:
+        for make, tiers in b["tiers_by_make"].items():
+            for tier, v in tiers.items():
+                p = pooled.setdefault(make, {}).setdefault(tier, {"rows": 0, "recalled": 0})
+                p["rows"] += v["rows"]
+                p["recalled"] += v["recalled"]
+
+    out = {}
+    for make in sorted(pooled):
+        tiers = pooled[make]
+        entry = {
+            tier: {"rows": v["rows"], "recall_rate": round(v["recalled"] / v["rows"], 4)}
+            for tier, v in tiers.items()
+        }
+        rows = sum(v["rows"] for v in tiers.values())
+        entry["All"] = {"rows": rows, "recall_rate": round(sum(v["recalled"] for v in tiers.values()) / rows, 4)}
+        high, medium, low = (entry.get(n, {}).get("recall_rate") for n in names)
+        name = make_display_name(make)
+        if high is None or low is None or high - low < SAME_WITHIN:
+            status = "not_separated"
+            note = (f"In {span}, the tiers did not separate {name} cars: "
+                    f"{entry['All']['recall_rate']:.0%} of them got a recall within 12 months, whatever their tier.")
+        elif medium is not None and high - medium < SAME_WITHIN:
+            status = "partly_separated"
+            note = (f"In {span}, High and Medium {name} cars got recalls about equally often "
+                    f"({high:.0%} and {medium:.0%}); Low ones less often ({low:.0%}).")
+        elif medium is not None and medium - low < SAME_WITHIN:
+            status = "partly_separated"
+            note = (f"In {span}, Medium and Low {name} cars got recalls about equally often "
+                    f"({medium:.0%} and {low:.0%}); High ones more often ({high:.0%}).")
+        else:
+            status, note = "in_order", None
+        entry.update({"status": status, "note": note})
+        out[make] = entry
+    return out
 
 
 def tier_summary(record):
@@ -705,6 +785,28 @@ def write_results(doc, path=RESULTS_FILE):
     for name in [n for n, _ in TIERS] + ["All cars"]:
         t = ts[name]
         lines.append(f"| {name} | {_pct(t['lowest'])} | {_pct(t['highest'])} | {_pct(t['average'])} |")
+    bm = doc["tier_track_record_by_make"]
+    lines += [
+        "",
+        f"## The same tiers, by make ({ts['years'][0]}\u2013{ts['years'][-1]} pooled)",
+        "",
+        "Tiers are still set among all cars on each date, as on the dashboard; only the counting is split by make. "
+        "Each cell is the share of that make's cars in that tier that got a recall within 12 months, with the number of "
+        "car-quarters behind it. The dashboard shows a car's own make's record.",
+        "",
+        "| Make | High | Medium | Low | All | Tiers |",
+        "|---|---|---|---|---|---|",
+    ]
+    order = {"in_order": "in order", "partly_separated": "partly separated", "not_separated": "**not separated**"}
+    for make, e in sorted(bm.items(), key=lambda kv: -(kv[1].get("High", {}).get("recall_rate") or 0)):
+        cells = [
+            f"{_pct(e[t]['recall_rate'])} ({e[t]['rows']})" if t in e else "n/a"
+            for t in [n for n, _ in TIERS] + ["All"]
+        ]
+        lines.append(f"| {make_display_name(make)} | " + " | ".join(cells) + f" | {order[e['status']]} |")
+    notes = [e["note"] for _, e in sorted(bm.items()) if e["note"]]
+    if notes:
+        lines += [""] + [f"- {n}" for n in notes]
     lines += [
         "",
         f"## 2025 exam ({ex['rows']} car-quarters, {ex['base_rate']:.0%} had a recall within 12 months)",
@@ -809,7 +911,7 @@ def main():
     # 2. The record: every year judged the same way, and the 2025 exam.
     record = backtest(table, final_set, final_name)
     train, test, scores, results, fitted = exam(table, chosen)
-    y, groups = test[LABEL].to_numpy(), groups_of(test)
+    y, groups, dates = test[LABEL].to_numpy(), groups_of(test), test["cutoff"].to_numpy()
     final_key = f"{final_set}:{final_name}"
 
     comparisons = {}
@@ -817,15 +919,15 @@ def main():
         a = f"{with_set}:{chosen[with_set]['model']}"
         b = f"{without_set}:{chosen[without_set]['model']}"
         comparisons[f"{with_set} vs {without_set} (do complaints help?)"] = bootstrap_difference(
-            y, groups, scores[a], scores[b]
+            y, groups, scores[a], scores[b], dates
         )
     for baseline in BASELINES:
         comparisons[f"final model vs {baseline}"] = bootstrap_difference(
-            y, groups, scores[final_key], scores[baseline]
+            y, groups, scores[final_key], scores[baseline], dates
         )
     first_design = f"v0_no_complaints:{chosen['v0_no_complaints']['model']}"
     comparisons["final model vs first design (v0)"] = bootstrap_difference(
-        y, groups, scores[final_key], scores[first_design]
+        y, groups, scores[final_key], scores[first_design], dates
     )
 
     exam_model, exam_columns, exam_categories = fitted[final_set]
@@ -845,6 +947,7 @@ def main():
     version = f"{final_set.split('_')[0]}-{final_name}-data{meta['data_end'].replace('-', '')}"
     tier_track_record = {b["year"]: b["tiers"] for b in record}
     tiers_summary = tier_summary(record)
+    tiers_by_make = make_tier_summary(record)
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(
@@ -860,6 +963,7 @@ def main():
             "top_share": TOP_SHARE,
             "tier_track_record": tier_track_record,
             "tier_summary": tiers_summary,
+            "tier_track_record_by_make": tiers_by_make,
         },
         MODEL_FILE,
     )
@@ -887,6 +991,7 @@ def main():
         "final_model": {"feature_set": final_set, "model": final_name, "trained_through_cutoff": str(trained_through)},
         "tier_track_record": tier_track_record,
         "tier_summary": tiers_summary,
+        "tier_track_record_by_make": tiers_by_make,
         "examples": [{k: _plain(v) for k, v in row.items()} for row in examples.to_dicts()],
     }
     METRICS_FILE.write_text(json.dumps(doc, indent=2, default=str))
@@ -915,6 +1020,10 @@ def main():
     close = tiers_summary["closest_call"]
     print(f"  In the right order every year: {'yes' if tiers_summary['in_order_every_year'] else 'no'} "
           f"(closest call: {close['tiers']} in {close['year']}, {close['gap'] * 100:.1f} points apart)")
+    print("\nBy make (share recalled within 12 months, High / Medium / Low):")
+    for make, e in sorted(tiers_by_make.items()):
+        cells = "  ".join(f"{e[t]['recall_rate']:.0%}" if t in e else " n/a" for t in [n for n, _ in TIERS])
+        print(f"  {make_display_name(make):14} {cells}   {e['status'].replace('_', ' ')}")
     print(f"\nComplaints effect (2025): ROC AUC {d['roc_auc_diff']:+.3f} "
           f"(95% interval {d['roc_auc_diff_95ci'][0]:+.3f} to {d['roc_auc_diff_95ci'][1]:+.3f})")
     print(f"Final model: version {version}")

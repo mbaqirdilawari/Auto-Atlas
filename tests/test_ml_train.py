@@ -24,6 +24,9 @@ from src.ml.train import (
     per_date_top_precision,
     predict,
     assign_tiers,
+    bootstrap_difference,
+    make_tier_summary,
+    tier_counts_by_make,
     tier_rates,
     tier_summary,
     top_k_mask,
@@ -259,3 +262,60 @@ def test_tier_summary_notices_a_year_where_the_order_broke():
 def test_resampling_groups_put_every_model_year_together():
     df = pl.DataFrame({"car_id": ["HONDA|CR-V|2023", "HONDA|CR-V|2024", "TOYOTA|RAV4|2023"]})
     assert groups_of(df).tolist() == ["HONDA|CR-V", "HONDA|CR-V", "TOYOTA|RAV4"]
+
+
+def _make_year(year, makes):
+    """makes: {make: (high_rate, medium_rate, low_rate)} with 10 rows per tier."""
+    return {
+        "year": year,
+        "tiers_by_make": {
+            make: {t: {"rows": 10, "recalled": round(r * 10)} for t, r in zip(["High", "Medium", "Low"], rates)}
+            for make, rates in makes.items()
+        },
+    }
+
+
+def test_make_tier_summary_flags_makes_where_tiers_did_not_separate():
+    record = [
+        _make_year(2024, {"TOYOTA": (0.8, 0.5, 0.3), "AUDI": (0.6, 0.6, 0.3), "HONDA": (0.6, 0.5, 0.7)}),
+        _make_year(2025, {"TOYOTA": (0.8, 0.5, 0.3), "AUDI": (0.5, 0.6, 0.3), "HONDA": (0.5, 0.6, 0.6)}),
+    ]
+    # BMW: High only 2 points above Medium still counts as "about the same"
+    record[0]["tiers_by_make"]["BMW"] = {t: {"rows": 100, "recalled": r} for t, r in
+                                         zip(["High", "Medium", "Low"], [52, 50, 30])}
+    out = make_tier_summary(record)
+    assert out["TOYOTA"]["status"] == "in_order" and out["TOYOTA"]["note"] is None
+    assert out["TOYOTA"]["High"] == {"rows": 20, "recall_rate": 0.8}
+    assert out["AUDI"]["status"] == "partly_separated" and "High and Medium Audi" in out["AUDI"]["note"]
+    assert out["HONDA"]["status"] == "not_separated" and "did not separate Honda" in out["HONDA"]["note"]
+    assert out["HONDA"]["All"] == {"rows": 60, "recall_rate": 0.5833}
+    assert out["BMW"]["status"] == "partly_separated"
+
+
+def test_tiers_by_make_are_still_set_among_all_cars():
+    # Make A has the 3 highest scores of 20 cars, so all its cars are High,
+    # even though within make A alone they would be split.
+    rows = pl.DataFrame(
+        {
+            "cutoff": [D(2025, 1, 1)] * 20,
+            "make": ["A"] * 3 + ["B"] * 17,
+            "recall_next_12m": [1] * 20,
+        }
+    )
+    counts = tier_counts_by_make(rows, np.linspace(1, 0, 20))
+    assert counts["A"] == {"High": {"rows": 3, "recalled": 3}}
+    assert counts["B"]["Medium"]["rows"] == 7 and counts["B"]["Low"]["rows"] == 10
+
+
+def test_bootstrap_ranks_the_top_15_percent_within_each_date():
+    # On each date the model's top car is recalled and the rule's is not.
+    # Pooled over both dates the rule's top cars would come from date 1 only.
+    dates = np.array([D(2025, 1, 1)] * 10 + [D(2025, 4, 1)] * 10)
+    y = np.array(([1] + [0] * 9) * 2)
+    model = np.r_[np.linspace(1, 0.5, 10), np.linspace(0.4, 0.0, 10)]
+    rule = np.r_[np.linspace(0.5, 1, 10), np.linspace(0.0, 0.4, 10)]
+    groups = np.arange(20) % 5
+    out = bootstrap_difference(y, groups, model, rule, dates, n=50)
+    assert out["precision_top15_diff"] > 0.5
+    same = bootstrap_difference(y, groups, model, model, dates, n=20)
+    assert same["precision_top15_diff"] == 0 and same["roc_auc_diff"] == 0

@@ -5,3 +5,6 @@ BMW,M440I,4 SERIES,trim name not matched by prefix rules
 BMW,740LI,7 SERIES,long-wheelbase trim name
 BMW,750LI,7 SERIES,long-wheelbase trim name
 BMW,M850I,8 SERIES,trim name not matched by prefix rules
+MERCEDES-BENZ,METRIS,METRIS CARGO,EPA splits the Metris into cargo and passenger vans and NHTSA names neither; a recall applies to both
+MERCEDES-BENZ,METRIS,METRIS PASSENGER,EPA splits the Metris into cargo and passenger vans and NHTSA names neither; a recall applies to both
+MERCEDES-BENZ,AMG GLE63,GLE-CLASS,EPA's 2020 list has no GLE63 trim for the prefix rules to match

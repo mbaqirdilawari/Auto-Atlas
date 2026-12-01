@@ -13,7 +13,14 @@ import numpy as np
 import polars as pl
 import pytest
 
-from src.ml.score import TIERS_SQL, TRACK_RECORD_COLUMNS, track_record
+from src.ml.score import (
+    TIERS_SQL,
+    TRACK_RECORD_COLUMNS,
+    blank_unchecked_complaints,
+    check_tiers_are_meaningful,
+    make_track_record,
+    track_record,
+)
 from src.ml.train import assign_tiers
 
 SQL_DIR = Path(__file__).resolve().parents[1] / "sql"
@@ -41,6 +48,57 @@ def test_track_record_has_one_row_per_tier_plus_all_cars():
 def test_an_old_model_file_without_a_track_record_is_refused():
     with pytest.raises(SystemExit, match="python -m src.ml.train"):
         track_record({})
+
+
+def _tiered(scores):
+    df = pl.DataFrame({"cutoff": [dt.date(2026, 11, 12)] * len(scores), "risk_score": scores})
+    return assign_tiers(df, "risk_score")
+
+
+def test_scoring_stops_when_scores_are_too_alike_to_rank():
+    with pytest.raises(SystemExit, match="too alike"):
+        check_tiers_are_meaningful(_tiered([0.5] * 559))  # every car would be High
+    with pytest.raises(SystemExit, match="too alike"):
+        check_tiers_are_meaningful(_tiered([0.9] * 200 + list(np.linspace(0.8, 0.1, 359))))
+    check_tiers_are_meaningful(_tiered(list(np.round(np.linspace(0.9, 0.1, 559), 3))))  # normal: no error
+
+
+def test_complaint_signals_are_blank_for_cars_never_checked():
+    df = pl.DataFrame(
+        {
+            "car_id": ["A|X|2024", "B|Y|2024"],
+            "complaints_3m": [0, 4],
+            "complaints_12m": [0, 9],
+            "complaints_12m_rank": [0.1, 0.8],
+            "complaint_trend": [0.0, 0.5],
+            "top_component_12m": [None, "ENGINE"],
+            "top_component_share_12m": [None, 0.4],
+        }
+    )
+    out = blank_unchecked_complaints(df, checked={"B|Y|2024"})
+    assert out["complaints_checked"].to_list() == [False, True]
+    assert out["complaints_12m"].to_list() == [None, 9]
+
+
+def test_each_make_gets_its_own_record_and_note():
+    bundle = {
+        "tier_track_record_by_make": {
+            "HONDA": {
+                "High": {"rows": 150, "recall_rate": 0.57},
+                "Medium": {"rows": 319, "recall_rate": 0.54},
+                "Low": {"rows": 313, "recall_rate": 0.63},
+                "All": {"rows": 782, "recall_rate": 0.58},
+                "status": "not_separated",
+                "note": "In 2021\u20132025, the tiers did not separate Honda cars.",
+            }
+        }
+    }
+    rec = make_track_record(bundle)
+    assert rec["risk_level"].to_list() == ["High", "Medium", "Low"]
+    assert rec["make_tier_recalled"].to_list() == [0.57, 0.54, 0.63]
+    assert set(rec["make_tier_status"].to_list()) == {"not_separated"}
+    with pytest.raises(SystemExit, match="python -m src.ml.train"):
+        make_track_record({})
 
 
 @pytest.mark.skipif(not TEST_DATABASE_URL, reason="TEST_DATABASE_URL is not set")

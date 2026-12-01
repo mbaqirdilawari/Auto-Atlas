@@ -31,6 +31,24 @@ Low. So each car gets its tier's track record instead:
 
 The same numbers for every tier are saved in data/ml/tier_track_record.csv.
 
+The tiers did not work equally well for every make (for Honda they did not
+separate cars at all), so each car also gets its own make's record:
+
+    make_tier_recalled / make_tier_rows   the share of that make's cars in
+    this tier that had a recall within 12 months, and the car-quarters behind
+    it; make_recalled is the make's share across all tiers.
+    make_tier_status / make_tier_note     in_order, partly_separated or
+    not_separated, and a plain sentence to show when it is not in order.
+
+All makes are in data/ml/tier_track_record_by_make.csv.
+
+Complaint signals are blank (not 0) for the cars whose complaints were never
+downloaded; complaints_checked says which cars those are.
+
+Scoring stops with an error, and writes nothing, if the scores are too alike
+to split into tiers (for example a broken model that gives every car the
+same score would otherwise put every car in High).
+
 The CSV also carries the complaint signals the dashboard shows as "what to
 watch" (the top complaint part and whether complaints are rising). The model
 score itself comes only from the features the saved model was trained on.
@@ -43,10 +61,11 @@ import polars as pl
 
 from src.ml.data import ML_DIR, ROOT, load_inputs
 from src.ml.features import build_features, scoring_grid
-from src.ml.train import MODEL_FILE, SCORE_DECIMALS, TIERS, assign_tiers, encode
+from src.ml.train import MODEL_FILE, SCORE_DECIMALS, TIERS, assign_tiers, encode, make_display_name
 
 SCORES_FILE = ML_DIR / "recall_risk_scores.csv"
 TRACK_RECORD_FILE = ML_DIR / "tier_track_record.csv"
+MAKE_RECORD_FILE = ML_DIR / "tier_track_record_by_make.csv"
 FLOW_NAME = "recall_radar_score"
 
 # The dashboard reads scores from PostgreSQL. This query gives each stored
@@ -70,6 +89,21 @@ FROM (
 """
 
 TRACK_RECORD_COLUMNS = {"lowest": "tier_recalled_low", "highest": "tier_recalled_high", "average": "tier_recalled_avg"}
+
+# Tiers are only meaningful if the scores actually differ. With ties at the
+# 15% line, High can hold a few more than 15% of cars; more than this means
+# the scores are too alike to rank.
+MAX_HIGH_SHARE = 0.20
+MIN_DISTINCT_SCORES = 20
+
+COMPLAINT_SIGNALS = [
+    "complaints_3m",
+    "complaints_12m",
+    "complaints_12m_rank",
+    "complaint_trend",
+    "top_component_12m",
+    "top_component_share_12m",
+]
 
 SIGNALS = [
     "recalls_total",
@@ -105,6 +139,48 @@ def track_record(bundle):
     )
 
 
+def make_track_record(bundle):
+    """One row per make and tier: the make's own record (see the module doc)."""
+    by_make = bundle.get("tier_track_record_by_make")
+    if by_make is None:
+        raise SystemExit("The saved model has no per-make track record. Run: python -m src.ml.train")
+    rows = []
+    for make, e in sorted(by_make.items()):
+        for tier in [name for name, _ in TIERS]:
+            t = e.get(tier, {})
+            rows.append({
+                "make": make,
+                "make_name": make_display_name(make),
+                "risk_level": tier,
+                "make_tier_recalled": t.get("recall_rate"),
+                "make_tier_rows": t.get("rows", 0),
+                "make_recalled": e["All"]["recall_rate"],
+                "make_tier_status": e["status"],
+                "make_tier_note": e["note"],
+            })
+    return pl.DataFrame(rows, schema_overrides={"make_tier_recalled": pl.Float64, "make_tier_note": pl.String})
+
+
+def check_tiers_are_meaningful(scored):
+    """Stop if the scores are too alike to split into High / Medium / Low."""
+    high_share = (scored["risk_level"] == TIERS[0][0]).mean()
+    distinct = scored["risk_score"].n_unique()
+    if high_share > MAX_HIGH_SHARE or distinct < MIN_DISTINCT_SCORES:
+        raise SystemExit(
+            f"Scores are too alike to split into tiers ({distinct} different scores, "
+            f"{high_share:.0%} of cars would be High). Nothing was saved. Check the model before scoring."
+        )
+
+
+def blank_unchecked_complaints(scored, checked):
+    """Complaint signals become blank for cars whose complaints were never downloaded."""
+    is_checked = pl.col("car_id").is_in(list(checked))
+    return scored.with_columns(
+        is_checked.alias("complaints_checked"),
+        *[pl.when(is_checked).then(pl.col(c)).otherwise(None).alias(c) for c in COMPLAINT_SIGNALS],
+    )
+
+
 def score_cars(bundle, inputs, as_of=None):
     """One row per car on sale on `as_of` (default: the data end date)."""
     as_of = as_of or inputs["data_end"]
@@ -116,18 +192,28 @@ def score_cars(bundle, inputs, as_of=None):
     scored = table.with_columns(pl.Series("risk_score", probabilities).round(SCORE_DECIMALS))
     # The same tier rule the track record was measured with (src.ml.train.assign_tiers).
     scored = assign_tiers(scored, "risk_score")
+    check_tiers_are_meaningful(scored)
+    scored = blank_unchecked_complaints(scored, inputs["complaints_checked"])
     record = track_record(bundle).select("risk_level", *TRACK_RECORD_COLUMNS.values())
+    by_make = make_track_record(bundle).drop("make_name")
     return (
         scored.join(record, on="risk_level", how="left")
+        .join(by_make, on=["make", "risk_level"], how="left")
         .with_columns(pl.lit(bundle["model_version"]).alias("model_version"))
         .select(
             pl.col("car_id").alias("vehicle_id"),
             pl.col("cutoff").alias("as_of_date"),
             "risk_level",
             *TRACK_RECORD_COLUMNS.values(),
+            "make_tier_recalled",
+            "make_tier_rows",
+            "make_recalled",
+            "make_tier_status",
+            "make_tier_note",
             "share_scored_higher",
             "risk_score",
             "model_version",
+            "complaints_checked",
             *SIGNALS,
         )
         .sort(["share_scored_higher", "vehicle_id"])
@@ -179,6 +265,7 @@ def main():
     SCORES_FILE.parent.mkdir(parents=True, exist_ok=True)
     scores.write_csv(SCORES_FILE)
     record.write_csv(TRACK_RECORD_FILE)
+    make_track_record(bundle).write_csv(MAKE_RECORD_FILE)
 
     print("RECALL RADAR SCORES")
     print(f"Model version:  {bundle['model_version']}")
@@ -190,8 +277,16 @@ def main():
         n = counts.get(row["risk_level"], scores.height if row["risk_level"] == "All cars" else 0)
         print(f"  {row['risk_level']:8} {n:4} cars   {row['tier_recalled_low']:.0%} to "
               f"{row['tier_recalled_high']:.0%} (average {row['tier_recalled_avg']:.0%})")
+    notes = scores.filter(pl.col("make_tier_note").is_not_null()).select("make_tier_note").unique()
+    if notes.height:
+        print("\nMakes where the tiers were not in order (shown on the dashboard):")
+        for (note,) in notes.sort("make_tier_note").iter_rows():
+            print(f"  {note}")
+    unchecked = scores.filter(~pl.col("complaints_checked")).height
+    print(f"\nComplaints never downloaded for {unchecked} cars: their complaint signals are left blank.")
     print(f"\nSaved:          {SCORES_FILE.relative_to(ROOT)}")
     print(f"                {TRACK_RECORD_FILE.relative_to(ROOT)}")
+    print(f"                {MAKE_RECORD_FILE.relative_to(ROOT)}")
     print("\nFirst five High-tier cars:")
     print(scores.head(5).select("vehicle_id", "risk_level", "risk_score", "recalls_12m", "top_component_12m"))
 
