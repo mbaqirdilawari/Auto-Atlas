@@ -132,3 +132,73 @@ def test_database_tiers_match_the_tiers_the_track_record_was_measured_with():
     got = {v: (float(share), level) for v, share, level in rows}
     for v, share, level in expected.select("vehicle_id", "share_scored_higher", "risk_level").iter_rows():
         assert got[v] == (share, level)
+
+
+# --- top_reasons ("Why this tier" on the dashboard) --------------------------
+from sklearn.linear_model import LogisticRegression  # noqa: E402
+from sklearn.pipeline import make_pipeline  # noqa: E402
+from sklearn.preprocessing import StandardScaler  # noqa: E402
+
+from src.ml.score import (  # noqa: E402
+    NOT_A_REASON,
+    REASON_SEPARATOR,
+    input_contributions,
+    reason_text,
+    top_reasons,
+)
+
+REASON_COLUMNS = ["log_months_since_recall_or_launch", "log_age_capped", "recalls_12m",
+                  "ever_recalled", "model_recalls_12m", "model_months_since_last_recall"]
+
+
+def test_contributions_are_coefficient_times_standardized_value():
+    rng = np.random.default_rng(1)
+    X = rng.normal(size=(200, 3)) * [1, 5, 0.5] + [0, 10, 2]
+    y = (X[:, 0] + rng.normal(size=200) > 0).astype(int)
+    model = make_pipeline(StandardScaler(), LogisticRegression()).fit(X, y)
+    pushes = input_contributions({"model": model}, X)
+    logistic = model.named_steps["logisticregression"]
+    # The pushes add up to the model's log-odds (minus its intercept)
+    assert np.allclose(pushes.sum(axis=1), model.decision_function(X) - logistic.intercept_[0])
+
+
+def test_contributions_refuse_a_model_they_cannot_explain():
+    with pytest.raises(SystemExit, match="LogisticRegression"):
+        input_contributions({"model": object()}, np.zeros((1, 1)))
+
+
+def reason_row(**overrides):
+    row = {"age_months": 20.0, "months_since_last_recall_or_launch": 2.4, "recalls_12m": 3, "ever_recalled": 1,
+           "model_recalls_12m": 4, "model_months_since_last_recall": 0.5}
+    return row | overrides
+
+
+def test_reason_sentences_use_the_cars_own_values():
+    row = reason_row()
+    assert reason_text("recalls_12m", row) == "3 recalls in the last 12 months"
+    assert reason_text("recalls_12m", reason_row(recalls_12m=1)) == "1 recall in the last 12 months"
+    assert reason_text("log_months_since_recall_or_launch", row) == "Last recalled 2 months ago"
+    assert reason_text("model_months_since_last_recall", row) == (
+        "This model (any model year) was last recalled less than a month ago")
+    assert reason_text("log_age_capped", reason_row(age_months=8.2)) == "On sale for 8 months"
+    # Never recalled: "months since recall or launch" would repeat the age, so it is left out
+    assert reason_text("log_months_since_recall_or_launch", reason_row(ever_recalled=0)) is None
+
+
+def test_top_reasons_list_only_upward_pushes_biggest_first():
+    table = pl.DataFrame([reason_row()])
+    #         since_recall  age    recalls_12m ever  model_12m  model_since
+    pushes = np.array([[0.05, -0.30, 0.40, 0.06, 0.03, 0.20]])
+    reasons = top_reasons(table, pushes, REASON_COLUMNS)[0].split(REASON_SEPARATOR)
+    assert reasons == [
+        "3 recalls in the last 12 months",
+        "This model (any model year) was last recalled less than a month ago",
+        "Last recalled 2 months ago",
+    ]  # age pushed down; "ever recalled" and the model's 12-month count are never reasons
+    assert not any("recalled before" in r for r in reasons)
+    assert NOT_A_REASON == {"ever_recalled", "model_recalls_12m"}
+
+
+def test_a_car_with_no_upward_push_has_no_reasons():
+    table = pl.DataFrame([reason_row()])
+    assert top_reasons(table, np.array([[-0.1, -0.2, -0.3, 0.0, 0.005, -0.1]]), REASON_COLUMNS) == [""]
