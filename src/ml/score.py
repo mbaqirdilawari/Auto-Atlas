@@ -74,6 +74,17 @@ FLOW_NAME = "recall_radar_score"
 # rank() gives equal scores the same rank, like rank("min") in assign_tiers.
 # (Only cars that exist in autoatlas.vehicles are stored, so if any were
 # skipped the shares can differ very slightly from the CSV.)
+#
+# Only the latest scoring run is returned (newest as_of_date, then the
+# version written last), so a database that still holds an older model
+# version's rows for the same date (v2 and v2.1 both scored on 2026-11-12)
+# gives one outlook per car, never two.
+LATEST_RUN_SQL = """
+SELECT as_of_date, model_version
+FROM   autoatlas.recall_risk_scores
+ORDER  BY as_of_date DESC, created_at DESC, model_version DESC
+LIMIT  1
+"""
 TIERS_SQL = f"""
 SELECT vehicle_id, as_of_date, model_version, risk_score,
        share_scored_higher,
@@ -85,6 +96,7 @@ FROM (
            round((rank() OVER (PARTITION BY as_of_date, model_version ORDER BY risk_score DESC) - 1)::numeric
                  / count(*) OVER (PARTITION BY as_of_date, model_version), 4) AS share_scored_higher
     FROM autoatlas.recall_risk_scores
+    WHERE (as_of_date, model_version) = ({LATEST_RUN_SQL})
 ) ranked
 """
 

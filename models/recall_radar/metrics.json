@@ -1,5 +1,5 @@
 {
-  "model_version": "v2-logistic_C1-data20261112",
+  "model_version": "v2.1-logistic_C1-data20261112",
   "horizon_months": 12,
   "data_end": "2026-11-12",
   "links": {
@@ -546,10 +546,6 @@
         }
       },
       "tiers": {
-        "Low": {
-          "rows": 465,
-          "recall_rate": 0.3957
-        },
         "Medium": {
           "rows": 339,
           "recall_rate": 0.6342
@@ -557,69 +553,21 @@
         "High": {
           "rows": 152,
           "recall_rate": 0.7763
+        },
+        "Low": {
+          "rows": 465,
+          "recall_rate": 0.3957
         }
       },
       "tiers_by_make": {
-        "MERCEDES-BENZ": {
-          "Low": {
-            "rows": 21,
-            "recalled": 21
-          },
-          "High": {
-            "rows": 74,
-            "recalled": 69
-          },
-          "Medium": {
-            "rows": 65,
-            "recalled": 55
-          }
-        },
-        "PORSCHE": {
-          "High": {
-            "rows": 4,
-            "recalled": 2
-          },
-          "Low": {
-            "rows": 34,
-            "recalled": 7
-          },
-          "Medium": {
-            "rows": 20,
-            "recalled": 11
-          }
-        },
-        "AUDI": {
-          "Low": {
-            "rows": 119,
-            "recalled": 72
-          },
-          "High": {
-            "rows": 6,
-            "recalled": 6
-          },
-          "Medium": {
-            "rows": 109,
-            "recalled": 95
-          }
-        },
-        "LEXUS": {
-          "Medium": {
-            "rows": 9,
-            "recalled": 0
-          },
-          "Low": {
-            "rows": 95,
-            "recalled": 12
-          }
-        },
         "TOYOTA": {
-          "High": {
-            "rows": 4,
-            "recalled": 1
-          },
           "Low": {
             "rows": 118,
             "recalled": 41
+          },
+          "High": {
+            "rows": 4,
+            "recalled": 1
           },
           "Medium": {
             "rows": 34,
@@ -627,20 +575,38 @@
           }
         },
         "BMW": {
-          "Medium": {
-            "rows": 65,
-            "recalled": 36
+          "Low": {
+            "rows": 31,
+            "recalled": 13
           },
           "High": {
             "rows": 54,
             "recalled": 36
           },
+          "Medium": {
+            "rows": 65,
+            "recalled": 36
+          }
+        },
+        "MERCEDES-BENZ": {
+          "Medium": {
+            "rows": 65,
+            "recalled": 55
+          },
+          "High": {
+            "rows": 74,
+            "recalled": 69
+          },
           "Low": {
-            "rows": 31,
-            "recalled": 13
+            "rows": 21,
+            "recalled": 21
           }
         },
         "HONDA": {
+          "Low": {
+            "rows": 47,
+            "recalled": 18
+          },
           "High": {
             "rows": 10,
             "recalled": 4
@@ -648,10 +614,44 @@
           "Medium": {
             "rows": 37,
             "recalled": 8
+          }
+        },
+        "LEXUS": {
+          "Low": {
+            "rows": 95,
+            "recalled": 12
+          },
+          "Medium": {
+            "rows": 9,
+            "recalled": 0
+          }
+        },
+        "PORSCHE": {
+          "Low": {
+            "rows": 34,
+            "recalled": 7
+          },
+          "Medium": {
+            "rows": 20,
+            "recalled": 11
+          },
+          "High": {
+            "rows": 4,
+            "recalled": 2
+          }
+        },
+        "AUDI": {
+          "High": {
+            "rows": 6,
+            "recalled": 6
           },
           "Low": {
-            "rows": 47,
-            "recalled": 18
+            "rows": 119,
+            "recalled": 72
+          },
+          "Medium": {
+            "rows": 109,
+            "recalled": 95
           }
         }
       }
@@ -705,13 +705,13 @@
         }
       },
       "tiers": {
-        "Medium": {
-          "rows": 472,
-          "recall_rate": 0.553
-        },
         "Low": {
           "rows": 657,
           "recall_rate": 0.3227
+        },
+        "Medium": {
+          "rows": 472,
+          "recall_rate": 0.553
         },
         "High": {
           "rows": 203,
@@ -734,13 +734,13 @@
           }
         },
         "BMW": {
-          "Medium": {
-            "rows": 78,
-            "recalled": 28
-          },
           "Low": {
             "rows": 124,
             "recalled": 60
+          },
+          "Medium": {
+            "rows": 78,
+            "recalled": 28
           },
           "High": {
             "rows": 8,
@@ -761,18 +761,18 @@
             "recalled": 1
           }
         },
-        "MERCEDES-BENZ": {
-          "High": {
-            "rows": 126,
-            "recalled": 94
+        "TOYOTA": {
+          "Low": {
+            "rows": 163,
+            "recalled": 37
           },
           "Medium": {
-            "rows": 82,
-            "recalled": 58
-          },
-          "Low": {
-            "rows": 14,
+            "rows": 49,
             "recalled": 11
+          },
+          "High": {
+            "rows": 6,
+            "recalled": 1
           }
         },
         "LEXUS": {
@@ -789,21 +789,11 @@
             "recalled": 0
           }
         },
-        "TOYOTA": {
-          "Low": {
-            "rows": 163,
-            "recalled": 37
-          },
-          "Medium": {
-            "rows": 49,
-            "recalled": 11
-          },
-          "High": {
-            "rows": 6,
-            "recalled": 1
-          }
-        },
         "PORSCHE": {
+          "High": {
+            "rows": 3,
+            "recalled": 1
+          },
           "Low": {
             "rows": 58,
             "recalled": 14
@@ -811,10 +801,20 @@
           "Medium": {
             "rows": 17,
             "recalled": 5
-          },
+          }
+        },
+        "MERCEDES-BENZ": {
           "High": {
-            "rows": 3,
-            "recalled": 1
+            "rows": 126,
+            "recalled": 94
+          },
+          "Medium": {
+            "rows": 82,
+            "recalled": 58
+          },
+          "Low": {
+            "rows": 14,
+            "recalled": 11
           }
         }
       }
@@ -868,10 +868,6 @@
         }
       },
       "tiers": {
-        "Medium": {
-          "rows": 606,
-          "recall_rate": 0.5066
-        },
         "Low": {
           "rows": 833,
           "recall_rate": 0.383
@@ -879,14 +875,14 @@
         "High": {
           "rows": 257,
           "recall_rate": 0.6342
+        },
+        "Medium": {
+          "rows": 606,
+          "recall_rate": 0.5066
         }
       },
       "tiers_by_make": {
         "BMW": {
-          "High": {
-            "rows": 42,
-            "recalled": 30
-          },
           "Low": {
             "rows": 131,
             "recalled": 42
@@ -894,6 +890,10 @@
           "Medium": {
             "rows": 97,
             "recalled": 48
+          },
+          "High": {
+            "rows": 42,
+            "recalled": 30
           }
         },
         "AUDI": {
@@ -908,20 +908,6 @@
           "Low": {
             "rows": 132,
             "recalled": 23
-          }
-        },
-        "TOYOTA": {
-          "Medium": {
-            "rows": 74,
-            "recalled": 37
-          },
-          "Low": {
-            "rows": 197,
-            "recalled": 83
-          },
-          "High": {
-            "rows": 11,
-            "recalled": 11
           }
         },
         "HONDA": {
@@ -953,13 +939,13 @@
           }
         },
         "MERCEDES-BENZ": {
-          "Low": {
-            "rows": 74,
-            "recalled": 37
-          },
           "Medium": {
             "rows": 123,
             "recalled": 90
+          },
+          "Low": {
+            "rows": 74,
+            "recalled": 37
           },
           "High": {
             "rows": 81,
@@ -978,6 +964,20 @@
           "High": {
             "rows": 11,
             "recalled": 9
+          }
+        },
+        "TOYOTA": {
+          "Medium": {
+            "rows": 74,
+            "recalled": 37
+          },
+          "Low": {
+            "rows": 197,
+            "recalled": 83
+          },
+          "High": {
+            "rows": 11,
+            "recalled": 11
           }
         }
       }
@@ -1031,13 +1031,13 @@
         }
       },
       "tiers": {
-        "Low": {
-          "rows": 1022,
-          "recall_rate": 0.1781
-        },
         "Medium": {
           "rows": 722,
           "recall_rate": 0.3643
+        },
+        "Low": {
+          "rows": 1022,
+          "recall_rate": 0.1781
         },
         "High": {
           "rows": 312,
@@ -1046,10 +1046,6 @@
       },
       "tiers_by_make": {
         "HONDA": {
-          "High": {
-            "rows": 63,
-            "recalled": 38
-          },
           "Medium": {
             "rows": 108,
             "recalled": 51
@@ -1057,20 +1053,10 @@
           "Low": {
             "rows": 21,
             "recalled": 7
-          }
-        },
-        "BMW": {
-          "Low": {
-            "rows": 112,
-            "recalled": 38
-          },
-          "Medium": {
-            "rows": 155,
-            "recalled": 50
           },
           "High": {
             "rows": 63,
-            "recalled": 44
+            "recalled": 38
           }
         },
         "AUDI": {
@@ -1087,18 +1073,18 @@
             "recalled": 6
           }
         },
-        "MERCEDES-BENZ": {
+        "BMW": {
           "Medium": {
-            "rows": 125,
-            "recalled": 40
+            "rows": 155,
+            "recalled": 50
           },
           "High": {
-            "rows": 96,
-            "recalled": 63
+            "rows": 63,
+            "recalled": 44
           },
           "Low": {
-            "rows": 109,
-            "recalled": 23
+            "rows": 112,
+            "recalled": 38
           }
         },
         "LEXUS": {
@@ -1127,6 +1113,20 @@
           "High": {
             "rows": 15,
             "recalled": 14
+          }
+        },
+        "MERCEDES-BENZ": {
+          "Low": {
+            "rows": 109,
+            "recalled": 23
+          },
+          "Medium": {
+            "rows": 125,
+            "recalled": 40
+          },
+          "High": {
+            "rows": 96,
+            "recalled": 63
           }
         },
         "TOYOTA": {
@@ -1208,7 +1208,25 @@
         }
       },
       "tiers_by_make": {
+        "AUDI": {
+          "Medium": {
+            "rows": 202,
+            "recalled": 161
+          },
+          "Low": {
+            "rows": 329,
+            "recalled": 139
+          },
+          "High": {
+            "rows": 17,
+            "recalled": 7
+          }
+        },
         "BMW": {
+          "Low": {
+            "rows": 138,
+            "recalled": 61
+          },
           "Medium": {
             "rows": 135,
             "recalled": 78
@@ -1216,10 +1234,20 @@
           "High": {
             "rows": 87,
             "recalled": 32
+          }
+        },
+        "LEXUS": {
+          "High": {
+            "rows": 19,
+            "recalled": 17
           },
           "Low": {
-            "rows": 138,
-            "recalled": 61
+            "rows": 170,
+            "recalled": 35
+          },
+          "Medium": {
+            "rows": 63,
+            "recalled": 52
           }
         },
         "HONDA": {
@@ -1236,25 +1264,7 @@
             "recalled": 46
           }
         },
-        "LEXUS": {
-          "Low": {
-            "rows": 170,
-            "recalled": 35
-          },
-          "High": {
-            "rows": 19,
-            "recalled": 17
-          },
-          "Medium": {
-            "rows": 63,
-            "recalled": 52
-          }
-        },
         "MERCEDES-BENZ": {
-          "High": {
-            "rows": 62,
-            "recalled": 30
-          },
           "Low": {
             "rows": 159,
             "recalled": 41
@@ -1262,20 +1272,10 @@
           "Medium": {
             "rows": 135,
             "recalled": 36
-          }
-        },
-        "AUDI": {
-          "Medium": {
-            "rows": 202,
-            "recalled": 161
-          },
-          "Low": {
-            "rows": 329,
-            "recalled": 139
           },
           "High": {
-            "rows": 17,
-            "recalled": 7
+            "rows": 62,
+            "recalled": 30
           }
         },
         "PORSCHE": {
@@ -1602,10 +1602,6 @@
   },
   "tier_track_record": {
     "2021": {
-      "Low": {
-        "rows": 465,
-        "recall_rate": 0.3957
-      },
       "Medium": {
         "rows": 339,
         "recall_rate": 0.6342
@@ -1613,16 +1609,20 @@
       "High": {
         "rows": 152,
         "recall_rate": 0.7763
+      },
+      "Low": {
+        "rows": 465,
+        "recall_rate": 0.3957
       }
     },
     "2022": {
-      "Medium": {
-        "rows": 472,
-        "recall_rate": 0.553
-      },
       "Low": {
         "rows": 657,
         "recall_rate": 0.3227
+      },
+      "Medium": {
+        "rows": 472,
+        "recall_rate": 0.553
       },
       "High": {
         "rows": 203,
@@ -1630,10 +1630,6 @@
       }
     },
     "2023": {
-      "Medium": {
-        "rows": 606,
-        "recall_rate": 0.5066
-      },
       "Low": {
         "rows": 833,
         "recall_rate": 0.383
@@ -1641,16 +1637,20 @@
       "High": {
         "rows": 257,
         "recall_rate": 0.6342
+      },
+      "Medium": {
+        "rows": 606,
+        "recall_rate": 0.5066
       }
     },
     "2024": {
-      "Low": {
-        "rows": 1022,
-        "recall_rate": 0.1781
-      },
       "Medium": {
         "rows": 722,
         "recall_rate": 0.3643
+      },
+      "Low": {
+        "rows": 1022,
+        "recall_rate": 0.1781
       },
       "High": {
         "rows": 312,
@@ -1709,13 +1709,13 @@
   },
   "tier_track_record_by_make": {
     "AUDI": {
-      "Low": {
-        "rows": 1001,
-        "recall_rate": 0.3037
-      },
       "High": {
         "rows": 190,
         "recall_rate": 0.4947
+      },
+      "Low": {
+        "rows": 1001,
+        "recall_rate": 0.3037
       },
       "Medium": {
         "rows": 851,
@@ -1729,17 +1729,17 @@
       "note": "In 2021\u20132025, High Audi cars got recalls less often than Medium ones (49% against 57%); Low ones less often still (30%)."
     },
     "BMW": {
-      "Medium": {
-        "rows": 530,
-        "recall_rate": 0.4528
+      "Low": {
+        "rows": 536,
+        "recall_rate": 0.3993
       },
       "High": {
         "rows": 254,
         "recall_rate": 0.5709
       },
-      "Low": {
-        "rows": 536,
-        "recall_rate": 0.3993
+      "Medium": {
+        "rows": 530,
+        "recall_rate": 0.4528
       },
       "All": {
         "rows": 1320,
@@ -1749,6 +1749,10 @@
       "note": null
     },
     "HONDA": {
+      "Low": {
+        "rows": 312,
+        "recall_rate": 0.6538
+      },
       "High": {
         "rows": 155,
         "recall_rate": 0.5613
@@ -1756,10 +1760,6 @@
       "Medium": {
         "rows": 315,
         "recall_rate": 0.5206
-      },
-      "Low": {
-        "rows": 312,
-        "recall_rate": 0.6538
       },
       "All": {
         "rows": 782,
@@ -1769,13 +1769,13 @@
       "note": "In 2021\u20132025, the tiers did not separate Honda cars: 58% of them got a recall within 12 months, whatever their tier."
     },
     "LEXUS": {
-      "Medium": {
-        "rows": 166,
-        "recall_rate": 0.5
-      },
       "Low": {
         "rows": 717,
         "recall_rate": 0.1702
+      },
+      "Medium": {
+        "rows": 166,
+        "recall_rate": 0.5
       },
       "High": {
         "rows": 33,
@@ -1789,17 +1789,17 @@
       "note": null
     },
     "MERCEDES-BENZ": {
-      "Low": {
-        "rows": 377,
-        "recall_rate": 0.3528
+      "Medium": {
+        "rows": 530,
+        "recall_rate": 0.5264
       },
       "High": {
         "rows": 439,
         "recall_rate": 0.738
       },
-      "Medium": {
-        "rows": 530,
-        "recall_rate": 0.5264
+      "Low": {
+        "rows": 377,
+        "recall_rate": 0.3528
       },
       "All": {
         "rows": 1346,
@@ -1809,10 +1809,6 @@
       "note": null
     },
     "PORSCHE": {
-      "High": {
-        "rows": 49,
-        "recall_rate": 0.8163
-      },
       "Low": {
         "rows": 314,
         "recall_rate": 0.1879
@@ -1820,6 +1816,10 @@
       "Medium": {
         "rows": 117,
         "recall_rate": 0.4957
+      },
+      "High": {
+        "rows": 49,
+        "recall_rate": 0.8163
       },
       "All": {
         "rows": 480,
@@ -1829,13 +1829,13 @@
       "note": null
     },
     "TOYOTA": {
-      "High": {
-        "rows": 141,
-        "recall_rate": 0.8227
-      },
       "Low": {
         "rows": 835,
         "recall_rate": 0.2743
+      },
+      "High": {
+        "rows": 141,
+        "recall_rate": 0.8227
       },
       "Medium": {
         "rows": 414,

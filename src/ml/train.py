@@ -81,6 +81,20 @@ TIERS = (("High", TOP_SHARE), ("Medium", 0.50), ("Low", 1.0))
 # and Linux, which is enough to split or join a tie at the 15% line.
 SCORE_DECIMALS = 3
 
+# The model version names the input design, the model and the data end date,
+# e.g. 'v2.1-logistic_C1-data20261112'. When the model changes without a new
+# input design (a data or matching fix), the design's revision goes up, so old
+# and new scores in autoatlas.recall_risk_scores never share a version.
+#   v2.1 (December 1, 2026): plug-in and electric versions no longer count
+#        for the gasoline car (src.ml.data.PLUG_IN_OR_ELECTRIC_WORDS).
+DESIGN_REVISIONS = {"v2": "v2.1"}
+
+
+def model_version(feature_set, model_name, data_end):
+    """'v2_timing', 'logistic_C1', '2026-11-12' -> 'v2.1-logistic_C1-data20261112'."""
+    design = feature_set.split("_")[0]
+    return f"{DESIGN_REVISIONS.get(design, design)}-{model_name}-data{str(data_end).replace('-', '')}"
+
 # Model choice is checked on three past years (each trained only on data whose
 # answers end before that year starts) and the settings with the best average
 # score win. One lucky year can't decide it.
@@ -1089,7 +1103,7 @@ def main():
 
     # 4. The final model, refit on every labelled row.
     model, columns, categories, trained_through = train_final(table, final_set, final_name)
-    version = f"{final_set.split('_')[0]}-{final_name}-data{meta['data_end'].replace('-', '')}"
+    version = model_version(final_set, final_name, meta["data_end"])
     tier_track_record = {b["year"]: b["tiers"] for b in record}
     tiers_summary = tier_summary(record)
     tiers_by_make = make_tier_summary(record)
