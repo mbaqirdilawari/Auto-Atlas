@@ -179,7 +179,7 @@ Each step (download, clean, check, load) is a Prefect task. The flow adds four t
 - **Order:** steps always run in the right order, and the flow stops at the first step that fails, so a broken file is never loaded.
 - **Retries:** steps that call a government website are tried again automatically, up to 3 times, one minute apart.
 - **Checks:** after the load, the flow reads `autoatlas.pipeline_runs` and stops if the load did not succeed. The flow also records itself there as `prefect_flow`, so every run is logged.
-- **Schedule:** gas prices are the only data that changes every week, so the weekly mode runs every Tuesday after EIA publishes new prices.
+- **Schedule:** gas prices are the only data that changes every week, and EIA collects them on Monday but publishes them on Tuesday at about 10 am Eastern time (Wednesday after a Monday holiday), so the weekly mode runs every Tuesday at 22:00 UTC (5 pm Eastern) instead of Monday, when it would only download last week's prices again. A delayed holiday week is picked up by the next run, because the price history is never deleted.
 
 Run it (Docker running, `make db-up` done):
 
