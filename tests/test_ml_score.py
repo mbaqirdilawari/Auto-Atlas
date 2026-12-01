@@ -132,3 +132,47 @@ def test_database_tiers_match_the_tiers_the_track_record_was_measured_with():
     got = {v: (float(share), level) for v, share, level in rows}
     for v, share, level in expected.select("vehicle_id", "share_scored_higher", "risk_level").iter_rows():
         assert got[v] == (share, level)
+
+
+def test_the_fixed_model_has_its_own_version():
+    from src.ml.train import model_version
+
+    assert model_version("v2_timing", "logistic_C1", "2026-11-12") == "v2.1-logistic_C1-data20261112"
+    assert model_version("v0_no_complaints", "logistic_C1", "2026-11-12") == "v0-logistic_C1-data20261112"
+
+
+@pytest.mark.skipif(not TEST_DATABASE_URL, reason="TEST_DATABASE_URL is not set")
+def test_an_old_model_version_never_gives_a_car_a_second_outlook():
+    """A database scored by v2 and then v2.1 on the same date shows only v2.1."""
+    from src.load_postgres import connect, init_schema
+
+    cars = [f"TESTMAKE|MODEL{i}|2025" for i in range(20)]
+    as_of = dt.date(2026, 11, 12)
+    with connect(TEST_DATABASE_URL) as conn:
+        conn.execute((SQL_DIR / "00_reset.sql").read_text())
+        init_schema(conn)
+        with conn.cursor() as cur:
+            cur.executemany(
+                "INSERT INTO autoatlas.vehicles (vehicle_id, make, model, model_year) VALUES (%s, %s, %s, 2025)",
+                [(c, *c.split("|")[:2]) for c in cars],
+            )
+            for version, created, reverse in [
+                ("v2-logistic_C1-data20261112", "2026-11-30 10:00", False),
+                ("v2.1-logistic_C1-data20261112", "2026-12-01 10:00", True),
+            ]:
+                cur.executemany(
+                    "INSERT INTO autoatlas.recall_risk_scores "
+                    "(vehicle_id, as_of_date, risk_score, model_version, created_at) VALUES (%s, %s, %s, %s, %s)",
+                    [(c, as_of, (20 - i if reverse else i) / 20, version, created) for i, c in enumerate(cars)],
+                )
+        tiers = conn.execute(f"SELECT vehicle_id, model_version, risk_level FROM ({TIERS_SQL}) t").fetchall()
+        compared = conn.execute(
+            "SELECT vehicle_id, risk_model_version FROM autoatlas.compare_vehicles(%s::text[], 'NUS', 12000)",
+            (cars,),
+        ).fetchall()
+
+    assert sorted(v for v, _, _ in tiers) == sorted(cars)  # one row per car
+    assert {m for _, m, _ in tiers} == {"v2.1-logistic_C1-data20261112"}
+    assert [lvl for v, _, lvl in sorted(tiers, key=lambda r: cars.index(r[0]))][:3] == ["High"] * 3
+    assert len(compared) == len(cars)
+    assert {m for _, m in compared} == {"v2.1-logistic_C1-data20261112"}

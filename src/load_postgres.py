@@ -95,7 +95,7 @@ def upsert(cur, table, df, key_cols, prune=False):
 
 def load(conn, processed_dir=PROCESSED_DIR):
     """Build the tables from the CSVs and load them. Returns row counts."""
-    tables, rejected = build_all(processed_dir)
+    tables, rejected, unmatched = build_all(processed_dir)
 
     run_id = conn.execute(
         "INSERT INTO autoatlas.pipeline_runs (flow_name, status) "
@@ -104,6 +104,7 @@ def load(conn, processed_dir=PROCESSED_DIR):
     ).fetchone()[0]
 
     counts = {}
+    unmatched_rows = int(unmatched["recall_rows"].sum() or 0)
     try:
         with conn.transaction(), conn.cursor() as cur:
             for name, (key_cols, prune) in TABLES.items():
@@ -115,6 +116,20 @@ def load(conn, processed_dir=PROCESSED_DIR):
                 "SELECT 1 FROM autoatlas.recall_vehicles rv "
                 "WHERE rv.campaign_number = r.campaign_number)"
             )
+
+            # NHTSA names that fit no car (same rule as the complaints loader).
+            for make, model, year, n in unmatched.iter_rows():
+                record = {
+                    "source_make": make,
+                    "source_model": model,
+                    "model_year": year,
+                    "recall_rows": n,
+                }
+                cur.execute(
+                    "INSERT INTO autoatlas.quarantine_rows "
+                    "(run_id, source, reason, raw_record) VALUES (%s, %s, %s, %s)",
+                    (run_id, "NHTSA_RECALLS", "no_matching_vehicle", json.dumps(record)),
+                )
 
             for row in rejected.iter_rows(named=True):
                 cur.execute(
@@ -138,9 +153,10 @@ def load(conn, processed_dir=PROCESSED_DIR):
     conn.execute(
         "UPDATE autoatlas.pipeline_runs SET status = 'success', finished_at = now(), "
         "rows_loaded = %s, rows_rejected = %s WHERE run_id = %s",
-        (sum(counts.values()), rejected.height, run_id),
+        (sum(counts.values()), rejected.height + unmatched_rows, run_id),
     )
     counts["rejected"] = rejected.height
+    counts["unmatched_recall_names"] = unmatched.height
     return counts
 
 
