@@ -217,6 +217,31 @@ def resolve_nhtsa_name(make, model, year, base_names, trim_keys):
     return None, None
 
 
+def link_nhtsa_names(events, vehicles_clean, car_ids):
+    """One row per NHTSA (make, model, year) in events, with its car.
+
+    Recall Radar's own linking (src.ml.data.link_names) plus an 'alias' flag
+    for names the alias file translated. Used by the recall loader and the
+    complaints loader, so the database links every NHTSA name the way the
+    model does. vehicle_id is null for a name that fits no car.
+    """
+    # Imported here: src.ml.data itself imports from this module.
+    from src.ml.data import _REDUNDANT, link_names, load_aliases
+
+    aliases = load_aliases()
+    names = link_names(events, vehicles_clean, set(car_ids), aliases)
+
+    def used_alias(make, model):
+        cleaned = _REDUNDANT.sub("", model).strip().upper()
+        return (make.strip().upper(), cleaned) in aliases
+
+    return names.rename({"car_id": "vehicle_id"}).with_columns(
+        pl.struct("make", "model")
+        .map_elements(lambda r: used_alias(r["make"], r["model"]), return_dtype=pl.Boolean)
+        .alias("alias")
+    )
+
+
 def build_nhtsa_names(recalls, vehicles_clean):
     """One row per NHTSA (make, model, year) in the recall file, with its car.
 
@@ -230,28 +255,14 @@ def build_nhtsa_names(recalls, vehicles_clean):
     A name gets two rows only when the alias file points it to two cars
     (NHTSA's 'METRIS' is EPA's Metris Cargo and Metris Passenger).
     """
-    # Imported here: src.ml.data itself imports from this module.
-    from src.ml.data import _REDUNDANT, link_names, load_aliases
-
     cars, _, _ = build_epa_tables(vehicles_clean)
-    aliases = load_aliases()
-    names = link_names(recalls, vehicles_clean, set(cars["car_id"].to_list()), aliases)
-
-    def used_alias(make, model):
-        cleaned = _REDUNDANT.sub("", model).strip().upper()
-        return (make.strip().upper(), cleaned) in aliases
-
-    return names.rename({"car_id": "vehicle_id"}).with_columns(
-        pl.struct("make", "model")
-        .map_elements(lambda r: used_alias(r["make"], r["model"]), return_dtype=pl.Boolean)
-        .alias("alias")
-    )
+    return link_nhtsa_names(recalls, vehicles_clean, cars["car_id"].to_list())
 
 
 def _match_method(rule, alias):
     if alias:
         return "alias"
-    return "exact" if rule == "base_model" else "cleaned_exact"
+    return "exact" if rule in ("base_model", "nhtsa_name") else "cleaned_exact"
 
 
 def _confidence(rule, alias):
