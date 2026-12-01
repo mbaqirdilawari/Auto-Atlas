@@ -4,6 +4,10 @@ The first group needs no database: it checks the reshaping done in
 src/build_db_tables.py. The last test is end to end (CSV files -> PostgreSQL
 -> the dashboard's comparison query) and runs only when TEST_DATABASE_URL is
 set. That database is wiped first, so never point it at real data.
+
+Recalls come from recalls_flat.csv and are linked to cars by Recall Radar's
+own linking, so the database's recall count for every car must equal the
+model's (checked on the built tables and again in PostgreSQL).
 """
 
 import os
@@ -20,6 +24,7 @@ from src.build_db_tables import (
     build_vehicle_and_recall_tables,
     make_vehicle_id,
 )
+from src.ml.data import load_inputs
 
 SQL_DIR = Path(__file__).resolve().parents[1] / "sql"
 
@@ -42,23 +47,35 @@ def tiny_vehicles():
 
 
 def tiny_recalls():
+    """Rows shaped like recalls_flat.csv."""
     return pl.DataFrame(
         {
-            "campaign_number": ["21V001", "21V001", "21V002", "21V003"],
-            "make": ["Toyota", "Toyota", "BMW", "BMW"],
-            "model": ["RAV4", "RAV4", "330I", "M3"],
-            "year": [2021, 2021, 2021, 2021],
-            "component": ["FUEL SYSTEM", "ELECTRICAL", "AIR BAGS", "BRAKES"],
-            "summary": ["s1", "s1", "s2", "s3"],
-            "consequence": ["c1", "c1", "c2", "c3"],
-            "remedy": ["r1", "r1", "r2", "r3"],
-            "report_date": ["2021-03-01", "2021-03-01", "2021-05-01", "2021-06-01"],
+            "campaign_number": ["21V001", "21V001", "21V002", "21V003", "21V004"],
+            "make": ["Toyota", "Toyota", "BMW", "BMW", "Toyota"],
+            "model": ["RAV4", "RAV4", "330I", "M3", "redundant RAV4"],
+            "year": [2021, 2021, 2021, 2021, 2021],
+            "component": ["FUEL SYSTEM", "ELECTRICAL", "AIR BAGS", "BRAKES", "WHEELS"],
+            "report_date": [
+                "2021-03-01",
+                "2021-03-01",
+                "2021-05-01",
+                "2021-06-01",
+                "2021-07-01",
+            ],
+            "vehicles_affected": [120000, 120000, 37, 5000, 800],
+            "influenced_by": ["MFR", "MFR", "ODI", "MFR", "MFR"],
+            "summary": ["s1", "s1", "s2", "s3", "s4"],
+            "consequence": ["c1", "c1", "c2", "c3", "c4"],
+            "remedy": ["r1", "r1", "r2", "r3", "r4"],
         }
     )
 
 
-def tiny_tables():
-    return build_vehicle_and_recall_tables(tiny_vehicles(), tiny_recalls(), [])
+def tiny_tables(recalls=None):
+    tables, _ = build_vehicle_and_recall_tables(
+        tiny_vehicles(), tiny_recalls() if recalls is None else recalls
+    )
+    return tables
 
 
 # --- reshaping rules ---------------------------------------------------------
@@ -80,35 +97,39 @@ def test_nhtsa_names_are_translated_to_cars():
 
     assert by_campaign["21V001"] == "TOYOTA|RAV4|2021"  # same name as the car
     assert by_campaign["21V002"] == "BMW|3 SERIES|2021"  # '330I' is a 3 Series trim
-    # 'M3' must not be confused with 'M340i': it becomes its own NHTSA-only car
-    assert by_campaign["21V003"] == "BMW|M3|2021"
+    assert by_campaign["21V004"] == "TOYOTA|RAV4|2021"  # 'redundant ' prefix removed
+    # 'M3' must not be confused with 'M340i': it fits no car
+    assert "21V003" not in by_campaign
 
 
-def test_nhtsa_only_cars_are_flagged():
-    vehicles = tiny_tables()["vehicles"]
-    flags = {r["vehicle_id"]: r for r in vehicles.iter_rows(named=True)}
+def test_names_that_fit_no_car_are_returned_for_quarantine():
+    tables, unmatched = build_vehicle_and_recall_tables(tiny_vehicles(), tiny_recalls())
 
-    assert flags["BMW|M3|2021"]["in_epa"] is False
-    assert flags["BMW|M3|2021"]["in_nhtsa"] is True
-    assert flags["TOYOTA|RAV4|2021"]["in_epa"] is True
+    assert unmatched.rows() == [("BMW", "M3", 2021, 1)]
+    # no car is made up for it, and its campaign reached no car
+    assert set(tables["vehicles"]["vehicle_id"]) == {"BMW|3 SERIES|2021", "TOYOTA|RAV4|2021"}
+    assert "21V003" not in tables["recalls"]["campaign_number"].to_list()
+    assert tables["vehicles"]["in_epa"].all()
 
 
-def test_a_checked_car_without_recalls_is_still_marked_checked():
-    """A lookup that returned nothing is different from no lookup at all."""
-    looked_up = pl.DataFrame({"make": ["BMW"], "model": ["3 SERIES"], "year": [2021]})
+def test_every_car_is_checked_and_a_car_without_recalls_has_none():
+    """The bulk file covers every make and year, so no recalls means 0, not unknown."""
     no_bmw_recalls = tiny_recalls().filter(pl.col("make") == "Toyota")
+    tables = tiny_tables(no_bmw_recalls)
 
-    without = build_vehicle_and_recall_tables(tiny_vehicles(), no_bmw_recalls, [])
-    with_lookup = build_vehicle_and_recall_tables(
-        tiny_vehicles(), no_bmw_recalls, [looked_up]
-    )
+    assert tables["vehicles"]["in_nhtsa"].all()
+    assert "BMW|3 SERIES|2021" not in set(tables["recall_vehicles"]["vehicle_id"])
 
-    def checked(tables):
-        row = tables["vehicles"].filter(pl.col("vehicle_id") == "BMW|3 SERIES|2021")
-        return row["in_nhtsa"].item()
 
-    assert checked(without) is False
-    assert checked(with_lookup) is True
+def test_alias_file_names_are_linked_and_labelled():
+    """data/reference/model_aliases.csv: BMW's '340I' is EPA's 3 Series."""
+    recalls = tiny_recalls().with_columns(pl.lit("340I").alias("model"))
+    tables = tiny_tables(recalls.filter(pl.col("make") == "BMW"))
+    name_map = tables["vehicle_name_map"].filter(pl.col("source") == "NHTSA_RECALLS")
+
+    assert name_map.select("source_model", "vehicle_id", "match_method").rows() == [
+        ("340I", "BMW|3 SERIES|2021", "alias")
+    ]
 
 
 def test_recalls_are_split_into_campaigns_and_links():
@@ -117,8 +138,13 @@ def test_recalls_are_split_into_campaigns_and_links():
     assert tables["recalls"]["campaign_number"].to_list() == [
         "21V001",
         "21V002",
-        "21V003",
+        "21V004",
     ]
+    # campaign size and who started it come from the bulk file
+    first = tables["recalls"].row(0, named=True)
+    assert first["vehicles_affected"] == 120000
+    assert first["influenced_by"] == "MFR"
+    assert tables["recalls"]["influenced_by"].to_list()[1] == "ODI"
     # campaign 21V001 lists two components for the same car
     rav4 = tables["recall_vehicles"].filter(pl.col("campaign_number") == "21V001")
     assert sorted(rav4["component"]) == ["ELECTRICAL", "FUEL SYSTEM"]
@@ -145,8 +171,40 @@ def test_gas_prices_get_eia_codes_and_unknown_regions_are_rejected():
 # --- the real processed files -----------------------------------------------
 @pytest.fixture(scope="module")
 def real():
-    tables, rejected = build_all()
+    tables, rejected, _ = build_all()
     return tables, rejected
+
+
+@pytest.fixture(scope="module")
+def model_inputs():
+    return load_inputs()
+
+
+@pytest.fixture(scope="module")
+def model_recall_counts(model_inputs):
+    """{car_id: campaigns} from Recall Radar's linked recall data."""
+    events = model_inputs["recalls"]
+    counts = events.group_by("car_id").agg(pl.col("campaign_number").n_unique().alias("n"))
+    return dict(counts.iter_rows())
+
+
+@pytest.fixture(scope="module")
+def model_complaint_counts(model_inputs):
+    """{car_id: complaints (ODI numbers)} from Recall Radar's linked complaint data."""
+    events = model_inputs["complaints"]
+    counts = events.group_by("car_id").agg(pl.col("odi_number").n_unique().alias("n"))
+    return dict(counts.iter_rows())
+
+
+def complaint_rows_for_db(car_ids):
+    """What src.load_complaints would write, built without a database."""
+    from src.load_complaints import COMPLAINTS_FILE, build_complaint_tables, match_names
+
+    complaints = pl.read_csv(COMPLAINTS_FILE, try_parse_dates=True)
+    vehicles_clean = pl.read_csv("data/processed/vehicles_clean.csv")
+    names = match_names(complaints, vehicles_clean, set(car_ids))
+    rows, _, _, _ = build_complaint_tables(complaints, names)
+    return rows
 
 
 def test_real_data_keys_are_unique(real):
@@ -192,6 +250,91 @@ def test_real_data_matches_schema_rules(real):
     )
     assert rejected.height == 0
     assert set(tables["gas_prices"]["region_code"]) <= set(EIA_REGION_CODES.values())
+    # every car was looked up, and every campaign has its size and source
+    assert vehicles["in_nhtsa"].all()
+    assert tables["recalls"]["vehicles_affected"].null_count() == 0
+    assert tables["recalls"]["influenced_by"].null_count() == 0
+    assert (tables["recalls"]["vehicles_affected"] >= 0).all()
+
+
+def test_real_complaint_counts_equal_the_models(real, model_complaint_counts):
+    """Every car: complaints the complaints loader links == complaints Recall Radar links."""
+    tables, _ = real
+    rows = complaint_rows_for_db(tables["vehicles"]["vehicle_id"])
+    db_counts = dict(rows.group_by("vehicle_id").agg(pl.col("odi_number").n_unique()).iter_rows())
+    for car in tables["vehicles"]["vehicle_id"]:
+        assert db_counts.get(car, 0) == model_complaint_counts.get(car, 0), car
+
+
+def test_real_recall_counts_equal_the_models(real, model_recall_counts):
+    """Every car: campaigns in recall_vehicles == campaigns Recall Radar links."""
+    tables, _ = real
+    links = tables["recall_vehicles"]
+    db_counts = dict(
+        links.group_by("vehicle_id")
+        .agg(pl.col("campaign_number").n_unique())
+        .iter_rows()
+    )
+    for car in tables["vehicles"]["vehicle_id"]:
+        assert db_counts.get(car, 0) == model_recall_counts.get(car, 0), car
+
+
+# NHTSA names in recalls_flat.csv that are plug-in or electric versions of a
+# gasoline car. EPA's data has no such trims, so none may link to a car.
+PLUG_IN_RECALL_NAMES = [
+    ("Toyota", "RAV4 PRIME", 2021),
+    ("Toyota", "RAV4 PLUG-IN HYBRID", 2025),
+    ("Toyota", "PRIUS PRIME", 2020),
+    ("Toyota", "PRIUS PLUG-IN HYBRID", 2025),
+    ("Lexus", "NX PLUG-IN HYBRID", 2022),
+    ("Lexus", "RX PLUG-IN HYBRID", 2024),
+    ("Lexus", "TX PLUG-IN HYBRID", 2024),
+    ("Porsche", "CAYENNE E-HYBRID", 2021),
+    ("Porsche", "CAYENNE TURBO S HYB COUPE", 2020),
+    ("Porsche", "PANAMERA 4 E-HYBRID", 2021),
+    ("Porsche", "MACAN ELECTRIC", 2024),
+    ("Audi", "Q8 E-TRON", 2024),
+    ("Audi", "RS E-TRON GT", 2022),
+    ("Audi", "A6 SPORTBACK E-TRON", 2025),
+    ("Audi", "A7 E", 2022),
+    ("Mercedes-Benz", "AMG GT 63 S E COUPE", 2023),
+    ("Honda", "CR-V FUEL CELL EV", 2025),
+]
+GASOLINE_RECALL_NAMES = [
+    ("Mercedes-Benz", "E 350", 2021, "MERCEDES-BENZ|E-CLASS|2021"),
+    ("Mercedes-Benz", "E 450 4MATIC", 2024, "MERCEDES-BENZ|E-CLASS|2024"),
+    ("Mercedes-Benz", "E 450 4MATIC ALL-TERRAIN", 2024, "MERCEDES-BENZ|E-CLASS|2024"),
+    ("Toyota", "RAV4", 2021, "TOYOTA|RAV4|2021"),
+    ("Toyota", "CAMRY HYBRID", 2021, "TOYOTA|CAMRY|2021"),
+]
+
+
+def test_real_plug_in_names_are_quarantined_not_linked():
+    tables, _, unmatched = build_all()
+    flat = pl.read_csv("data/processed/recalls_flat.csv")
+    in_file = set(flat.select("make", "model", "year").iter_rows())
+    quarantined = set(unmatched.select("make", "model", "year").iter_rows())
+    name_map = tables["vehicle_name_map"].filter(pl.col("source") == "NHTSA_RECALLS")
+    mapped = {
+        (m, n, y): car
+        for m, n, y, car in name_map.select(
+            "source_make", "source_model", "model_year", "vehicle_id"
+        ).iter_rows()
+    }
+
+    for name in PLUG_IN_RECALL_NAMES:
+        assert name in in_file, name
+        assert name in quarantined, name
+        assert name not in mapped, name
+    for make, model, year, car in GASOLINE_RECALL_NAMES:
+        assert mapped.get((make, model, year)) == car, model
+
+
+def test_real_2021_rav4_has_only_its_own_recall(real):
+    """Its other 4 recalls (20V698000, 22V239000, 23V041000, 23V478000) are RAV4 Prime only."""
+    tables, _ = real
+    rav4 = tables["recall_vehicles"].filter(pl.col("vehicle_id") == "TOYOTA|RAV4|2021")
+    assert rav4["campaign_number"].unique().to_list() == ["23V865000"]
 
 
 # --- end to end: CSV -> PostgreSQL -> dashboard query -----------------------
@@ -199,7 +342,7 @@ TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 
 
 @pytest.mark.skipif(not TEST_DATABASE_URL, reason="TEST_DATABASE_URL is not set")
-def test_end_to_end_load(real):
+def test_end_to_end_load(real, model_recall_counts, model_complaint_counts):
     from src.load_postgres import connect, init_schema, load
 
     tables, _ = real
@@ -225,16 +368,52 @@ def test_end_to_end_load(real):
         assert [r[0] for r in runs] == ["success", "success"]
         assert runs[0][1] == sum(first.values())
 
+        # Every car's recall count in PostgreSQL equals the model's count.
+        db_counts = dict(
+            conn.execute(
+                "SELECT vehicle_id, recall_count FROM autoatlas.v_recall_summary"
+            ).fetchall()
+        )
+        assert set(db_counts) == set(tables["vehicles"]["vehicle_id"])
+        for car, n in db_counts.items():
+            assert n == model_recall_counts.get(car, 0), car
+
+        # Every car's complaint count in PostgreSQL equals the model's.
+        from src.load_complaints import COMPLAINTS_FILE, load_complaints
+
+        load_complaints(
+            conn,
+            pl.read_csv(COMPLAINTS_FILE, try_parse_dates=True),
+            pl.read_csv("data/processed/vehicles_clean.csv"),
+        )
+        db_complaints = dict(
+            conn.execute(
+                "SELECT vehicle_id, count(DISTINCT odi_number) FROM autoatlas.complaints "
+                "GROUP BY vehicle_id"
+            ).fetchall()
+        )
+        for car in tables["vehicles"]["vehicle_id"]:
+            assert db_complaints.get(car, 0) == model_complaint_counts.get(car, 0), car
+
+        # Names that fit no car are quarantined, not lost.
+        _, _, unmatched = build_all()
+        quarantined = conn.execute(
+            "SELECT count(DISTINCT raw_record) FROM autoatlas.quarantine_rows "
+            "WHERE source = 'NHTSA_RECALLS' AND reason = 'no_matching_vehicle'"
+        ).fetchone()[0]
+        assert quarantined == unmatched.height
+
         # The dashboard's query returns a fuel cost from the latest U.S. price.
         car = "TOYOTA|RAV4|2021"
         row = conn.execute(
-            "SELECT n_variants, avg_annual_fuel_cost, gas_price_week, recall_count "
-            "FROM autoatlas.compare_vehicles(ARRAY[%s], 'NUS', 12000)",
+            "SELECT n_variants, avg_annual_fuel_cost, gas_price_week, recall_count, "
+            "recalls_checked FROM autoatlas.compare_vehicles(ARRAY[%s], 'NUS', 12000)",
             (car,),
         ).fetchone()
         assert row is not None
-        n_variants, avg_cost, price_week, recall_count = row
+        n_variants, avg_cost, price_week, recall_count, checked = row
         assert n_variants >= 1
         assert 300 < avg_cost < 5000
         assert price_week == tables["gas_prices"]["week_date"].max()
-        assert recall_count >= 0
+        assert recall_count == model_recall_counts.get(car, 0)
+        assert checked is True

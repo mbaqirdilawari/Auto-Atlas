@@ -16,9 +16,12 @@ What it writes (it only adds or updates rows, it never deletes anything):
   pipeline_runs     one row per run (flow_name 'load_complaints')
 
 It never creates or changes a car. A complaint is loaded only when its NHTSA
-name matches a car that is already in autoatlas.vehicles. Names are matched
-with the same rules the recall loader uses (src.build_db_tables), so a
-complaint and a recall for the same NHTSA name land on the same car.
+name matches a car that is already in autoatlas.vehicles. Names are linked
+exactly the way Recall Radar links them (src.ml.data.link_names: the
+'redundant ' clean-up, data/reference/model_aliases.csv, the matching rules
+and the plug-in/electric guard), through src.build_db_tables.link_nhtsa_names
+like the recall loader, so every car's complaint count in the database equals
+the model's.
 """
 
 import argparse
@@ -29,9 +32,10 @@ import polars as pl
 import psycopg
 
 from src.build_db_tables import (
-    CONFIDENCE,
     PROCESSED_DIR,
-    _build_lookup,
+    _confidence,
+    _match_method,
+    link_nhtsa_names,
     make_vehicle_id,
     resolve_nhtsa_name,
 )
@@ -90,25 +94,16 @@ def match_name(make, model, year, base_names, trim_keys, known_ids):
 
 
 def match_names(complaints, vehicles_clean, known_ids):
-    """One row per NHTSA (make, model, year) in the complaints, with its car."""
-    base_names, trim_keys = _build_lookup(vehicles_clean)
-    names = complaints.select("make", "model", "year").unique().sort(
-        ["make", "model", "year"]
+    """One row per NHTSA (make, model, year) in the complaints and car.
+
+    Recall Radar's linking (src.build_db_tables.link_nhtsa_names), limited to
+    cars already in the database. A name gets two rows only when the alias
+    file points it to two cars (NHTSA's 'METRIS'); both cars get its
+    complaints, as in the model.
+    """
+    return link_nhtsa_names(complaints, vehicles_clean, known_ids).sort(
+        ["make", "model", "year", "vehicle_id"], nulls_last=True
     )
-    rows = []
-    for make, model, year in names.iter_rows():
-        car_id, rule = match_name(make, model, year, base_names, trim_keys, known_ids)
-        rows.append(
-            {"make": make, "model": model, "year": year, "vehicle_id": car_id, "rule": rule}
-        )
-    schema = {
-        "make": pl.String,
-        "model": pl.String,
-        "year": pl.Int64,
-        "vehicle_id": pl.String,
-        "rule": pl.String,
-    }
-    return pl.DataFrame(rows, schema=schema)
 
 
 def build_complaint_tables(complaints, names):
@@ -144,22 +139,25 @@ def build_complaint_tables(complaints, names):
         )
     )
 
-    used = names.filter(pl.col("vehicle_id").is_not_null())
+    # Same labels as the recall loader ('exact', 'cleaned_exact', 'alias').
+    # The map's key is the NHTSA name, so a name the alias file points to two
+    # cars keeps one row here (the first car); both cars get its complaints.
+    used = (
+        names.filter(pl.col("vehicle_id").is_not_null())
+        .sort(["make", "model", "year", "vehicle_id"])
+        .unique(subset=["make", "model", "year"], keep="first", maintain_order=True)
+    )
     name_map = used.select(
         pl.lit(SOURCE).alias("source"),
         pl.col("make").alias("source_make"),
         pl.col("model").alias("source_model"),
         pl.col("year").alias("model_year"),
         "vehicle_id",
-        # Same labels as the recall loader: a direct name is 'exact',
-        # anything that needed a rule is 'cleaned_exact'.
-        pl.when(pl.col("rule").is_in(["base_model", "nhtsa_name"]))
-        .then(pl.lit("exact"))
-        .otherwise(pl.lit("cleaned_exact"))
+        pl.struct("rule", "alias")
+        .map_elements(lambda r: _match_method(r["rule"], r["alias"]), return_dtype=pl.String)
         .alias("match_method"),
-        pl.col("rule")
-        .str.replace("_without_make", "")
-        .replace_strict(CONFIDENCE, default=1.0, return_dtype=pl.Float64)
+        pl.struct("rule", "alias")
+        .map_elements(lambda r: _confidence(r["rule"], r["alias"]), return_dtype=pl.Float64)
         .alias("confidence"),
     )
 
