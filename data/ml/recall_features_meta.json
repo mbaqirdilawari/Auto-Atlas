@@ -1,18 +1,18 @@
 {
   "cars": 559,
-  "recall_campaigns_linked": 562,
+  "recall_campaigns_linked": 544,
   "recall_campaigns_total": 748,
-  "complaints_linked": 27496,
+  "complaints_linked": 27126,
   "complaints_total": 30370,
-  "cars_with_a_recall": 478,
-  "cars_with_a_complaint": 490,
+  "cars_with_a_recall": 473,
+  "cars_with_a_complaint": 489,
   "data_end": "2026-11-12",
   "linked_campaigns_by_starter": {
-    "MFR": 543,
-    "NHTSA": 19
+    "NHTSA": 19,
+    "MFR": 525
   },
   "rows": 9058,
-  "positive_rows": 4153,
+  "positive_rows": 4079,
   "first_cutoff": "2019-07-01",
   "last_cutoff": "2025-10-01"
 }

@@ -16,8 +16,13 @@ How the rows are split (by cutoff date, never at random):
 Every label looks 12 months ahead, so each training period ends at least 12
 months before the period it is judged on. Their answer windows never overlap.
 
-Two rules protect the choice:
+Three rules protect the choice:
   * The model is chosen on the tuning years only, never on 2024 or 2025.
+  * A more complex model (boosting) replaces the simpler one (logistic
+    regression) only if the bootstrap 95% interval for its average-precision
+    advantage on the tuning years excludes 0 (choose_model). A higher average
+    alone is not enough. This rule was added on December 1, 2026, after a
+    retrain in which boosting beat logistic regression by 0.002.
   * It must beat the strongest simple rule on those same years. If it
     doesn't, training stops and saves nothing.
 
@@ -282,6 +287,43 @@ def bootstrap_difference(y, groups, scores_a, scores_b, dates, n=1000, seed=SEED
     }
 
 
+def bootstrap_mean_yearly_ap_difference(y, groups, years, scores_a, scores_b, n=1000, seed=SEED):
+    """95% interval for (A - B) in the AVERAGE of each year's average precision.
+
+    The same measure model selection uses (tune averages the three tuning
+    years' average precision), so cars are compared within their own year and
+    a model gets no credit for telling the years' recall rates apart. Whole
+    nameplates are resampled, as in bootstrap_difference; inside each
+    resample every year's average precision is computed and the years are
+    averaged.
+    """
+    rng = np.random.default_rng(seed)
+    y, years = np.asarray(y), np.asarray(years)
+    unique = np.unique(groups)
+    rows_of = {g: np.flatnonzero(groups == g) for g in unique}
+    year_list = sorted(set(years.tolist()))
+    diffs = []
+    for _ in range(n):
+        idx = np.concatenate([rows_of[g] for g in rng.choice(unique, size=len(unique))])
+        per_year = []
+        for yr in year_list:
+            sel = idx[years[idx] == yr]
+            yy = y[sel]
+            if len(yy) == 0 or yy.min() == yy.max():
+                break
+            per_year.append(
+                average_precision_score(yy, scores_a[sel]) - average_precision_score(yy, scores_b[sel])
+            )
+        else:
+            diffs.append(np.mean(per_year))
+    low, high = np.percentile(diffs, [2.5, 97.5])
+    return {
+        "average_precision_diff": round(float(np.mean(diffs)), 4),
+        "average_precision_diff_95ci": [round(float(low), 4), round(float(high), 4)],
+        "resamples_used": len(diffs),
+    }
+
+
 def groups_of(df):
     """The resampling group of each row: the model in every model year."""
     return df.select(nameplate().alias("g"))["g"].to_numpy()
@@ -310,21 +352,29 @@ def _mean_of(per_fold, key):
 
 
 def tune(table, folds=TUNING_FOLDS):
-    """Average each input set x candidate, and each simple rule, over the tuning years."""
+    """Average each input set x candidate, and each simple rule, over the tuning years.
+
+    Returns (models, rules, held_out). held_out has every tuning-year row
+    (all three check years together, "rows") and each candidate's scores on
+    them ("scores", keyed "set:model"), each scored by the model trained for
+    that year. choose_model compares candidates on these.
+    """
     models, rules = [], []
     fold_rows = []
+    held_out_scores = {}
     for train_end, (check_start, check_end) in folds:
         check_no_overlap(train_end, check_start)
         fold_rows.append((rows_between(table, None, train_end), rows_between(table, check_start, check_end)))
 
     for set_name in FEATURE_SETS:
         for model_name in CANDIDATES:
-            per_fold = []
+            per_fold, fold_scores = [], []
             for train, check in fold_rows:
                 model, _, categories = fit(model_name, set_name, train)
-                per_fold.append(
-                    metrics(check[LABEL], predict(model, check, set_name, categories), check["cutoff"])
-                )
+                scores = predict(model, check, set_name, categories)
+                fold_scores.append(scores)
+                per_fold.append(metrics(check[LABEL], scores, check["cutoff"]))
+            held_out_scores[f"{set_name}:{model_name}"] = np.concatenate(fold_scores)
             models.append(
                 {
                     "feature_set": set_name,
@@ -347,16 +397,81 @@ def tune(table, folds=TUNING_FOLDS):
                 "per_year_average_precision": [m["average_precision"] for m in per_fold],
             }
         )
-    return models, rules
+    held_out = {
+        "rows": pl.concat([check for _, check in fold_rows]),
+        "fold": np.concatenate([np.full(check.height, i) for i, (_, check) in enumerate(fold_rows)]),
+        "scores": held_out_scores,
+    }
+    return models, rules, held_out
 
 
-def best_per_feature_set(tuning):
+# Model families, simplest first. A later family must clearly beat the
+# choice so far (choose_model) to replace it.
+FAMILIES = ["logistic", "boosting"]
+
+
+def family_of(model_name):
+    return model_name.split("_")[0]
+
+
+def choose_model(rows, held_out):
+    """Pick the model from tuning rows, preferring the simpler family.
+
+    Within a family the highest average precision wins. A more complex
+    family's best replaces the choice only if the bootstrap 95% interval for
+    its advantage in the average of the three tuning years' average
+    precision (bootstrap_mean_yearly_ap_difference, the measure selection
+    itself uses) is above 0.
+
+    The first version of this rule (December 1, 2026) bootstrapped average
+    precision on all tuning rows pooled together. Pooling rewards telling the
+    years apart, which neither selection nor the dashboard's within-date
+    tiers use, so it was replaced the same day; the pooled difference is
+    still recorded for the record ("pooled_rows_*").
+    Returns (chosen row, list of the comparisons made).
+    """
     best = {}
-    for row in tuning:
-        current = best.get(row["feature_set"])
-        if current is None or row["average_precision"] > current["average_precision"]:
-            best[row["feature_set"]] = row
-    return best
+    for row in rows:
+        fam = family_of(row["model"])
+        if fam not in best or row["average_precision"] > best[fam]["average_precision"]:
+            best[fam] = row
+    order = [f for f in FAMILIES if f in best]
+    chosen = best[order[0]]
+    checks = []
+    data = held_out["rows"]
+    y, groups, dates = data[LABEL].to_numpy(), groups_of(data), data["cutoff"].to_numpy()
+    folds = held_out["fold"]
+    for fam in order[1:]:
+        challenger = best[fam]
+        a = f"{challenger['feature_set']}:{challenger['model']}"
+        b = f"{chosen['feature_set']}:{chosen['model']}"
+        sa, sb = held_out["scores"][a], held_out["scores"][b]
+        yearly = bootstrap_mean_yearly_ap_difference(y, groups, folds, sa, sb)
+        pooled = bootstrap_difference(y, groups, sa, sb, dates)
+        replaced = bool(yearly["average_precision_diff_95ci"][0] > 0)
+        checks.append({
+            "challenger": a,
+            "incumbent": b,
+            "challenger_average_precision": challenger["average_precision"],
+            "incumbent_average_precision": chosen["average_precision"],
+            "average_precision_diff": yearly["average_precision_diff"],
+            "average_precision_diff_95ci": yearly["average_precision_diff_95ci"],
+            "pooled_rows_average_precision_diff": pooled["average_precision_diff"],
+            "pooled_rows_average_precision_diff_95ci": pooled["average_precision_diff_95ci"],
+            "replaced": replaced,
+        })
+        if replaced:
+            chosen = challenger
+    return chosen, checks
+
+
+def best_per_feature_set(tuning, held_out):
+    """choose_model within each input set."""
+    out, checks = {}, {}
+    for set_name in dict.fromkeys(r["feature_set"] for r in tuning):
+        rows = [r for r in tuning if r["feature_set"] == set_name]
+        out[set_name], checks[set_name] = choose_model(rows, held_out)
+    return out, checks
 
 
 def check_beats_rules(model_rows, rule_rows):
@@ -477,7 +592,8 @@ def make_tier_summary(record):
     status (tiers less than SAME_WITHIN apart count as about the same):
       in_order          High clearly above Medium, Medium clearly above Low
       partly_separated  High clearly above Low, but High and Medium (or
-                        Medium and Low) were about the same
+                        Medium and Low) were about the same, or in the wrong
+                        order (the note then says which was lower)
       not_separated     High not clearly above Low: the tier says nothing
                         about cars of this make
     """
@@ -507,10 +623,18 @@ def make_tier_summary(record):
             status = "not_separated"
             note = (f"In {span}, the tiers did not separate {name} cars: "
                     f"{entry['All']['recall_rate']:.0%} of them got a recall within 12 months, whatever their tier.")
+        elif medium is not None and medium - high >= SAME_WITHIN:
+            status = "partly_separated"
+            note = (f"In {span}, High {name} cars got recalls less often than Medium ones "
+                    f"({high:.0%} against {medium:.0%}); Low ones less often still ({low:.0%}).")
         elif medium is not None and high - medium < SAME_WITHIN:
             status = "partly_separated"
             note = (f"In {span}, High and Medium {name} cars got recalls about equally often "
                     f"({high:.0%} and {medium:.0%}); Low ones less often ({low:.0%}).")
+        elif medium is not None and low - medium >= SAME_WITHIN:
+            status = "partly_separated"
+            note = (f"In {span}, Low {name} cars got recalls more often than Medium ones "
+                    f"({low:.0%} against {medium:.0%}); High ones more often still ({high:.0%}).")
         elif medium is not None and medium - low < SAME_WITHIN:
             status = "partly_separated"
             note = (f"In {span}, Medium and Low {name} cars got recalls about equally often "
@@ -729,6 +853,26 @@ def write_results(doc, path=RESULTS_FILE):
         f"(average precision {gate['rule_average_precision']:.3f}) and {gate['best_rule_by_roc_auc']} "
         f"(ROC AUC {gate['rule_roc_auc']:.3f}). Beats the best rule on both: **{'yes' if gate['passed'] else 'no'}**.",
         "",
+    ]
+    choice = doc.get("model_choice")
+    if choice:
+        lines += [
+            "Simpler model first: " + choice["rule"] + f" (rule added {choice['rule_added']}).",
+            "",
+            "| Challenger | Current choice | Average precision (challenger vs current) | Advantage, per-year average (95% interval) | Pooled rows, first version (95% interval) | Replaces it? |",
+            "|---|---|---|---|---|---|",
+        ]
+        for c in choice["checks"]:
+            lo, hi = c["average_precision_diff_95ci"]
+            lines.append(
+                f"| {c['challenger']} | {c['incumbent']} | {c['challenger_average_precision']:.3f} vs "
+                f"{c['incumbent_average_precision']:.3f} | {c['average_precision_diff']:+.3f} ({lo:+.3f} to {hi:+.3f}) | "
+                f"{c['pooled_rows_average_precision_diff']:+.3f} ({c['pooled_rows_average_precision_diff_95ci'][0]:+.3f} to "
+                f"{c['pooled_rows_average_precision_diff_95ci'][1]:+.3f}) | "
+                f"{'yes' if c['replaced'] else 'no'} |"
+            )
+        lines.append("")
+    lines += [
         "| Input set | Model | Average precision | ROC AUC | Top-15% precision (per date) | Per year |",
         "|---|---|---|---|---|---|",
     ]
@@ -903,10 +1047,11 @@ def main():
     meta = json.loads(META_FILE.read_text())
 
     # 1. Choose on the tuning years, and refuse a model that loses to a rule.
-    tuning, tuning_rules = tune(table)
-    gate, best = check_beats_rules(tuning, tuning_rules)
+    tuning, tuning_rules, held_out = tune(table)
+    best, choice_checks = choose_model(tuning, held_out)
+    gate, best = check_beats_rules([best], tuning_rules)
     final_set, final_name = best["feature_set"], best["model"]
-    chosen = best_per_feature_set(tuning)
+    chosen, set_checks = best_per_feature_set(tuning, held_out)
 
     # 2. The record: every year judged the same way, and the 2025 exam.
     record = backtest(table, final_set, final_name)
@@ -980,6 +1125,15 @@ def main():
         "tuning": tuning,
         "tuning_rules": tuning_rules,
         "gate": gate,
+        "model_choice": {
+            "rule": "a more complex model replaces the simpler one only if the bootstrap 95% interval "
+                    "for its advantage in the average of the tuning years' average precision excludes 0",
+            "rule_added": "2026-12-01, after a retrain in which boosting beat logistic regression by 0.002; "
+                          "first measured on pooled rows (+0.018, interval +0.001 to +0.036), then changed "
+                          "to the per-year average that selection and the dashboard's within-date tiers use",
+            "checks": choice_checks,
+            "checks_per_feature_set": set_checks,
+        },
         "chosen_per_feature_set": chosen,
         "backtest": record,
         "exam": results[final_key],
@@ -1000,6 +1154,11 @@ def main():
     print("RECALL RADAR TRAINING")
     print(f"Chosen on 2021-2023: {gate['model']}  (average precision {gate['model_average_precision']:.3f}, "
           f"ROC AUC {gate['model_roc_auc']:.3f})")
+    for c in choice_checks:
+        lo, hi = c["average_precision_diff_95ci"]
+        print(f"Simpler model first: {c['challenger']} vs {c['incumbent']}: average precision "
+              f"{c['average_precision_diff']:+.3f} (95% interval {lo:+.3f} to {hi:+.3f}) -> "
+              f"{'replaces it' if c['replaced'] else 'keeps the simpler model'}")
     print(f"Best simple rule:    average precision {gate['rule_average_precision']:.3f}, "
           f"ROC AUC {gate['rule_roc_auc']:.3f}  -> beats the rule: {'yes' if gate['passed'] else 'no'}")
     print("\nEvery year (model vs best rule, ROC AUC; tiers = share recalled):")
