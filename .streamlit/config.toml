@@ -1,0 +1,27 @@
+# AutoAtlas dashboard theme (docs/dashboard_plan.md, "Look"). Light only for now.
+
+[theme]
+base = "light"
+primaryColor = "#0F4C5C"              # accent: actions and selection only
+backgroundColor = "#F7F8FA"           # canvas
+secondaryBackgroundColor = "#FFFFFF"  # surface
+textColor = "#111827"
+borderColor = "#E5E7EB"               # hairlines
+linkColor = "#0F4C5C"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+headingFontSizes = ["28px", "20px", "16px", "14px", "12px", "12px"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+baseFontSize = 14
+baseRadius = "small"
+chartCategoricalColors = ["#0072B2", "#E69F00", "#CC79A7", "#56B4E9"]
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F7F8FA"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
