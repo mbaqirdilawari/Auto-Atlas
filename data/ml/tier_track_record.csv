@@ -1,0 +1,5 @@
+risk_level,tier_recalled_low,tier_recalled_high,tier_recalled_avg,backtest_years,in_order_every_year
+High,0.6047,0.7727,0.6839,2021-2025,true
+Medium,0.3771,0.6412,0.5452,2021-2025,true
+Low,0.1863,0.3974,0.3246,2021-2025,true
+All cars,0.3234,0.5429,0.4576,2021-2025,true

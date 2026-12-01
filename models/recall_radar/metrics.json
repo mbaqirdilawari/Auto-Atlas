@@ -1,0 +1,1808 @@
+{
+  "model_version": "v2-logistic_C1-data20261112",
+  "horizon_months": 12,
+  "data_end": "2026-11-12",
+  "links": {
+    "cars": 559,
+    "recall_campaigns_linked": 562,
+    "recall_campaigns_total": 748,
+    "complaints_linked": 27496,
+    "complaints_total": 30370,
+    "cars_with_a_recall": 478,
+    "cars_with_a_complaint": 490,
+    "data_end": "2026-11-12",
+    "linked_campaigns_by_starter": {
+      "MFR": 543,
+      "NHTSA": 19
+    },
+    "rows": 9058,
+    "positive_rows": 4153,
+    "first_cutoff": "2019-07-01",
+    "last_cutoff": "2025-10-01"
+  },
+  "tuning_folds": [
+    [
+      "2020-01-01",
+      [
+        "2021-01-01",
+        "2021-10-01"
+      ]
+    ],
+    [
+      "2021-01-01",
+      [
+        "2022-01-01",
+        "2022-10-01"
+      ]
+    ],
+    [
+      "2022-01-01",
+      [
+        "2023-01-01",
+        "2023-10-01"
+      ]
+    ]
+  ],
+  "splits": {
+    "exam_train": [
+      null,
+      "2023-10-01"
+    ],
+    "exam": [
+      "2025-01-01",
+      "2025-10-01"
+    ]
+  },
+  "rows": {
+    "exam_train": 4766,
+    "exam": 2236,
+    "final_train": 9058
+  },
+  "tuning": [
+    {
+      "feature_set": "v0_no_complaints",
+      "model": "logistic_C0.05",
+      "average_precision": 0.6561,
+      "roc_auc": 0.6611,
+      "precision_top15_per_date": 0.7063,
+      "per_year_average_precision": [
+        0.662,
+        0.6684,
+        0.6379
+      ]
+    },
+    {
+      "feature_set": "v0_no_complaints",
+      "model": "logistic_C1",
+      "average_precision": 0.6576,
+      "roc_auc": 0.6618,
+      "precision_top15_per_date": 0.7118,
+      "per_year_average_precision": [
+        0.6544,
+        0.684,
+        0.6344
+      ]
+    },
+    {
+      "feature_set": "v0_no_complaints",
+      "model": "boosting_small",
+      "average_precision": 0.6313,
+      "roc_auc": 0.6288,
+      "precision_top15_per_date": 0.6996,
+      "per_year_average_precision": [
+        0.5724,
+        0.6749,
+        0.6465
+      ]
+    },
+    {
+      "feature_set": "v0_no_complaints",
+      "model": "boosting_medium",
+      "average_precision": 0.6477,
+      "roc_auc": 0.6486,
+      "precision_top15_per_date": 0.7288,
+      "per_year_average_precision": [
+        0.6445,
+        0.6509,
+        0.6478
+      ]
+    },
+    {
+      "feature_set": "v0_no_complaints",
+      "model": "boosting_large",
+      "average_precision": 0.6377,
+      "roc_auc": 0.6503,
+      "precision_top15_per_date": 0.7022,
+      "per_year_average_precision": [
+        0.6513,
+        0.6207,
+        0.641
+      ]
+    },
+    {
+      "feature_set": "v1_with_complaints",
+      "model": "logistic_C0.05",
+      "average_precision": 0.6465,
+      "roc_auc": 0.6499,
+      "precision_top15_per_date": 0.6992,
+      "per_year_average_precision": [
+        0.6472,
+        0.6555,
+        0.6368
+      ]
+    },
+    {
+      "feature_set": "v1_with_complaints",
+      "model": "logistic_C1",
+      "average_precision": 0.6524,
+      "roc_auc": 0.6592,
+      "precision_top15_per_date": 0.7255,
+      "per_year_average_precision": [
+        0.6559,
+        0.6675,
+        0.6338
+      ]
+    },
+    {
+      "feature_set": "v1_with_complaints",
+      "model": "boosting_small",
+      "average_precision": 0.6378,
+      "roc_auc": 0.6298,
+      "precision_top15_per_date": 0.7251,
+      "per_year_average_precision": [
+        0.5706,
+        0.6923,
+        0.6505
+      ]
+    },
+    {
+      "feature_set": "v1_with_complaints",
+      "model": "boosting_medium",
+      "average_precision": 0.6359,
+      "roc_auc": 0.6434,
+      "precision_top15_per_date": 0.7239,
+      "per_year_average_precision": [
+        0.6431,
+        0.6452,
+        0.6193
+      ]
+    },
+    {
+      "feature_set": "v1_with_complaints",
+      "model": "boosting_large",
+      "average_precision": 0.6347,
+      "roc_auc": 0.6481,
+      "precision_top15_per_date": 0.6996,
+      "per_year_average_precision": [
+        0.6331,
+        0.6441,
+        0.6269
+      ]
+    },
+    {
+      "feature_set": "v2_timing",
+      "model": "logistic_C0.05",
+      "average_precision": 0.665,
+      "roc_auc": 0.6739,
+      "precision_top15_per_date": 0.7232,
+      "per_year_average_precision": [
+        0.7013,
+        0.6745,
+        0.6193
+      ]
+    },
+    {
+      "feature_set": "v2_timing",
+      "model": "logistic_C1",
+      "average_precision": 0.666,
+      "roc_auc": 0.6777,
+      "precision_top15_per_date": 0.724,
+      "per_year_average_precision": [
+        0.7033,
+        0.6766,
+        0.6181
+      ]
+    },
+    {
+      "feature_set": "v2_timing",
+      "model": "boosting_small",
+      "average_precision": 0.653,
+      "roc_auc": 0.6596,
+      "precision_top15_per_date": 0.7269,
+      "per_year_average_precision": [
+        0.6276,
+        0.6702,
+        0.6611
+      ]
+    },
+    {
+      "feature_set": "v2_timing",
+      "model": "boosting_medium",
+      "average_precision": 0.6534,
+      "roc_auc": 0.6614,
+      "precision_top15_per_date": 0.7091,
+      "per_year_average_precision": [
+        0.6407,
+        0.6659,
+        0.6535
+      ]
+    },
+    {
+      "feature_set": "v2_timing",
+      "model": "boosting_large",
+      "average_precision": 0.661,
+      "roc_auc": 0.6717,
+      "precision_top15_per_date": 0.7316,
+      "per_year_average_precision": [
+        0.6748,
+        0.6645,
+        0.6436
+      ]
+    },
+    {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "logistic_C0.05",
+      "average_precision": 0.6398,
+      "roc_auc": 0.6429,
+      "precision_top15_per_date": 0.7057,
+      "per_year_average_precision": [
+        0.6769,
+        0.6478,
+        0.5948
+      ]
+    },
+    {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "logistic_C1",
+      "average_precision": 0.6497,
+      "roc_auc": 0.6557,
+      "precision_top15_per_date": 0.7128,
+      "per_year_average_precision": [
+        0.7015,
+        0.6517,
+        0.5959
+      ]
+    },
+    {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "boosting_small",
+      "average_precision": 0.6455,
+      "roc_auc": 0.6545,
+      "precision_top15_per_date": 0.7149,
+      "per_year_average_precision": [
+        0.6345,
+        0.6696,
+        0.6325
+      ]
+    },
+    {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "boosting_medium",
+      "average_precision": 0.6274,
+      "roc_auc": 0.6446,
+      "precision_top15_per_date": 0.6665,
+      "per_year_average_precision": [
+        0.6007,
+        0.6588,
+        0.6227
+      ]
+    },
+    {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "boosting_large",
+      "average_precision": 0.6385,
+      "roc_auc": 0.6493,
+      "precision_top15_per_date": 0.6993,
+      "per_year_average_precision": [
+        0.6573,
+        0.6386,
+        0.6196
+      ]
+    }
+  ],
+  "tuning_rules": [
+    {
+      "rule": "baseline_newest_recall_or_launch",
+      "average_precision": 0.5934,
+      "roc_auc": 0.6471,
+      "precision_top15_per_date": 0.6073,
+      "per_year_average_precision": [
+        0.627,
+        0.552,
+        0.6013
+      ]
+    },
+    {
+      "rule": "baseline_recent_recalls",
+      "average_precision": 0.6068,
+      "roc_auc": 0.5969,
+      "precision_top15_per_date": 0.7127,
+      "per_year_average_precision": [
+        0.6499,
+        0.6098,
+        0.5606
+      ]
+    },
+    {
+      "rule": "baseline_most_complaints_6m",
+      "average_precision": 0.5476,
+      "roc_auc": 0.535,
+      "precision_top15_per_date": 0.5834,
+      "per_year_average_precision": [
+        0.5139,
+        0.4817,
+        0.6471
+      ]
+    }
+  ],
+  "gate": {
+    "model": "v2_timing:logistic_C1",
+    "model_average_precision": 0.666,
+    "model_roc_auc": 0.6777,
+    "best_rule_by_average_precision": "baseline_recent_recalls",
+    "rule_average_precision": 0.6068,
+    "best_rule_by_roc_auc": "baseline_newest_recall_or_launch",
+    "rule_roc_auc": 0.6471,
+    "passed": true
+  },
+  "chosen_per_feature_set": {
+    "v0_no_complaints": {
+      "feature_set": "v0_no_complaints",
+      "model": "logistic_C1",
+      "average_precision": 0.6576,
+      "roc_auc": 0.6618,
+      "precision_top15_per_date": 0.7118,
+      "per_year_average_precision": [
+        0.6544,
+        0.684,
+        0.6344
+      ]
+    },
+    "v1_with_complaints": {
+      "feature_set": "v1_with_complaints",
+      "model": "logistic_C1",
+      "average_precision": 0.6524,
+      "roc_auc": 0.6592,
+      "precision_top15_per_date": 0.7255,
+      "per_year_average_precision": [
+        0.6559,
+        0.6675,
+        0.6338
+      ]
+    },
+    "v2_timing": {
+      "feature_set": "v2_timing",
+      "model": "logistic_C1",
+      "average_precision": 0.666,
+      "roc_auc": 0.6777,
+      "precision_top15_per_date": 0.724,
+      "per_year_average_precision": [
+        0.7033,
+        0.6766,
+        0.6181
+      ]
+    },
+    "v2_timing_with_complaints": {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "logistic_C1",
+      "average_precision": 0.6497,
+      "roc_auc": 0.6557,
+      "precision_top15_per_date": 0.7128,
+      "per_year_average_precision": [
+        0.7015,
+        0.6517,
+        0.5959
+      ]
+    }
+  },
+  "backtest": [
+    {
+      "year": 2021,
+      "rows": 956,
+      "base_rate": 0.5429,
+      "average_score": 0.7561,
+      "train_rows": 300,
+      "results": {
+        "model": {
+          "rows": 956,
+          "base_rate": 0.5429,
+          "average_precision": 0.7033,
+          "roc_auc": 0.6878,
+          "precision_top15": 0.7902,
+          "recall_top15": 0.2177,
+          "lift_top15": 1.456,
+          "precision_top15_per_date": 0.7576
+        },
+        "baseline_newest_recall_or_launch": {
+          "rows": 956,
+          "base_rate": 0.5429,
+          "average_precision": 0.627,
+          "roc_auc": 0.6557,
+          "precision_top15": 0.5664,
+          "recall_top15": 0.1561,
+          "lift_top15": 1.043,
+          "precision_top15_per_date": 0.5922
+        },
+        "baseline_recent_recalls": {
+          "rows": 956,
+          "base_rate": 0.5429,
+          "average_precision": 0.6499,
+          "roc_auc": 0.6149,
+          "precision_top15": 0.7343,
+          "recall_top15": 0.2023,
+          "lift_top15": 1.353,
+          "precision_top15_per_date": 0.7344
+        },
+        "baseline_most_complaints_6m": {
+          "rows": 956,
+          "base_rate": 0.5429,
+          "average_precision": 0.5139,
+          "roc_auc": 0.4523,
+          "precision_top15": 0.4545,
+          "recall_top15": 0.1252,
+          "lift_top15": 0.837,
+          "precision_top15_per_date": 0.428
+        }
+      },
+      "tiers": {
+        "Low": {
+          "rows": 462,
+          "recall_rate": 0.3939
+        },
+        "Medium": {
+          "rows": 340,
+          "recall_rate": 0.6412
+        },
+        "High": {
+          "rows": 154,
+          "recall_rate": 0.7727
+        }
+      },
+      "tiers_by_make": {
+        "AUDI": {
+          "Medium": {
+            "rows": 108,
+            "recalled": 95
+          },
+          "Low": {
+            "rows": 120,
+            "recalled": 72
+          },
+          "High": {
+            "rows": 6,
+            "recalled": 6
+          }
+        },
+        "TOYOTA": {
+          "Low": {
+            "rows": 114,
+            "recalled": 39
+          },
+          "Medium": {
+            "rows": 37,
+            "recalled": 14
+          },
+          "High": {
+            "rows": 5,
+            "recalled": 1
+          }
+        },
+        "BMW": {
+          "High": {
+            "rows": 55,
+            "recalled": 37
+          },
+          "Medium": {
+            "rows": 65,
+            "recalled": 35
+          },
+          "Low": {
+            "rows": 30,
+            "recalled": 13
+          }
+        },
+        "PORSCHE": {
+          "Medium": {
+            "rows": 20,
+            "recalled": 11
+          },
+          "High": {
+            "rows": 4,
+            "recalled": 2
+          },
+          "Low": {
+            "rows": 34,
+            "recalled": 7
+          }
+        },
+        "HONDA": {
+          "Low": {
+            "rows": 48,
+            "recalled": 18
+          },
+          "High": {
+            "rows": 10,
+            "recalled": 4
+          },
+          "Medium": {
+            "rows": 36,
+            "recalled": 8
+          }
+        },
+        "MERCEDES-BENZ": {
+          "High": {
+            "rows": 74,
+            "recalled": 69
+          },
+          "Medium": {
+            "rows": 65,
+            "recalled": 55
+          },
+          "Low": {
+            "rows": 21,
+            "recalled": 21
+          }
+        },
+        "LEXUS": {
+          "Medium": {
+            "rows": 9,
+            "recalled": 0
+          },
+          "Low": {
+            "rows": 95,
+            "recalled": 12
+          }
+        }
+      }
+    },
+    {
+      "year": 2022,
+      "rows": 1332,
+      "base_rate": 0.47,
+      "average_score": 0.7497,
+      "train_rows": 973,
+      "results": {
+        "model": {
+          "rows": 1332,
+          "base_rate": 0.47,
+          "average_precision": 0.6766,
+          "roc_auc": 0.7043,
+          "precision_top15": 0.735,
+          "recall_top15": 0.2348,
+          "lift_top15": 1.564,
+          "precision_top15_per_date": 0.746
+        },
+        "baseline_newest_recall_or_launch": {
+          "rows": 1332,
+          "base_rate": 0.47,
+          "average_precision": 0.552,
+          "roc_auc": 0.6363,
+          "precision_top15": 0.605,
+          "recall_top15": 0.1933,
+          "lift_top15": 1.287,
+          "precision_top15_per_date": 0.622
+        },
+        "baseline_recent_recalls": {
+          "rows": 1332,
+          "base_rate": 0.47,
+          "average_precision": 0.6098,
+          "roc_auc": 0.6251,
+          "precision_top15": 0.725,
+          "recall_top15": 0.2316,
+          "lift_top15": 1.543,
+          "precision_top15_per_date": 0.7272
+        },
+        "baseline_most_complaints_6m": {
+          "rows": 1332,
+          "base_rate": 0.47,
+          "average_precision": 0.4817,
+          "roc_auc": 0.5143,
+          "precision_top15": 0.505,
+          "recall_top15": 0.1613,
+          "lift_top15": 1.075,
+          "precision_top15_per_date": 0.5072
+        }
+      },
+      "tiers": {
+        "High": {
+          "rows": 204,
+          "recall_rate": 0.7255
+        },
+        "Low": {
+          "rows": 660,
+          "recall_rate": 0.3121
+        },
+        "Medium": {
+          "rows": 468,
+          "recall_rate": 0.5812
+        }
+      },
+      "tiers_by_make": {
+        "AUDI": {
+          "Low": {
+            "rows": 56,
+            "recalled": 13
+          },
+          "Medium": {
+            "rows": 221,
+            "recalled": 152
+          },
+          "High": {
+            "rows": 55,
+            "recalled": 45
+          }
+        },
+        "BMW": {
+          "Medium": {
+            "rows": 70,
+            "recalled": 30
+          },
+          "Low": {
+            "rows": 131,
+            "recalled": 58
+          },
+          "High": {
+            "rows": 9,
+            "recalled": 3
+          }
+        },
+        "HONDA": {
+          "Low": {
+            "rows": 103,
+            "recalled": 54
+          },
+          "Medium": {
+            "rows": 24,
+            "recalled": 13
+          },
+          "High": {
+            "rows": 1,
+            "recalled": 1
+          }
+        },
+        "LEXUS": {
+          "Low": {
+            "rows": 136,
+            "recalled": 18
+          },
+          "Medium": {
+            "rows": 7,
+            "recalled": 2
+          },
+          "High": {
+            "rows": 1,
+            "recalled": 0
+          }
+        },
+        "MERCEDES-BENZ": {
+          "High": {
+            "rows": 129,
+            "recalled": 97
+          },
+          "Medium": {
+            "rows": 82,
+            "recalled": 57
+          },
+          "Low": {
+            "rows": 11,
+            "recalled": 9
+          }
+        },
+        "PORSCHE": {
+          "Low": {
+            "rows": 58,
+            "recalled": 13
+          },
+          "Medium": {
+            "rows": 17,
+            "recalled": 6
+          },
+          "High": {
+            "rows": 3,
+            "recalled": 1
+          }
+        },
+        "TOYOTA": {
+          "Low": {
+            "rows": 165,
+            "recalled": 41
+          },
+          "Medium": {
+            "rows": 47,
+            "recalled": 12
+          },
+          "High": {
+            "rows": 6,
+            "recalled": 1
+          }
+        }
+      }
+    },
+    {
+      "year": 2023,
+      "rows": 1696,
+      "base_rate": 0.4876,
+      "average_score": 0.5206,
+      "train_rows": 2025,
+      "results": {
+        "model": {
+          "rows": 1696,
+          "base_rate": 0.4876,
+          "average_precision": 0.6181,
+          "roc_auc": 0.6411,
+          "precision_top15": 0.6772,
+          "recall_top15": 0.208,
+          "lift_top15": 1.389,
+          "precision_top15_per_date": 0.6685
+        },
+        "baseline_newest_recall_or_launch": {
+          "rows": 1696,
+          "base_rate": 0.4876,
+          "average_precision": 0.6013,
+          "roc_auc": 0.6493,
+          "precision_top15": 0.6614,
+          "recall_top15": 0.2031,
+          "lift_top15": 1.356,
+          "precision_top15_per_date": 0.6078
+        },
+        "baseline_recent_recalls": {
+          "rows": 1696,
+          "base_rate": 0.4876,
+          "average_precision": 0.5606,
+          "roc_auc": 0.5508,
+          "precision_top15": 0.6417,
+          "recall_top15": 0.1971,
+          "lift_top15": 1.316,
+          "precision_top15_per_date": 0.6765
+        },
+        "baseline_most_complaints_6m": {
+          "rows": 1696,
+          "base_rate": 0.4876,
+          "average_precision": 0.6471,
+          "roc_auc": 0.6383,
+          "precision_top15": 0.8189,
+          "recall_top15": 0.2515,
+          "lift_top15": 1.679,
+          "precision_top15_per_date": 0.815
+        }
+      },
+      "tiers": {
+        "Low": {
+          "rows": 843,
+          "recall_rate": 0.3974
+        },
+        "Medium": {
+          "rows": 593,
+          "recall_rate": 0.5363
+        },
+        "High": {
+          "rows": 260,
+          "recall_rate": 0.6692
+        }
+      },
+      "tiers_by_make": {
+        "BMW": {
+          "Low": {
+            "rows": 131,
+            "recalled": 42
+          },
+          "Medium": {
+            "rows": 98,
+            "recalled": 49
+          },
+          "High": {
+            "rows": 41,
+            "recalled": 29
+          }
+        },
+        "AUDI": {
+          "Medium": {
+            "rows": 195,
+            "recalled": 55
+          },
+          "High": {
+            "rows": 86,
+            "recalled": 34
+          },
+          "Low": {
+            "rows": 141,
+            "recalled": 23
+          }
+        },
+        "TOYOTA": {
+          "Low": {
+            "rows": 196,
+            "recalled": 79
+          },
+          "Medium": {
+            "rows": 72,
+            "recalled": 42
+          },
+          "High": {
+            "rows": 14,
+            "recalled": 13
+          }
+        },
+        "HONDA": {
+          "Low": {
+            "rows": 74,
+            "recalled": 73
+          },
+          "Medium": {
+            "rows": 62,
+            "recalled": 61
+          },
+          "High": {
+            "rows": 24,
+            "recalled": 20
+          }
+        },
+        "PORSCHE": {
+          "Medium": {
+            "rows": 19,
+            "recalled": 13
+          },
+          "Low": {
+            "rows": 70,
+            "recalled": 38
+          },
+          "High": {
+            "rows": 9,
+            "recalled": 7
+          }
+        },
+        "MERCEDES-BENZ": {
+          "High": {
+            "rows": 83,
+            "recalled": 70
+          },
+          "Medium": {
+            "rows": 121,
+            "recalled": 88
+          },
+          "Low": {
+            "rows": 74,
+            "recalled": 37
+          }
+        },
+        "LEXUS": {
+          "Low": {
+            "rows": 157,
+            "recalled": 43
+          },
+          "Medium": {
+            "rows": 26,
+            "recalled": 10
+          },
+          "High": {
+            "rows": 3,
+            "recalled": 1
+          }
+        }
+      }
+    },
+    {
+      "year": 2024,
+      "rows": 2056,
+      "base_rate": 0.3234,
+      "average_score": 0.477,
+      "train_rows": 3449,
+      "results": {
+        "model": {
+          "rows": 2056,
+          "base_rate": 0.3234,
+          "average_precision": 0.5596,
+          "roc_auc": 0.7238,
+          "precision_top15": 0.6234,
+          "recall_top15": 0.2887,
+          "lift_top15": 1.927,
+          "precision_top15_per_date": 0.6589
+        },
+        "baseline_newest_recall_or_launch": {
+          "rows": 2056,
+          "base_rate": 0.3234,
+          "average_precision": 0.4538,
+          "roc_auc": 0.6912,
+          "precision_top15": 0.4805,
+          "recall_top15": 0.2226,
+          "lift_top15": 1.486,
+          "precision_top15_per_date": 0.5452
+        },
+        "baseline_recent_recalls": {
+          "rows": 2056,
+          "base_rate": 0.3234,
+          "average_precision": 0.4666,
+          "roc_auc": 0.6206,
+          "precision_top15": 0.5195,
+          "recall_top15": 0.2406,
+          "lift_top15": 1.606,
+          "precision_top15_per_date": 0.5298
+        },
+        "baseline_most_complaints_6m": {
+          "rows": 2056,
+          "base_rate": 0.3234,
+          "average_precision": 0.44,
+          "roc_auc": 0.6226,
+          "precision_top15": 0.5227,
+          "recall_top15": 0.2421,
+          "lift_top15": 1.616,
+          "precision_top15_per_date": 0.5357
+        }
+      },
+      "tiers": {
+        "High": {
+          "rows": 315,
+          "recall_rate": 0.6476
+        },
+        "Medium": {
+          "rows": 716,
+          "recall_rate": 0.3771
+        },
+        "Low": {
+          "rows": 1025,
+          "recall_rate": 0.1863
+        }
+      },
+      "tiers_by_make": {
+        "HONDA": {
+          "High": {
+            "rows": 57,
+            "recalled": 33
+          },
+          "Low": {
+            "rows": 20,
+            "recalled": 6
+          },
+          "Medium": {
+            "rows": 115,
+            "recalled": 57
+          }
+        },
+        "AUDI": {
+          "High": {
+            "rows": 27,
+            "recalled": 12
+          },
+          "Low": {
+            "rows": 352,
+            "recalled": 55
+          },
+          "Medium": {
+            "rows": 127,
+            "recalled": 33
+          }
+        },
+        "MERCEDES-BENZ": {
+          "Medium": {
+            "rows": 120,
+            "recalled": 41
+          },
+          "High": {
+            "rows": 98,
+            "recalled": 64
+          },
+          "Low": {
+            "rows": 112,
+            "recalled": 23
+          }
+        },
+        "BMW": {
+          "Low": {
+            "rows": 125,
+            "recalled": 43
+          },
+          "Medium": {
+            "rows": 142,
+            "recalled": 46
+          },
+          "High": {
+            "rows": 63,
+            "recalled": 43
+          }
+        },
+        "PORSCHE": {
+          "High": {
+            "rows": 16,
+            "recalled": 14
+          },
+          "Low": {
+            "rows": 60,
+            "recalled": 4
+          },
+          "Medium": {
+            "rows": 42,
+            "recalled": 18
+          }
+        },
+        "TOYOTA": {
+          "Medium": {
+            "rows": 117,
+            "recalled": 57
+          },
+          "Low": {
+            "rows": 189,
+            "recalled": 45
+          },
+          "High": {
+            "rows": 44,
+            "recalled": 33
+          }
+        },
+        "LEXUS": {
+          "Low": {
+            "rows": 167,
+            "recalled": 15
+          },
+          "Medium": {
+            "rows": 53,
+            "recalled": 18
+          },
+          "High": {
+            "rows": 10,
+            "recalled": 5
+          }
+        }
+      }
+    },
+    {
+      "year": 2025,
+      "rows": 2236,
+      "base_rate": 0.4642,
+      "average_score": 0.4077,
+      "train_rows": 5235,
+      "results": {
+        "model": {
+          "rows": 2236,
+          "base_rate": 0.4642,
+          "average_precision": 0.5881,
+          "roc_auc": 0.6628,
+          "precision_top15": 0.6,
+          "recall_top15": 0.1936,
+          "lift_top15": 1.292,
+          "precision_top15_per_date": 0.6101
+        },
+        "baseline_newest_recall_or_launch": {
+          "rows": 2236,
+          "base_rate": 0.4642,
+          "average_precision": 0.6148,
+          "roc_auc": 0.6707,
+          "precision_top15": 0.6507,
+          "recall_top15": 0.21,
+          "lift_top15": 1.402,
+          "precision_top15_per_date": 0.6548
+        },
+        "baseline_recent_recalls": {
+          "rows": 2236,
+          "base_rate": 0.4642,
+          "average_precision": 0.5382,
+          "roc_auc": 0.5875,
+          "precision_top15": 0.5701,
+          "recall_top15": 0.184,
+          "lift_top15": 1.228,
+          "precision_top15_per_date": 0.6042
+        },
+        "baseline_most_complaints_6m": {
+          "rows": 2236,
+          "base_rate": 0.4642,
+          "average_precision": 0.4839,
+          "roc_auc": 0.5141,
+          "precision_top15": 0.5254,
+          "recall_top15": 0.1696,
+          "lift_top15": 1.132,
+          "precision_top15_per_date": 0.5268
+        }
+      },
+      "tiers": {
+        "Medium": {
+          "rows": 781,
+          "recall_rate": 0.5903
+        },
+        "High": {
+          "rows": 339,
+          "recall_rate": 0.6047
+        },
+        "Low": {
+          "rows": 1116,
+          "recall_rate": 0.3333
+        }
+      },
+      "tiers_by_make": {
+        "LEXUS": {
+          "High": {
+            "rows": 16,
+            "recalled": 14
+          },
+          "Low": {
+            "rows": 175,
+            "recalled": 41
+          },
+          "Medium": {
+            "rows": 61,
+            "recalled": 49
+          }
+        },
+        "BMW": {
+          "Low": {
+            "rows": 141,
+            "recalled": 60
+          },
+          "Medium": {
+            "rows": 136,
+            "recalled": 79
+          },
+          "High": {
+            "rows": 83,
+            "recalled": 32
+          }
+        },
+        "HONDA": {
+          "Medium": {
+            "rows": 78,
+            "recalled": 30
+          },
+          "High": {
+            "rows": 57,
+            "recalled": 27
+          },
+          "Low": {
+            "rows": 73,
+            "recalled": 50
+          }
+        },
+        "PORSCHE": {
+          "Medium": {
+            "rows": 36,
+            "recalled": 25
+          },
+          "Low": {
+            "rows": 72,
+            "recalled": 21
+          },
+          "High": {
+            "rows": 20,
+            "recalled": 16
+          }
+        },
+        "MERCEDES-BENZ": {
+          "Low": {
+            "rows": 159,
+            "recalled": 43
+          },
+          "Medium": {
+            "rows": 138,
+            "recalled": 38
+          },
+          "High": {
+            "rows": 59,
+            "recalled": 27
+          }
+        },
+        "TOYOTA": {
+          "Low": {
+            "rows": 177,
+            "recalled": 27
+          },
+          "Medium": {
+            "rows": 137,
+            "recalled": 87
+          },
+          "High": {
+            "rows": 70,
+            "recalled": 65
+          }
+        },
+        "AUDI": {
+          "Low": {
+            "rows": 319,
+            "recalled": 130
+          },
+          "High": {
+            "rows": 34,
+            "recalled": 24
+          },
+          "Medium": {
+            "rows": 195,
+            "recalled": 153
+          }
+        }
+      }
+    }
+  ],
+  "exam": {
+    "rows": 2236,
+    "base_rate": 0.4642,
+    "average_precision": 0.5922,
+    "roc_auc": 0.6677,
+    "precision_top15": 0.606,
+    "recall_top15": 0.1956,
+    "lift_top15": 1.305,
+    "precision_top15_per_date": 0.6071
+  },
+  "exam_results": {
+    "baseline_newest_recall_or_launch": {
+      "rows": 2236,
+      "base_rate": 0.4642,
+      "average_precision": 0.6148,
+      "roc_auc": 0.6707,
+      "precision_top15": 0.6507,
+      "recall_top15": 0.21,
+      "lift_top15": 1.402,
+      "precision_top15_per_date": 0.6548
+    },
+    "baseline_recent_recalls": {
+      "rows": 2236,
+      "base_rate": 0.4642,
+      "average_precision": 0.5382,
+      "roc_auc": 0.5875,
+      "precision_top15": 0.5701,
+      "recall_top15": 0.184,
+      "lift_top15": 1.228,
+      "precision_top15_per_date": 0.6042
+    },
+    "baseline_most_complaints_6m": {
+      "rows": 2236,
+      "base_rate": 0.4642,
+      "average_precision": 0.4839,
+      "roc_auc": 0.5141,
+      "precision_top15": 0.5254,
+      "recall_top15": 0.1696,
+      "lift_top15": 1.132,
+      "precision_top15_per_date": 0.5268
+    },
+    "v0_no_complaints:logistic_C1": {
+      "rows": 2236,
+      "base_rate": 0.4642,
+      "average_precision": 0.5368,
+      "roc_auc": 0.6213,
+      "precision_top15": 0.4716,
+      "recall_top15": 0.1522,
+      "lift_top15": 1.016,
+      "precision_top15_per_date": 0.4732
+    },
+    "v1_with_complaints:logistic_C1": {
+      "rows": 2236,
+      "base_rate": 0.4642,
+      "average_precision": 0.5376,
+      "roc_auc": 0.6207,
+      "precision_top15": 0.4836,
+      "recall_top15": 0.1561,
+      "lift_top15": 1.042,
+      "precision_top15_per_date": 0.4821
+    },
+    "v2_timing:logistic_C1": {
+      "rows": 2236,
+      "base_rate": 0.4642,
+      "average_precision": 0.5922,
+      "roc_auc": 0.6677,
+      "precision_top15": 0.606,
+      "recall_top15": 0.1956,
+      "lift_top15": 1.305,
+      "precision_top15_per_date": 0.6071
+    },
+    "v2_timing_with_complaints:logistic_C1": {
+      "rows": 2236,
+      "base_rate": 0.4642,
+      "average_precision": 0.5747,
+      "roc_auc": 0.6382,
+      "precision_top15": 0.606,
+      "recall_top15": 0.1956,
+      "lift_top15": 1.305,
+      "precision_top15_per_date": 0.625
+    }
+  },
+  "comparisons": {
+    "v1_with_complaints vs v0_no_complaints (do complaints help?)": {
+      "roc_auc_diff": -0.0006,
+      "roc_auc_diff_95ci": [
+        -0.007,
+        0.0063
+      ],
+      "average_precision_diff": 0.0008,
+      "average_precision_diff_95ci": [
+        -0.0059,
+        0.0078
+      ],
+      "precision_top15_diff": 0.0156,
+      "precision_top15_diff_95ci": [
+        -0.0176,
+        0.0512
+      ]
+    },
+    "v2_timing_with_complaints vs v2_timing (do complaints help?)": {
+      "roc_auc_diff": -0.0299,
+      "roc_auc_diff_95ci": [
+        -0.0594,
+        -0.0004
+      ],
+      "average_precision_diff": -0.0178,
+      "average_precision_diff_95ci": [
+        -0.0428,
+        0.0097
+      ],
+      "precision_top15_diff": 0.0152,
+      "precision_top15_diff_95ci": [
+        -0.0494,
+        0.0804
+      ]
+    },
+    "final model vs baseline_newest_recall_or_launch": {
+      "roc_auc_diff": -0.0028,
+      "roc_auc_diff_95ci": [
+        -0.0305,
+        0.0252
+      ],
+      "average_precision_diff": -0.0218,
+      "average_precision_diff_95ci": [
+        -0.0489,
+        0.0069
+      ],
+      "precision_top15_diff": -0.0374,
+      "precision_top15_diff_95ci": [
+        -0.1006,
+        0.0209
+      ]
+    },
+    "final model vs baseline_recent_recalls": {
+      "roc_auc_diff": 0.08,
+      "roc_auc_diff_95ci": [
+        0.0374,
+        0.1181
+      ],
+      "average_precision_diff": 0.0535,
+      "average_precision_diff_95ci": [
+        0.0269,
+        0.0802
+      ],
+      "precision_top15_diff": 0.0131,
+      "precision_top15_diff_95ci": [
+        -0.0432,
+        0.0744
+      ]
+    },
+    "final model vs baseline_most_complaints_6m": {
+      "roc_auc_diff": 0.1544,
+      "roc_auc_diff_95ci": [
+        0.0936,
+        0.2163
+      ],
+      "average_precision_diff": 0.1081,
+      "average_precision_diff_95ci": [
+        0.046,
+        0.1676
+      ],
+      "precision_top15_diff": 0.0913,
+      "precision_top15_diff_95ci": [
+        -0.0313,
+        0.2012
+      ]
+    },
+    "final model vs first design (v0)": {
+      "roc_auc_diff": 0.0467,
+      "roc_auc_diff_95ci": [
+        0.003,
+        0.0963
+      ],
+      "average_precision_diff": 0.0553,
+      "average_precision_diff_95ci": [
+        0.0133,
+        0.1
+      ],
+      "precision_top15_diff": 0.1431,
+      "precision_top15_diff_95ci": [
+        0.046,
+        0.2439
+      ]
+    }
+  },
+  "importance": [
+    {
+      "input": "log_age_capped",
+      "drop_in_average_precision": 0.0259,
+      "std": 0.0045
+    },
+    {
+      "input": "recalls_12m",
+      "drop_in_average_precision": 0.0162,
+      "std": 0.0108
+    },
+    {
+      "input": "model_months_since_last_recall",
+      "drop_in_average_precision": 0.01,
+      "std": 0.0024
+    },
+    {
+      "input": "log_months_since_recall_or_launch",
+      "drop_in_average_precision": 0.0075,
+      "std": 0.0022
+    },
+    {
+      "input": "ever_recalled",
+      "drop_in_average_precision": -0.0002,
+      "std": 0.0003
+    },
+    {
+      "input": "model_recalls_12m",
+      "drop_in_average_precision": -0.0041,
+      "std": 0.0009
+    }
+  ],
+  "complaint_signal_by_starter": [
+    {
+      "year": 2019,
+      "rows": 200,
+      "manufacturer_positive_rows": 93,
+      "manufacturer_auc": 0.525,
+      "nhtsa_positive_rows": 0,
+      "nhtsa_auc": null
+    },
+    {
+      "year": 2020,
+      "rows": 582,
+      "manufacturer_positive_rows": 385,
+      "manufacturer_auc": 0.581,
+      "nhtsa_positive_rows": 12,
+      "nhtsa_auc": 0.745
+    },
+    {
+      "year": 2021,
+      "rows": 956,
+      "manufacturer_positive_rows": 519,
+      "manufacturer_auc": 0.47,
+      "nhtsa_positive_rows": 4,
+      "nhtsa_auc": 0.798
+    },
+    {
+      "year": 2022,
+      "rows": 1332,
+      "manufacturer_positive_rows": 625,
+      "manufacturer_auc": 0.492,
+      "nhtsa_positive_rows": 1,
+      "nhtsa_auc": 0.879
+    },
+    {
+      "year": 2023,
+      "rows": 1696,
+      "manufacturer_positive_rows": 809,
+      "manufacturer_auc": 0.626,
+      "nhtsa_positive_rows": 30,
+      "nhtsa_auc": 0.74
+    },
+    {
+      "year": 2024,
+      "rows": 2056,
+      "manufacturer_positive_rows": 615,
+      "manufacturer_auc": 0.606,
+      "nhtsa_positive_rows": 102,
+      "nhtsa_auc": 0.671
+    },
+    {
+      "year": 2025,
+      "rows": 2236,
+      "manufacturer_positive_rows": 740,
+      "manufacturer_auc": 0.612,
+      "nhtsa_positive_rows": 446,
+      "nhtsa_auc": 0.395
+    }
+  ],
+  "part_match": {
+    "rows": 768,
+    "min_complaints_12m": 10,
+    "match_rate": 0.1849,
+    "match_rate_if_parts_shuffled": 0.1114,
+    "shuffled_95pct_range": [
+      0.0924,
+      0.1302
+    ]
+  },
+  "final_model": {
+    "feature_set": "v2_timing",
+    "model": "logistic_C1",
+    "trained_through_cutoff": "2025-10-01"
+  },
+  "tier_track_record": {
+    "2021": {
+      "Low": {
+        "rows": 462,
+        "recall_rate": 0.3939
+      },
+      "Medium": {
+        "rows": 340,
+        "recall_rate": 0.6412
+      },
+      "High": {
+        "rows": 154,
+        "recall_rate": 0.7727
+      }
+    },
+    "2022": {
+      "High": {
+        "rows": 204,
+        "recall_rate": 0.7255
+      },
+      "Low": {
+        "rows": 660,
+        "recall_rate": 0.3121
+      },
+      "Medium": {
+        "rows": 468,
+        "recall_rate": 0.5812
+      }
+    },
+    "2023": {
+      "Low": {
+        "rows": 843,
+        "recall_rate": 0.3974
+      },
+      "Medium": {
+        "rows": 593,
+        "recall_rate": 0.5363
+      },
+      "High": {
+        "rows": 260,
+        "recall_rate": 0.6692
+      }
+    },
+    "2024": {
+      "High": {
+        "rows": 315,
+        "recall_rate": 0.6476
+      },
+      "Medium": {
+        "rows": 716,
+        "recall_rate": 0.3771
+      },
+      "Low": {
+        "rows": 1025,
+        "recall_rate": 0.1863
+      }
+    },
+    "2025": {
+      "Medium": {
+        "rows": 781,
+        "recall_rate": 0.5903
+      },
+      "High": {
+        "rows": 339,
+        "recall_rate": 0.6047
+      },
+      "Low": {
+        "rows": 1116,
+        "recall_rate": 0.3333
+      }
+    }
+  },
+  "tier_summary": {
+    "years": [
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "High": {
+      "lowest": 0.6047,
+      "highest": 0.7727,
+      "average": 0.6839
+    },
+    "Medium": {
+      "lowest": 0.3771,
+      "highest": 0.6412,
+      "average": 0.5452
+    },
+    "Low": {
+      "lowest": 0.1863,
+      "highest": 0.3974,
+      "average": 0.3246
+    },
+    "All cars": {
+      "lowest": 0.3234,
+      "highest": 0.5429,
+      "average": 0.4576
+    },
+    "in_order_every_year": true,
+    "closest_call": {
+      "tiers": "High vs Medium",
+      "year": 2025,
+      "gap": 0.0144
+    }
+  },
+  "tier_track_record_by_make": {
+    "AUDI": {
+      "Medium": {
+        "rows": 846,
+        "recall_rate": 0.5768
+      },
+      "Low": {
+        "rows": 988,
+        "recall_rate": 0.2966
+      },
+      "High": {
+        "rows": 208,
+        "recall_rate": 0.5817
+      },
+      "All": {
+        "rows": 2042,
+        "recall_rate": 0.4417
+      },
+      "status": "partly_separated",
+      "note": "In 2021\u20132025, High and Medium Audi cars got recalls about equally often (58% and 58%); Low ones less often (30%)."
+    },
+    "BMW": {
+      "High": {
+        "rows": 251,
+        "recall_rate": 0.5737
+      },
+      "Medium": {
+        "rows": 511,
+        "recall_rate": 0.4677
+      },
+      "Low": {
+        "rows": 558,
+        "recall_rate": 0.3871
+      },
+      "All": {
+        "rows": 1320,
+        "recall_rate": 0.4538
+      },
+      "status": "in_order",
+      "note": null
+    },
+    "HONDA": {
+      "Low": {
+        "rows": 318,
+        "recall_rate": 0.6321
+      },
+      "High": {
+        "rows": 149,
+        "recall_rate": 0.5705
+      },
+      "Medium": {
+        "rows": 315,
+        "recall_rate": 0.5365
+      },
+      "All": {
+        "rows": 782,
+        "recall_rate": 0.5818
+      },
+      "status": "not_separated",
+      "note": "In 2021\u20132025, the tiers did not separate Honda cars: 58% of them got a recall within 12 months, whatever their tier."
+    },
+    "LEXUS": {
+      "Medium": {
+        "rows": 156,
+        "recall_rate": 0.5064
+      },
+      "Low": {
+        "rows": 730,
+        "recall_rate": 0.1767
+      },
+      "High": {
+        "rows": 30,
+        "recall_rate": 0.6667
+      },
+      "All": {
+        "rows": 916,
+        "recall_rate": 0.2489
+      },
+      "status": "in_order",
+      "note": null
+    },
+    "MERCEDES-BENZ": {
+      "High": {
+        "rows": 443,
+        "recall_rate": 0.7381
+      },
+      "Medium": {
+        "rows": 526,
+        "recall_rate": 0.5304
+      },
+      "Low": {
+        "rows": 377,
+        "recall_rate": 0.3528
+      },
+      "All": {
+        "rows": 1346,
+        "recall_rate": 0.549
+      },
+      "status": "in_order",
+      "note": null
+    },
+    "PORSCHE": {
+      "Medium": {
+        "rows": 134,
+        "recall_rate": 0.5448
+      },
+      "High": {
+        "rows": 52,
+        "recall_rate": 0.7692
+      },
+      "Low": {
+        "rows": 294,
+        "recall_rate": 0.2823
+      },
+      "All": {
+        "rows": 480,
+        "recall_rate": 0.4083
+      },
+      "status": "in_order",
+      "note": null
+    },
+    "TOYOTA": {
+      "Low": {
+        "rows": 841,
+        "recall_rate": 0.2747
+      },
+      "Medium": {
+        "rows": 410,
+        "recall_rate": 0.5171
+      },
+      "High": {
+        "rows": 139,
+        "recall_rate": 0.8129
+      },
+      "All": {
+        "rows": 1390,
+        "recall_rate": 0.4
+      },
+      "status": "in_order",
+      "note": null
+    }
+  },
+  "examples": [
+    {
+      "car_id": "TOYOTA|TUNDRA|2024",
+      "cutoff": "2025-04-01",
+      "score_final": 0.6032,
+      "complaints_3m": 40,
+      "complaints_prev_3m": 14,
+      "top_component_12m": "ENGINE",
+      "top_component_share_12m": 0.3068,
+      "matching_recall_date": "2025-11-06",
+      "matching_recall_campaign": "25V767000"
+    },
+    {
+      "car_id": "HONDA|ACCORD|2023",
+      "cutoff": "2025-01-01",
+      "score_final": 0.6099,
+      "complaints_3m": 26,
+      "complaints_prev_3m": 13,
+      "top_component_12m": "ELECTRICAL SYSTEM",
+      "top_component_share_12m": 0.3625,
+      "matching_recall_date": "2025-11-13",
+      "matching_recall_campaign": "25V785000"
+    },
+    {
+      "car_id": "HONDA|PILOT|2025",
+      "cutoff": "2025-01-01",
+      "score_final": 0.6516,
+      "complaints_3m": 11,
+      "complaints_prev_3m": 7,
+      "top_component_12m": "ELECTRICAL SYSTEM",
+      "top_component_share_12m": 0.3158,
+      "matching_recall_date": "2025-01-23",
+      "matching_recall_campaign": "25V031000"
+    },
+    {
+      "car_id": "TOYOTA|TUNDRA|2023",
+      "cutoff": "2025-04-01",
+      "score_final": 0.5652,
+      "complaints_3m": 30,
+      "complaints_prev_3m": 22,
+      "top_component_12m": "ENGINE",
+      "top_component_share_12m": 0.3704,
+      "matching_recall_date": "2025-11-06",
+      "matching_recall_campaign": "25V767000"
+    },
+    {
+      "car_id": "TOYOTA|COROLLA|2023",
+      "cutoff": "2025-01-01",
+      "score_final": 0.6745,
+      "complaints_3m": 9,
+      "complaints_prev_3m": 8,
+      "top_component_12m": "ELECTRICAL SYSTEM",
+      "top_component_share_12m": 0.2609,
+      "matching_recall_date": "2025-09-11",
+      "matching_recall_campaign": "25V595000"
+    }
+  ]
+}
