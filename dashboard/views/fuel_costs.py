@@ -59,17 +59,26 @@ else:
     dash = alt.StrokeDash("area:N", scale=alt.Scale(domain=[region_text, "U.S. average"], range=[[1, 0], [5, 4]]),
                           legend=alt.Legend(title=None, orient="top") if region != "NUS" else None)
     lines = alt.Chart(data).mark_line(strokeWidth=2).encode(
-        x=alt.X("week_date:T", title=None, axis=alt.Axis(format="%b %Y", grid=False)),
+        x=alt.X("week_date:T", title=None, axis=alt.Axis(format="%b %Y", grid=False, labelOverlap=True,
+                                                         labelSeparation=8)),
         y=alt.Y("price_usd_per_gal:Q", title=None, scale=alt.Scale(zero=False),
                 axis=alt.Axis(format="$.2f", tickCount=4)),
         color=color, strokeDash=dash, detail="series:N",
         tooltip=[alt.Tooltip("week_date:T", title="Week of", format="%b %d, %Y"),
                  alt.Tooltip("series:N", title="Price"),
                  alt.Tooltip("price_usd_per_gal:Q", title="$ a gallon", format="$.3f")])
-    end_labels = alt.Chart(ends).mark_text(align="left", dx=6, fontSize=12, color=ui.INK_2).encode(
+    # End labels need 220px on the right. On a narrow screen (a phone) that would
+    # crush the plot, so there the margin and the labels go; the legend and the
+    # tooltips still say which line is which.
+    wide = "containerSize()[0] >= 600"
+    # (Hidden text still counts toward the chart's layout, so it is also cut to 1px.)
+    end_labels = alt.Chart(ends).mark_text(align="left", dx=6, fontSize=12, color=ui.INK_2,
+                                           opacity=alt.ExprRef(f"{wide} ? 1 : 0"),
+                                           limit=alt.ExprRef(f"{wide} ? 0 : 1")).encode(
         x="week_date:T", y="price_usd_per_gal:Q", text="label:N")
-    st.altair_chart(alt.layer(lines, end_labels).properties(height=300, padding={"right": 220}),
-                    use_container_width=True)
+    st.altair_chart(alt.layer(lines, end_labels).properties(
+        height=300, padding=alt.ExprRef(f"{{'left': 5, 'top': 5, 'bottom': 5, 'right': {wide} ? 220 : 8}}")),
+        use_container_width=True)
     st.html(f'<div class="aa-small">{ui.OBSERVED} · EIA weekly retail prices, to the week of {ui.fmt_date(last_week)}'
             + ("" if region == "NUS" else ". Dashed: the U.S. average") + "</div>")
 
@@ -116,7 +125,8 @@ body = "".join(
        f"<td class='aa-num'>{ui.money(now)}</td><td class='aa-num'>{ui.money(now / 12)}</td>"
        f"<td class='aa-num'>{ui.money(extra)} more a year</td>") + "</tr>"
     for name, basis, now, extra in rows)
-st.html(f'<table class="aa-table" style="max-width:860px"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+st.html(f'<div style="overflow-x:auto"><table class="aa-table" style="max-width:860px;min-width:560px"><thead><tr>{head}</tr>'
+        f"</thead><tbody>{body}</tbody></table></div>"
         f'<div class="aa-small" style="margin-top:8px">{ui.ESTIMATED} · {ui.esc(region_text)} gas prices, '
         f"{ui.miles_label(miles)} · not a forecast</div>")
 st.page_link("views/compare.py", label="See the 5-year cost race on Compare", icon=":material/arrow_forward:")

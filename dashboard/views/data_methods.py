@@ -42,7 +42,7 @@ def when(ts):
 
 # --- sources -------------------------------------------------------------------
 st.subheader("Is the data fresh?")
-years = f"model years {vehicles.model_year.min()}–{vehicles.model_year.max()}"
+years = f"for model years {vehicles.model_year.min()}–{vehicles.model_year.max()}"
 sources = [
     ("EPA fuel economy", years, "load_postgres", "Cars, trims and MPG"),
     ("NHTSA recalls", f"to {ui.fmt_date(dates['recalls_to'])}", "load_postgres", "Recall campaigns"),

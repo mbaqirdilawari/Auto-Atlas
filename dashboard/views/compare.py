@@ -124,7 +124,7 @@ with st.container(key="compare_cars"):
             trim_text = trim_names[chosen]
         with col, st.container(key=f"carcard_{i}"):
             st.html(f'<div class="aa-card-name">{ui.esc(names[vid])}</div>'
-                    f'<div class="aa-small"><span class="aa-icon" style="font-size:13px;vertical-align:-2px">{icon}'
+                    f'<div class="aa-small"><span class="aa-icon" aria-hidden="true" style="font-size:13px;vertical-align:-2px">{icon}'
                     f"</span> {ui.esc(body)}</div>"
                     f'<div class="aa-small" style="margin-top:2px">{ui.esc(trim_text)}</div>')
             with st.container(horizontal=True, gap="small", vertical_alignment="center"):
@@ -135,11 +135,14 @@ with st.container(key="compare_cars"):
                             format_func=lambda t, tn=trim_names: "All trims (average)" if t is None else tn[t],
                             on_change=remember_trim, args=(vid,), label_visibility="collapsed")
                 st.space("stretch")
-                if st.button("", key=f"profile_btn__{vid}", type="tertiary", icon=":material/open_in_new:",
-                             help=f"Open the {names[vid]} profile", on_click=open_profile, args=(vid,)):
+                # Icon buttons: the label is the accessible name, hidden visually (see .aa-icon-btn CSS).
+                if st.button(f"Open the {names[vid]} profile", key=f"profile_btn__{vid}", type="tertiary",
+                             icon=":material/open_in_new:", help=f"Open the {names[vid]} profile",
+                             on_click=open_profile, args=(vid,)):
                     st.switch_page("views/car_profile.py")
-                st.button("", key=f"remove__{vid}", type="tertiary", icon=":material/close:",
-                          on_click=remove_car, args=(vid,), help=f"Remove the {names[vid]} from the comparison")
+                st.button(f"Remove the {names[vid]} from the comparison", key=f"remove__{vid}", type="tertiary",
+                          icon=":material/close:", on_click=remove_car, args=(vid,),
+                          help=f"Remove the {names[vid]} from the comparison")
     if add_col is not None:
         with add_col:
             st.selectbox("Add a car", [v for v in labels if v not in ids], index=None, key="cmp_add",
@@ -182,6 +185,9 @@ def cost_section():
         st.select_slider("If gas prices change", ui.GAS_OPTIONS, key="cmp_gas", format_func=ui.gas_label,
                          on_change=save_setting, args=("cmp_gas", "gas", "gas", lambda v: f"{v:.2f}"))
     region, miles, gas = ss.region, int(ss.miles), float(ss.get("gas", 0.0))
+    if not queries.database_reachable():  # the fragment reruns without app.py's check
+        st.error("Can't reach the database right now.", icon=":material/cloud_off:")
+        return
     try:
         trims = queries.trims(ids, region, miles)
         dates = queries.data_dates(region)
@@ -414,13 +420,24 @@ st.html('<div style="height:32px"></div>')
 yearly_now = {vid: ui.car_yearly_cost(trims_all[trims_all.vehicle_id == vid], int(ss.miles), float(ss.get("gas", 0.0)),
                                       ss.trims.get(vid) if ss.trims.get(vid) in set(trims_all.epa_id) else None)
               for vid in ids}
+def shown_trim(v):
+    """The trim as the card shows it (its name, not EPA's id)."""
+    t = trims_all[trims_all.vehicle_id == v]
+    picked = ss.trims.get(v) if ss.trims.get(v) in set(t.epa_id) else None
+    if picked is None:
+        return "All trims (average)" if len(t) > 1 else ("1 trim" if len(t) else "No EPA trim data")
+    return trim_label(t[t.epa_id == picked].iloc[0])
+
+
+# The export carries the numbers exactly as the screen shows them: the yearly
+# cost in whole dollars and the 5-year total to the nearest $10.
 export = pd.DataFrame([{
-    "car": names[v], "vehicle_id": v,
-    "trim": "All trims (average)" if ss.trims.get(v) is None else str(ss.trims.get(v)),
+    "car": names[v], "vehicle_id": v, "trim": shown_trim(v),
     "region": ui.region_label(ss.region, region_names), "miles_per_year": int(ss.miles),
     "gas_change_per_gallon": float(ss.get("gas", 0.0)), "gas_price_week": dates["prices_to"],
-    "yearly_fuel_cost_estimated": yearly_now[v],
-    f"{ui.YEARS_HEADLINE}_year_fuel_cost_estimated": None if yearly_now[v] is None else yearly_now[v] * ui.YEARS_HEADLINE,
+    "yearly_fuel_cost_estimated_whole_dollars": None if yearly_now[v] is None else ui.whole_dollars(yearly_now[v]),
+    f"{ui.YEARS_HEADLINE}_year_fuel_cost_estimated_nearest_10": (
+        None if yearly_now[v] is None else ui.nearest_10(yearly_now[v] * ui.YEARS_HEADLINE)),
     "recalls_nhtsa": ui.recalls_text(cars.at[v, "recall_count"], cars.at[v, "recalls_checked"]),
     "recalls_data_to": dates["recalls_to"],
     "complaints_12m_nhtsa": ui.complaints_text(cars.at[v, "complaints_12m"], checked[v]),

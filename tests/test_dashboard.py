@@ -698,7 +698,7 @@ def test_annotated_car_survives_the_html_sanitizer_and_reads_as_text():
     assert "$1,802 a year" in html and "1 · air bags, 2023" in html
     assert 'aria-label="The 2021 Toyota RAV4"' in html
     import base64 as b64
-    svg = b64.b64decode(html.split("base64,")[1].split('"')[0]).decode()
+    svg = b64.b64decode(html.split("base64,")[1].split('"')[0]).decode()   # the full drawing, with the note marks
     assert "prefers-reduced-motion: reduce" in svg and "stroke-dashoffset" in svg
     assert ui.MINT in svg                                    # the note dots
     still = ui.annotated_car_html(notes, title="t", animate=False)
@@ -740,3 +740,19 @@ def test_recall_coverage_comes_from_the_tables(sample_db):
     cov = queries.load_recall_coverage(sample_db)
     assert (cov["cars"], cov["cars_checked"], cov["campaigns"], cov["cars_with_recalls"]) == (6, 3, 3, 3)
     assert (cov["first_report"], cov["last_report"]) == (dt.date(2019, 7, 1), dt.date(2021, 5, 10))
+
+
+def test_an_unreachable_database_is_reported_not_cached():
+    assert queries.database_reachable("postgresql://nobody:wrong@127.0.0.1:1/none") is False
+
+
+@needs_db
+def test_a_reachable_database_is_reported(sample_db):
+    assert queries.database_reachable(TEST_DATABASE_URL) is True
+
+
+def test_export_numbers_round_like_the_screen():
+    for value in (14435.0, 18115.0, 9010.0, 2887.5, 1801.49):
+        assert ui.money(value) == f"${ui.whole_dollars(value):,}"
+        assert ui.money_10(value) == f"${ui.nearest_10(value):,}"
+    assert ui.nearest_10(14435.0) == 14440      # the RAV4 Hybrid in California, 20,000 mi, +$0.50

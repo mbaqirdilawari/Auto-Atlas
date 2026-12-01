@@ -50,6 +50,11 @@ def database_error():
     st.stop()
 
 
+# Checked on every run, before any cached query: cached results must never be
+# shown as if they were current when the database is down.
+if not queries.database_reachable():
+    database_error()
+
 try:
     region_table = queries.regions()
     vehicle_table = queries.vehicles()

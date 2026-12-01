@@ -43,6 +43,18 @@ def connect(database_url=None):
         raise DatabaseUnavailable(str(exc)) from exc
 
 
+def database_reachable(database_url=None):
+    """True if the database answers right now. Never cached: the pages call it
+    on every run before any cached query, so when the database goes down they
+    show the error instead of the cached (old) numbers."""
+    try:
+        with connect(database_url) as conn:
+            conn.execute("SELECT 1")
+        return True
+    except (DatabaseUnavailable, psycopg.OperationalError):
+        return False
+
+
 def _frame(conn, sql, params=None):
     """Run a query and return a DataFrame; NUMERIC columns become floats."""
     with conn.cursor() as cur:

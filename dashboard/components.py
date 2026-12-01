@@ -74,11 +74,16 @@ def is_missing(value):
     return value is None or (isinstance(value, float) and math.isnan(value))
 
 
+def whole_dollars(value):
+    """Whole dollars, as money() shows them (and the export)."""
+    return round(float(value))
+
+
 def money(value):
     """$1,802 (whole dollars). Missing stays missing: it is never $0."""
     if is_missing(value):
         return "No estimate"
-    return f"${round(float(value)):,}"
+    return f"${whole_dollars(value):,}"
 
 
 def money_range(low, high):
@@ -539,9 +544,14 @@ def round_to_100(value):
     return int(Decimal(str(abs(value))).quantize(Decimal("1E2"), rounding=ROUND_HALF_UP))
 
 
+def nearest_10(value):
+    """A total rounded to the nearest $10, as the screen shows it (and the export)."""
+    return int(Decimal(str(value)).quantize(Decimal("1E1"), rounding=ROUND_HALF_UP))
+
+
 def money_10(value):
     """Totals to the nearest $10: $9,010."""
-    return f"${int(Decimal(str(value)).quantize(Decimal('1E1'), rounding=ROUND_HALF_UP)):,}"
+    return f"${nearest_10(value):,}"
 
 
 def fuel_answer(totals, years=YEARS_HEADLINE):
@@ -768,13 +778,18 @@ def annotated_car_html(notes, title, animate=True):
              ".n{animation:none;opacity:1}}</style>")
     if not animate:
         style = style.replace(".n{opacity:0;", ".n{opacity:1;")
-    svg = (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 330'>{style}"
-           f"<line x1='96' y1='249' x2='700' y2='249' stroke='white' stroke-opacity='0.3'/>"
-           f"<g class='c'>{lines}</g>{marks}</svg>")
+    def svg(with_marks):
+        return (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 330'>{style}"
+                f"<line x1='96' y1='249' x2='700' y2='249' stroke='white' stroke-opacity='0.3'/>"
+                f"<g class='c'>{lines}</g>{marks if with_marks else ''}</svg>")
+
     summary = "; ".join(f"{label}: {value}" for label, value in notes)
+    # On a phone the notes can't fit around the car, so a plain drawing shows and
+    # the notes become a list under it (see .aa-car-plain in identity_css).
     return (f'<div class="aa-car" role="group" aria-label="{html.escape(title)}">'
-            f'<img src="{_svg_data_uri(svg)}" alt="" aria-hidden="true">{"".join(labels)}'
-            f'<span class="aa-sr">{html.escape(summary)}</span></div>')
+            f'<img class="aa-car-full" src="{_svg_data_uri(svg(True))}" alt="" aria-hidden="true">'
+            f'<img class="aa-car-plain" src="{_svg_data_uri(svg(False))}" alt="" aria-hidden="true">'
+            f'{"".join(labels)}<span class="aa-sr">{html.escape(summary)}</span></div>')
 
 
 def car_notes(vid, region, miles, with_complaints=False):
@@ -1075,6 +1090,7 @@ CSS = f"""
 .aa-table thead th {{ position: sticky; top: 0; z-index: 2; background: {CANVAS};
             font-weight: 600; border-bottom: 1px solid {INK}; }}
 .aa-table .aa-row-label {{ color: {INK_2}; }}
+.aa-table td.aa-num {{ white-space: nowrap; overflow-wrap: normal; }}
 .aa-table .aa-group td {{ padding-top: 32px; border-bottom: 1px solid {HAIRLINE}; }}
 .aa-group-title {{ font-size: 16px; font-weight: 600; color: {INK}; margin-right: 8px; }}
 .aa-group-meta {{ font-size: 12px; color: {INK_2}; }}
@@ -1154,11 +1170,20 @@ def identity_css():
 .aa-note-in {{ opacity: 0; animation: aa-fade 0.5s ease-out forwards; }}
 @keyframes aa-fade {{ to {{ opacity: 1; }} }}
 @media (prefers-reduced-motion: reduce) {{ .aa-note-in {{ animation: none; opacity: 1; }} }}
+.aa-car img.aa-car-plain {{ display: none; }}
+@media (max-width: 640px) {{
+  .aa-car {{ aspect-ratio: auto; max-height: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }}
+  .aa-car img.aa-car-full {{ display: none; }}
+  .aa-car img.aa-car-plain {{ display: block; position: static; grid-column: 1 / -1; width: 100%; height: auto; }}
+  .aa-note {{ position: static; white-space: normal; }} }}
 .aa-sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
 /* Compare car cards: white, a 4px top bar in the car's color. */
 [class*="st-key-carcard_"] {{ background: {SURFACE}; border: 1px solid {HAIRLINE}; border-top-width: 4px;
   border-radius: 6px; padding: 12px 14px 8px; }}
 .aa-card-name {{ font-size: 15px; font-weight: 600; color: {INK}; line-height: 1.3; }}
+/* Compare's icon buttons keep a text label for screen readers, hidden on screen. */
+[class*="st-key-profile_btn__"] button p, [class*="st-key-remove__"] button p {{
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
 /* One empty-state style: the mark, one sentence, an action. */
 .aa-empty {{ text-align: center; margin: 32px auto 12px; max-width: 520px; }}
 .aa-empty-text {{ font-size: 16px; color: {INK}; margin-top: 12px; }}
