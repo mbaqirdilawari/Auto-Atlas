@@ -25,3 +25,7 @@ toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false
+
+[server]
+# Serves dashboard/static/ at /app/static/ (logo files and, on Home, the 3D car).
+enableStaticServing = true

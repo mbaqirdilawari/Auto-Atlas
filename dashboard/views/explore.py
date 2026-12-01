@@ -20,7 +20,13 @@ from src.ml.train import make_display_name
 ss = st.session_state
 region, miles = ss.region, int(ss.miles)
 
-st.title("Explore")
+region_names = dict(zip(queries.regions().region_code, queries.regions().region_name))
+title_col, driving_col = st.columns([3, 2], vertical_alignment="bottom")
+with title_col:
+    st.title("Browse cars")
+with driving_col:
+    with st.container(horizontal=True, horizontal_alignment="right"):
+        ui.driving_popover(region_names)
 
 try:
     with st.spinner("Loading every car…"):
@@ -79,19 +85,9 @@ shown = ui.filter_cars(
     fuel=ss.get("keep_explore_fuel", ui.FUEL_ANY),
 )
 
-# --- shortlist bar ---------------------------------------------------------
-shortlist = list(ss.shortlist)
+# --- shortlist tray ----------------------------------------------------------
 names = dict(zip(table.index, table[ui.COL_CAR]))
-bar_left, bar_right = st.columns([5, 1.2], vertical_alignment="center")
-with bar_left:
-    if shortlist:
-        st.markdown(f"**Shortlist ({len(shortlist)} of {ui.MAX_SHORTLIST}):** "
-                    + " · ".join(names.get(v, v) for v in shortlist))
-    else:
-        st.markdown(f"**Shortlist:** empty. Tick up to {ui.MAX_SHORTLIST} cars in the table to compare them.")
-with bar_right:
-    if st.button("Compare →", type="primary", disabled=not shortlist, use_container_width=True):
-        st.switch_page("views/compare.py")
+ui.shortlist_tray(names)
 
 if ss.get("_explore_message"):
     st.warning(ss.pop("_explore_message"), icon=":material/playlist_remove:")

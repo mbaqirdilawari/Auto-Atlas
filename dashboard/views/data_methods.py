@@ -14,7 +14,7 @@ from dashboard import queries
 
 DOCS = queries.ROOT / "docs"
 
-st.title("Data and methods")
+st.title("About the data")
 
 try:
     runs = queries.pipeline_runs()

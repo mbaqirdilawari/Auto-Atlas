@@ -515,12 +515,128 @@ CSS = f"""
 .aa-lead {{ font-size: 14px; color: {INK}; margin-bottom: 4px; }}
 .aa-footer {{ font-size: 12px; color: {INK_2}; }}
 .aa-footer a {{ color: {ACCENT}; }}
+
+/* --- redesign (docs/dashboard_design.md) --------------------------------
+   Only keyed containers (.st-key-*, documented by Streamlit) and our own
+   aa- classes are targeted, never Streamlit's internal class names. */
+.st-key-page, .st-key-footer {{ max-width: 1180px; margin-left: auto; margin-right: auto; width: 100%; }}
+.st-key-footer {{ margin-top: 48px; padding-top: 12px; border-top: 1px solid {HAIRLINE}; }}
+.aa-section {{ margin-top: 48px; padding-top: 12px; border-top: 1px solid {HAIRLINE};
+              font-size: 12px; font-weight: 600; color: {INK_2}; letter-spacing: 0.02em;
+              display: flex; align-items: center; gap: 6px; }}
+.aa-icon {{ font-family: 'Material Symbols Rounded'; font-size: 16px; font-weight: 400; line-height: 1;
+            font-feature-settings: 'liga'; }}
+.aa-answer {{ font-size: 22px; font-weight: 600; line-height: 1.3; color: {INK}; margin: 4px 0 8px;
+             font-variant-numeric: tabular-nums; }}
+.aa-big {{ font-size: 28px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }}
+.aa-small {{ font-size: 12px; color: {INK_2}; font-variant-numeric: tabular-nums; }}
+.aa-foot-line {{ font-size: 12px; color: {INK_2}; line-height: 1.6; font-variant-numeric: tabular-nums; }}
+.aa-foot-line a {{ color: {ACCENT}; }}
 </style>
 """
 
 
 def inject_css():
     st.html(CSS)
+
+
+# --- shell pieces (every page) -------------------------------------------------
+MAX_MILES = 40_000
+GAS_MIN, GAS_MAX, GAS_STEP = -1.00, 2.00, 0.25
+
+
+def clamp_miles(value):
+    """Miles from a link: a whole number from 0 to MAX_MILES. Above the
+    maximum is clamped; anything unreadable or negative is the default."""
+    try:
+        miles = int(float(value))
+    except (TypeError, ValueError):
+        return DEFAULT_MILES
+    if miles < 0:
+        return DEFAULT_MILES
+    return min(miles, MAX_MILES)
+
+
+def parse_gas(value):
+    """Gas price change from a link: -1.00 to +2.00 $/gal in $0.25 steps; 0 if unreadable."""
+    try:
+        gas = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    if math.isnan(gas):
+        return 0.0
+    gas = min(max(gas, GAS_MIN), GAS_MAX)
+    return round(gas / GAS_STEP) * GAS_STEP
+
+
+def driving_label(region_label, miles):
+    """'U.S. average · 15,000 mi a year' (the "Your driving" popover label)."""
+    return f"{region_label} · {int(miles):,} mi a year"
+
+
+def region_label(code, region_names):
+    return "U.S. average" if code == DEFAULT_REGION else region_names.get(code, code)
+
+
+def driving_popover(region_names, key_prefix="pop"):
+    """The "Your driving" popover: Region and Miles per year. It reads and
+    writes the same session keys as every other control (region, miles)."""
+    ss = st.session_state
+    w_region, w_miles = f"{key_prefix}_region", f"{key_prefix}_miles"
+    ss[w_region], ss[w_miles] = ss.region, int(ss.miles)
+
+    def save():
+        ss.region, ss.miles = ss[w_region], int(ss[w_miles])
+
+    with st.popover(driving_label(region_label(ss.region, region_names), ss.miles),
+                    icon=":material/tune:", help="Your driving: where you fill up and how far you drive"):
+        st.selectbox("Region", list(region_names), key=w_region, on_change=save,
+                     format_func=lambda c: region_label(c, region_names),
+                     help="Gas prices come from EIA for this region.")
+        st.slider("Miles per year", 0, MAX_MILES, step=1_000, key=w_miles, on_change=save,
+                  help="15,000 is EPA's assumption")
+
+
+def shortlist_tray(names):
+    """One slim row: a chip per shortlisted car (click to remove) and
+    "Compare N cars →". Shown only when the shortlist isn't empty."""
+    ss = st.session_state
+    if not ss.shortlist:
+        return
+
+    def remove(vid):
+        ss.shortlist = [v for v in ss.shortlist if v != vid]
+
+    with st.container(horizontal=True, vertical_alignment="center", key="tray"):
+        for vid in list(ss.shortlist):
+            st.button(names.get(vid, vid), key=f"tray_remove__{vid}", icon=":material/close:",
+                      on_click=remove, args=(vid,), help="Remove from the shortlist")
+        n = len(ss.shortlist)
+        if st.button(f"Compare {n} car{'s' if n != 1 else ''} →", type="primary", key="tray_compare"):
+            st.switch_page("views/compare.py")
+
+
+def footer(dates):
+    """Two muted lines on every page. Dates come from queries.data_dates."""
+    st.html(
+        '<div class="aa-foot-line">Data: EPA · NHTSA · EIA · '
+        f"Gas prices week of {fmt_date(dates['prices_to'])} · "
+        f"Recalls to {fmt_date(dates['recalls_to'])} · "
+        f"Complaints to {fmt_date(dates['complaints_to'])}</div>"
+        '<div class="aa-foot-line">Not a safety rating. Recalls are free repairs. Check a VIN at '
+        f'<a href="{NHTSA_RECALLS_URL}" target="_blank" rel="noopener">nhtsa.gov/recalls</a></div>'
+    )
+
+
+def section(label, icon):
+    """A section label: hairline above, 12px, secondary color, Material icon."""
+    st.html(f'<div class="aa-section"><span class="aa-icon" aria-hidden="true">{icon}</span>'
+            f"{html.escape(label)}</div>")
+
+
+def answer(sentence):
+    """The answer sentence under a section label (the visual heading)."""
+    st.html(f'<div class="aa-answer" role="heading" aria-level="2">{html.escape(sentence)}</div>')
 
 
 def provenance(kind, detail=None):

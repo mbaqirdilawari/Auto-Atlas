@@ -475,3 +475,27 @@ def test_explore_display_writes_unknowns_as_words():
         "No estimate", "No EPA data", "Not checked")
     assert ui.explore_display(sortable_rows()).loc["HONDA|CR-V|2021", ui.COL_RECALLS] == "Not checked"
     assert ui.explore_display(sortable_rows()).loc["TOYOTA|PRIUS|2021", ui.COL_COST_LOW] == "$976"
+
+
+# --- shell (docs/dashboard_design.md, "Shell") ------------------------------------
+def test_miles_from_a_link_are_clamped():
+    assert ui.clamp_miles("12000") == 12000
+    assert ui.clamp_miles("90000") == ui.MAX_MILES == 40000  # above the slider: clamped
+    assert ui.clamp_miles(None) == ui.DEFAULT_MILES
+    assert ui.clamp_miles("lots") == ui.DEFAULT_MILES
+    assert ui.clamp_miles("-5") == ui.DEFAULT_MILES
+
+
+def test_gas_change_from_a_link_snaps_to_the_slider():
+    assert ui.parse_gas("0.5") == 0.5
+    assert ui.parse_gas("0.6") == 0.5
+    assert ui.parse_gas("5") == 2.0
+    assert ui.parse_gas("-3") == -1.0
+    assert ui.parse_gas(None) == 0.0
+    assert ui.parse_gas("nan") == 0.0
+
+
+def test_driving_label():
+    assert ui.driving_label("U.S. average", 15000) == "U.S. average · 15,000 mi a year"
+    assert ui.region_label("NUS", {"NUS": "U.S."}) == "U.S. average"
+    assert ui.region_label("SCA", {"SCA": "California"}) == "California"

@@ -64,6 +64,10 @@ region_label = "U.S. average" if region == "NUS" else (
     queries.regions().set_index("region_code")["region_name"].get(region, region))
 
 # --- header ------------------------------------------------------------------
+region_names = dict(zip(queries.regions().region_code, queries.regions().region_name))
+with st.container(horizontal=True, horizontal_alignment="right"):
+    ui.driving_popover(region_names)
+ui.shortlist_tray(labels)
 head_left, head_right = st.columns([4, 1.4], vertical_alignment="bottom")
 with head_left:
     label, icon = ui.body_type(vehicle_class)
