@@ -756,3 +756,52 @@ def test_export_numbers_round_like_the_screen():
         assert ui.money(value) == f"${ui.whole_dollars(value):,}"
         assert ui.money_10(value) == f"${ui.nearest_10(value):,}"
     assert ui.nearest_10(14435.0) == 14440      # the RAV4 Hybrid in California, 20,000 mi, +$0.50
+
+
+# --- Recall campaign size (recalls.vehicles_affected) -------------------------------------
+@pytest.mark.parametrize("value, text", [
+    (1_234_567, "affected about 1.2 million vehicles"),
+    (2_000_000, "affected about 2 million vehicles"),
+    (300_000, "affected about 300,000 vehicles"),
+    (45_210, "affected about 45,000 vehicles"),
+    (1_234, "affected about 1,200 vehicles"),
+    (456, "affected about 460 vehicles"),
+    (37, "affected 37 vehicles"),
+    (1, "affected 1 vehicle"),
+    (None, ""),                 # empty: show nothing, never 0
+    (float("nan"), ""),
+    (0, ""),
+])
+def test_campaign_size_text(value, text):
+    assert ui.campaign_size_text(value) == text
+
+
+def test_campaign_line_shows_the_size_only_when_known():
+    assert ui.campaign_line("23V865000", 1_200_000) == "23V865000 · affected about 1.2 million vehicles"
+    assert ui.campaign_line("23V865000", None) == "23V865000"
+
+
+def _timeline_campaigns(history):
+    chart = ui.recall_timeline_chart([{"name": "Car", "color": "#000000", "checked": True, "history": history}],
+                                     dt.date(2026, 10, 16)).to_dict()
+    rows = [r for d in chart["datasets"].values() for r in d if "campaign" in r]
+    return sorted(r["campaign"] for r in rows)
+
+
+def test_timeline_tooltip_works_with_and_without_campaign_sizes():
+    history = pd.DataFrame({"campaign_number": ["20V100000", "21V200000"],
+                            "report_date": [dt.date(2020, 2, 15), dt.date(2021, 5, 10)],
+                            "components": ["SEAT BELTS", "AIR BAGS"], "influenced_by": ["MFR", "MFR"],
+                            "summary": ["s", "s"], "remedy": ["r", "r"],
+                            "campaign_units_affected": [1_234_567, None]})
+    assert _timeline_campaigns(history) == ["20V100000 · affected about 1.2 million vehicles", "21V200000"]
+    # Before the loader switch the column is empty for every campaign; older data may not have it at all.
+    assert _timeline_campaigns(history.assign(campaign_units_affected=None)) == ["20V100000", "21V200000"]
+    assert _timeline_campaigns(history.drop(columns="campaign_units_affected")) == ["20V100000", "21V200000"]
+
+
+@needs_db
+def test_recall_history_carries_the_campaign_size(sample_db):
+    history = queries.load_recall_history(sample_db, "HONDA|CR-V|2019").set_index("campaign_number")
+    assert history.at["19V500000", "campaign_units_affected"] == 120000
+    assert ui.campaign_size_text(history.at["20V100000", "campaign_units_affected"]) == "affected about 45,000 vehicles"

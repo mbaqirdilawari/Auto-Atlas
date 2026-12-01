@@ -182,7 +182,8 @@ def load_recall_history(conn, vehicle_id):
     return _frame(
         conn,
         """
-        SELECT campaign_number, report_date, components, influenced_by, summary, remedy
+        SELECT campaign_number, report_date, components, influenced_by, summary, remedy,
+               campaign_units_affected   -- the campaign's total across all its models; may be empty
         FROM   autoatlas.v_recall_history
         WHERE  vehicle_id = %s
         ORDER  BY report_date DESC, campaign_number

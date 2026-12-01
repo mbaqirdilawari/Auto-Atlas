@@ -150,16 +150,21 @@ if recalls_tab.open:
             items = []
             for r in recalls.itertuples():
                 parts = "; ".join(sorted({ui.part_name(c) for c in str(r.components).split(";")}))
-                started = " · started by NHTSA's investigators" if r.influenced_by == "ODI" else ""
+                notes = [n for n in ("Started by NHTSA's investigators" if r.influenced_by == "ODI" else "",
+                                     ui.campaign_size_text(r.campaign_units_affected)) if n]
                 items.append(
                     f'<tr><td class="aa-num" style="white-space:nowrap">{ui.fmt_date(r.report_date)}</td>'
                     f"<td><strong>{ui.esc(parts)}</strong>"
                     f'<div class="aa-note">{ui.esc(r.summary or "No summary in NHTSA data.")}</div>'
                     f'<div class="aa-note"><strong>Remedy:</strong> {ui.esc(r.remedy or "Not stated.")}</div></td>'
-                    f'<td class="aa-num aa-sub">{ui.esc(r.campaign_number)}{ui.esc(started)}</td></tr>')
-            st.html('<table class="aa-table"><colgroup><col style="width:14%"><col><col style="width:18%"></colgroup>'
+                    f'<td class="aa-num aa-sub">{ui.esc(r.campaign_number)}'
+                    + "".join(f'<div class="aa-note" style="white-space:normal">{ui.esc(n)}</div>' for n in notes)
+                    + "</td></tr>")
+            # On a phone the table scrolls sideways instead of squeezing the columns together.
+            st.html('<div style="overflow-x:auto"><table class="aa-table" style="min-width:700px"><colgroup>'
+                    '<col style="width:14%"><col><col style="width:18%"></colgroup>'
                     '<thead><tr><th scope="col">Date</th><th scope="col">Part, summary and remedy</th>'
-                    '<th scope="col">Campaign</th></tr></thead><tbody>' + "".join(items) + "</tbody></table>")
+                    '<th scope="col">Campaign</th></tr></thead><tbody>' + "".join(items) + "</tbody></table></div>")
         st.caption(f"Recalls are free repairs. [Check a VIN at NHTSA]({ui.NHTSA_RECALLS_URL}).")
 
 if complaints_tab.open:

@@ -913,6 +913,30 @@ def outlook_sentence(make, risk_level, share, status, backtest_years):
             f"within 12 months ({years}).")
 
 
+def campaign_size_text(vehicles_affected):
+    """'affected about 1.2 million vehicles' for a recall campaign, or '' when
+    the size is unknown (empty, or 0). This is the campaign's total across every
+    model it covers (NHTSA's POTAFF), not a count for one car."""
+    if is_missing(vehicles_affected):
+        return ""
+    n = int(vehicles_affected)
+    if n <= 0:
+        return ""
+    if n >= 1_000_000:
+        millions = f"{n / 1_000_000:.1f}".rstrip("0").rstrip(".")
+        return f"affected about {millions} million vehicles"
+    if n < 100:
+        return f"affected {n} vehicle{'s' if n != 1 else ''}"
+    rounded = int(round(n, 2 - len(str(n))))  # two significant figures: 1,234 -> 1,200
+    return f"affected about {rounded:,} vehicles"
+
+
+def campaign_line(campaign_number, vehicles_affected):
+    """'23V865000 · affected about 1.2 million vehicles', or just the number."""
+    size = campaign_size_text(vehicles_affected)
+    return f"{campaign_number} · {size}" if size else str(campaign_number)
+
+
 def recall_timeline_chart(rows, end_date):
     """One row per car: a dot per recall campaign by report date (same-month
     recalls are offset so they stay countable), a dashed line with "Not checked"
@@ -945,7 +969,9 @@ def recall_timeline_chart(rows, end_date):
                 dots.append({"row": row + (i - (k - 1) / 2) * 0.22, "date": pd.Timestamp(r.report_date),
                              "car": car["name"], "when": fmt_date(r.report_date), "parts": parts,
                              "summary": summary[:160] + ("…" if len(summary) > 160 else ""),
-                             "remedy": str(r.remedy or "Not stated.")[:160], "campaign": r.campaign_number})
+                             "remedy": str(r.remedy or "Not stated.")[:160],
+                             "campaign": campaign_line(r.campaign_number,
+                                                       getattr(r, "campaign_units_affected", None))})
     lines = pd.DataFrame(lines)
     y = alt.Y("row:Q", title=None, scale=alt.Scale(domain=[n - 0.5, -0.5], nice=False),
               axis=alt.Axis(values=list(range(n)), labelExpr=f"{json.dumps([r['name'] for r in rows])}[datum.value]",
