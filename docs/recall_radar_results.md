@@ -3,43 +3,87 @@
 Written by `python -m src.ml.train` from `models/recall_radar/metrics.json`. Do not edit by hand.
 
 Question: will a car (make + model + model year) get a new recall in the next 12 months?
-Data end: 2026-11-12. Exam: cutoffs in 2025 (2236 car-quarters, 45% had a recall within 12 months).
+Model: **v2-logistic_C1-data20261112** (v2_timing / logistic_C1). Data end: 2026-11-12.
 
-## Exam results (2025, never used to choose anything)
+## Model choice (tuning years 2021, 2022 and 2023 only)
 
-| Method | Average precision | ROC AUC | Precision in top 15% | Recalls caught in top 15% |
-|---|---|---|---|---|
-| baseline_most_complaints_6m | 0.477 | 0.525 | 52.5% | 17.5% |
-| baseline_recent_recalls | 0.532 | 0.594 | 57.0% | 18.9% |
-| v0_no_complaints:logistic_C1 | 0.554 | 0.651 | 51.3% | 17.1% |
-| v1_with_complaints:logistic_C1 | 0.553 | 0.650 | 54.9% | 18.2% |
+Chosen: **v2_timing:logistic_C1**, average precision 0.661, ROC AUC 0.687. Best simple rule: baseline_recent_recalls (average precision 0.599) and baseline_newest_recall_or_launch (ROC AUC 0.653). Beats the best rule on both: **yes**.
 
-Random guessing would score about 0.451 average precision and 45% precision in the top 15%.
+| Input set | Model | Average precision | ROC AUC | Top-15% precision (per date) | Per year |
+|---|---|---|---|---|---|
+| v2_timing | logistic_C1 | 0.661 | 0.687 | 72.4% | 0.695, 0.672, 0.616 |
+| v2_timing | logistic_C0.05 | 0.660 | 0.683 | 72.1% | 0.693, 0.670, 0.616 |
+| v2_timing | boosting_large | 0.653 | 0.676 | 73.0% | 0.661, 0.660, 0.636 |
+| v2_timing | boosting_medium | 0.648 | 0.670 | 72.0% | 0.635, 0.659, 0.649 |
+| v2_timing_with_complaints | logistic_C1 | 0.647 | 0.668 | 71.1% | 0.692, 0.647, 0.600 |
+| v2_timing | boosting_small | 0.645 | 0.666 | 72.9% | 0.612, 0.667, 0.657 |
+| v0_no_complaints | logistic_C1 | 0.641 | 0.661 | 68.8% | 0.638, 0.674, 0.612 |
+| v0_no_complaints | logistic_C0.05 | 0.639 | 0.662 | 70.0% | 0.641, 0.658, 0.616 |
+| v2_timing_with_complaints | boosting_small | 0.638 | 0.665 | 70.2% | 0.610, 0.667, 0.638 |
+| v0_no_complaints | boosting_large | 0.637 | 0.658 | 72.3% | 0.650, 0.635, 0.627 |
+| v2_timing_with_complaints | logistic_C0.05 | 0.637 | 0.657 | 70.5% | 0.668, 0.643, 0.600 |
+| v1_with_complaints | logistic_C1 | 0.636 | 0.660 | 69.1% | 0.641, 0.659, 0.609 |
+| v0_no_complaints | boosting_medium | 0.636 | 0.652 | 73.4% | 0.635, 0.647, 0.626 |
+| v1_with_complaints | logistic_C0.05 | 0.629 | 0.652 | 67.4% | 0.628, 0.645, 0.613 |
+| v2_timing_with_complaints | boosting_large | 0.628 | 0.656 | 68.5% | 0.645, 0.630, 0.610 |
+| v0_no_complaints | boosting_small | 0.628 | 0.645 | 70.8% | 0.569, 0.676, 0.640 |
+| v1_with_complaints | boosting_large | 0.626 | 0.653 | 68.4% | 0.630, 0.642, 0.605 |
+| v1_with_complaints | boosting_medium | 0.625 | 0.655 | 71.8% | 0.627, 0.649, 0.600 |
+| v2_timing_with_complaints | boosting_medium | 0.625 | 0.658 | 66.7% | 0.591, 0.658, 0.627 |
+| v1_with_complaints | boosting_small | 0.624 | 0.649 | 70.0% | 0.564, 0.665, 0.642 |
+| rule | baseline_newest_recall_or_launch | 0.582 | 0.653 | 60.2% | 0.610, 0.539, 0.597 |
+| rule | baseline_recent_recalls | 0.599 | 0.606 | 70.9% | 0.638, 0.603, 0.557 |
+| rule | baseline_most_complaints_6m | 0.539 | 0.547 | 58.3% | 0.498, 0.473, 0.645 |
 
-## Differences on the exam (A minus B, 95% interval by resampling cars)
+## Every year, judged the same way (for the record, not used to choose)
 
-- v1 vs v0: average precision -0.000 [-0.007, +0.006], ROC AUC -0.001 [-0.006, +0.004], top-15% precision +2.8% [+0.3%, +5.4%]
-- final model vs baseline_most_complaints_6m: average precision +0.073 [+0.032, +0.118], ROC AUC +0.124 [+0.080, +0.172], top-15% precision -1.6% [-10.8%, +8.7%]
-- final model vs baseline_recent_recalls: average precision +0.020 [-0.017, +0.059], ROC AUC +0.056 [+0.015, +0.099], top-15% precision -6.5% [-14.3%, +1.5%]
+Each year's model is trained only on cutoffs whose 12-month answers end before that year starts.
 
-## What the final model leans on (exam, permutation importance, top 10)
+| Year | Rows | Recalled | Model ROC AUC | Best rule ROC AUC | Model top 15% | High | Medium | Low |
+|---|---|---|---|---|---|---|---|---|
+| 2021 | 956 | 52.2% | 0.695 | 0.660 | 75.8% | 77.4% | 63.2% | 36.8% |
+| 2022 | 1332 | 45.4% | 0.713 | 0.641 | 75.0% | 73.3% | 56.2% | 29.2% |
+| 2023 | 1696 | 47.6% | 0.654 | 0.657 | 66.5% | 66.4% | 53.7% | 37.6% |
+| 2024 | 2056 | 32.0% | 0.733 | 0.702 | 65.2% | 64.8% | 38.3% | 17.5% |
+| 2025 | 2236 | 45.1% | 0.682 | 0.682 | 60.7% | 60.7% | 58.9% | 30.6% |
+
+## 2025 exam (2236 car-quarters, 45% had a recall within 12 months)
+
+Looked at during the November 30, 2026 audit, before version 2 was designed; version 2 was chosen on the tuning years only.
+
+| Method | Average precision | ROC AUC | Top-15% precision (per date) |
+|---|---|---|---|
+| v2_timing:logistic_C1 | 0.593 | 0.684 | 61.3% |
+| baseline_newest_recall_or_launch | 0.612 | 0.682 | 65.2% |
+| v2_timing_with_complaints:logistic_C1 | 0.573 | 0.653 | 62.8% |
+| v0_no_complaints:logistic_C1 | 0.554 | 0.651 | 51.8% |
+| v1_with_complaints:logistic_C1 | 0.553 | 0.650 | 54.2% |
+| baseline_recent_recalls | 0.532 | 0.594 | 61.0% |
+| baseline_most_complaints_6m | 0.477 | 0.525 | 52.7% |
+
+## Differences on the exam (A minus B, 95% interval resampling whole models across years)
+
+- v1_with_complaints vs v0_no_complaints (do complaints help?): ROC AUC -0.001 [-0.007, +0.007], average precision -0.001 [-0.008, +0.007], top-15% precision +2.6% [+0.0%, +5.6%]
+- v2_timing_with_complaints vs v2_timing (do complaints help?): ROC AUC -0.032 [-0.062, -0.002], average precision -0.020 [-0.047, +0.010], top-15% precision -0.9% [-6.9%, +4.8%]
+- final model vs baseline_newest_recall_or_launch: ROC AUC +0.003 [-0.023, +0.030], average precision -0.018 [-0.045, +0.009], top-15% precision -3.1% [-9.4%, +2.8%]
+- final model vs baseline_recent_recalls: ROC AUC +0.090 [+0.053, +0.128], average precision +0.061 [+0.035, +0.087], top-15% precision +3.4% [-3.5%, +9.4%]
+- final model vs baseline_most_complaints_6m: ROC AUC +0.160 [+0.099, +0.221], average precision +0.115 [+0.052, +0.176], top-15% precision +9.3% [-2.0%, +20.4%]
+- final model vs first design (v0): ROC AUC +0.034 [-0.006, +0.075], average precision +0.039 [+0.001, +0.079], top-15% precision +9.9% [+1.5%, +18.6%]
+
+## What the final model leans on (exam, permutation importance)
 
 | Input | Drop in average precision when shuffled |
 |---|---|
-| age_months | 0.0616 |
-| is_hybrid | 0.0419 |
-| body_type=pickup | 0.0064 |
-| make=AUDI | 0.0061 |
-| body_type=car | 0.0060 |
-| body_type=two_seater | 0.0058 |
-| recalls_12m | 0.0050 |
-| body_type=suv | 0.0040 |
-| body_type=van | 0.0038 |
-| n_variants | 0.0022 |
+| log_age_capped | 0.0237 |
+| recalls_12m | 0.0156 |
+| model_months_since_last_recall | 0.0147 |
+| log_months_since_recall_or_launch | 0.0089 |
+| ever_recalled | 0.0000 |
+| model_recalls_12m | -0.0039 |
 
 ## Complaints and who starts the recall (all labelled years, ROC AUC of complaint rank)
 
-Linked campaigns: {'MFR': 530, 'NHTSA': 19}. 0.5 means no link between complaint volume and a recall in the next 12 months.
+Linked campaigns: {'NHTSA': 19, 'MFR': 530}. 0.5 means no link between complaint volume and a recall in the next 12 months.
 
 | Cutoff year | Rows | Manufacturer recall rows | AUC | NHTSA-started recall rows | AUC |
 |---|---|---|---|---|---|
@@ -55,29 +99,12 @@ Linked campaigns: {'MFR': 530, 'NHTSA': 19}. 0.5 means no link between complaint
 
 Car-quarters with at least 10 complaints in the past year that were followed by a recall within 12 months: 768. The recall involved the top complaint part in **18%** of them. If complaints said nothing about the part (top parts shuffled between cars), the rate would be about 11% (95% of shuffles between 9% and 13%).
 
-## Model choice (average over the 2021, 2022 and 2023 check years)
-
-| Feature set | Model | Average precision | ROC AUC | Per year |
-|---|---|---|---|---|
-| v0_no_complaints | logistic_C0.05 | 0.639 | 0.662 | 0.641, 0.658, 0.616 |
-| v0_no_complaints | logistic_C1 | 0.641 | 0.661 | 0.638, 0.674, 0.612 |
-| v0_no_complaints | boosting_small | 0.628 | 0.645 | 0.569, 0.676, 0.640 |
-| v0_no_complaints | boosting_medium | 0.636 | 0.652 | 0.635, 0.647, 0.626 |
-| v0_no_complaints | boosting_large | 0.637 | 0.658 | 0.650, 0.635, 0.627 |
-| v1_with_complaints | logistic_C0.05 | 0.629 | 0.652 | 0.628, 0.645, 0.613 |
-| v1_with_complaints | logistic_C1 | 0.636 | 0.660 | 0.641, 0.659, 0.609 |
-| v1_with_complaints | boosting_small | 0.624 | 0.649 | 0.564, 0.665, 0.642 |
-| v1_with_complaints | boosting_medium | 0.625 | 0.655 | 0.627, 0.649, 0.600 |
-| v1_with_complaints | boosting_large | 0.626 | 0.653 | 0.630, 0.642, 0.605 |
-
-Chosen for scoring: **v0_no_complaints / logistic_C1**
-
 ## Examples: rated High in the exam, then recalled for the part owners complained about
 
 | Car | Rated on | Complaints, last 3 months (3 before) | Top complaint part | Recall of that part |
 |---|---|---|---|---|
 | TOYOTA|TUNDRA|2024 | 2025-04-01 | 40 (14) | ENGINE (31%) | 2025-11-06 (25V767000) |
-| BMW|X5|2024 | 2025-10-01 | 19 (9) | ELECTRONIC STABILITY CONTROL (ESC) (51%) | 2026-07-01 (26V422000) |
 | HONDA|ACCORD|2023 | 2025-01-01 | 26 (13) | ELECTRICAL SYSTEM (36%) | 2025-11-13 (25V785000) |
 | HONDA|PILOT|2025 | 2025-01-01 | 11 (7) | ELECTRICAL SYSTEM (32%) | 2025-01-23 (25V031000) |
 | TOYOTA|TUNDRA|2023 | 2025-04-01 | 30 (22) | ENGINE (37%) | 2025-11-06 (25V767000) |
+| TOYOTA|COROLLA|2023 | 2025-01-01 | 9 (8) | ELECTRICAL SYSTEM (26%) | 2025-09-11 (25V595000) |

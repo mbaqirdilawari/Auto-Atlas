@@ -6,17 +6,24 @@ import numpy as np
 import polars as pl
 import pytest
 
-from src.ml.features import CATEGORICAL, FEATURE_SETS
+from src.ml.features import CATEGORICAL, FEATURE_SETS, TIMING_FEATURES
 from src.ml.train import (
+    BACKTEST_YEARS,
     SPLITS,
     TUNING_FOLDS,
+    ModelNotBetterThanRule,
+    backtest_window,
     categories_of,
+    check_beats_rules,
     check_no_overlap,
     encode,
     fit,
+    groups_of,
     metrics,
     part_match,
+    per_date_top_precision,
     predict,
+    tier_rates,
     top_k_mask,
 )
 
@@ -27,6 +34,9 @@ def test_every_configured_split_leaves_a_full_year_gap():
     check_no_overlap(SPLITS["exam_train"][1], SPLITS["exam"][0])
     for train_end, (check_start, _) in TUNING_FOLDS:
         check_no_overlap(train_end, check_start)
+    for year in BACKTEST_YEARS:
+        train_end, test_start, test_end = backtest_window(year)
+        assert train_end < test_start <= test_end
 
 
 def test_overlapping_answer_windows_are_refused():
@@ -81,6 +91,10 @@ def synthetic_table(n_cars=60, seed=0):
                     "any_fire_12m": 0,
                     "n_components_12m_rank": float(rng.uniform()),
                     "top_component_share_12m": float(rng.uniform()),
+                    "log_months_since_recall_or_launch": float(np.log1p(rng.uniform(0, 12))),
+                    "log_age_capped": float(np.log1p(min(6.0 + 3 * q, 48))),
+                    "model_recalls_12m": recent + int(rng.integers(0, 2)),
+                    "model_months_since_last_recall": float(rng.uniform(0, 60)),
                     "recall_next_12m": int(rng.uniform() < p),
                 }
             )
@@ -89,7 +103,7 @@ def synthetic_table(n_cars=60, seed=0):
 
 def test_encode_turns_categories_into_columns_and_ignores_unseen_values():
     table = synthetic_table(n_cars=6)
-    categories = categories_of(table)
+    categories = categories_of(table, CATEGORICAL)
     X, columns = encode(table, ["recalls_12m"], categories)
     assert columns[0] == "recalls_12m"
     assert X.shape == (table.height, 1 + sum(len(v) for v in categories.values()))
@@ -102,15 +116,15 @@ def test_encode_turns_categories_into_columns_and_ignores_unseen_values():
 
 
 @pytest.mark.parametrize("model_name", ["logistic_C1", "boosting_small"])
-def test_models_learn_a_real_signal(model_name):
+@pytest.mark.parametrize("set_name", ["v1_with_complaints", "v2_timing"])
+def test_models_learn_a_real_signal(model_name, set_name):
     table = synthetic_table(n_cars=150)
     train = table.filter(pl.col("cutoff") <= D(2021, 4, 1))
     test = table.filter(pl.col("cutoff") > D(2021, 4, 1))
-    categories = categories_of(train)
-    features = FEATURE_SETS["v1_with_complaints"]
 
-    model, _ = fit(model_name, features, train, categories)
-    scores = predict(model, test, features, categories)
+    model, columns, categories = fit(model_name, set_name, train)
+    scores = predict(model, test, set_name, categories)
+    assert columns[: len(FEATURE_SETS[set_name]["inputs"])] == FEATURE_SETS[set_name]["inputs"]
 
     assert scores.shape == (test.height,)
     assert ((scores >= 0) & (scores <= 1)).all()
@@ -138,3 +152,56 @@ def test_part_match_counts_recalls_of_the_complained_about_part():
     result = part_match(table, parts, min_complaints=10, n_shuffles=50)
     assert result["rows"] == 2
     assert result["match_rate"] == 0.5
+
+
+def test_version_2_has_no_make_or_body_columns():
+    table = synthetic_table(n_cars=30)
+    _, columns, categories = fit("logistic_C1", "v2_timing", table)
+    assert categories == {}
+    assert columns == TIMING_FEATURES
+
+
+def rule_row(name, ap, auc):
+    return {"rule": name, "average_precision": ap, "roc_auc": auc}
+
+
+def model_row(ap, auc):
+    return {"feature_set": "v2_timing", "model": "logistic_C1", "average_precision": ap, "roc_auc": auc}
+
+
+def test_a_model_that_beats_every_rule_passes_the_gate():
+    gate, best = check_beats_rules([model_row(0.66, 0.69)], [rule_row("a", 0.60, 0.65), rule_row("b", 0.58, 0.67)])
+    assert gate["passed"] and best["model"] == "logistic_C1"
+
+
+@pytest.mark.parametrize("model_ap, model_auc", [(0.59, 0.70), (0.66, 0.66)])
+def test_a_model_that_loses_to_a_rule_is_refused(model_ap, model_auc):
+    with pytest.raises(ModelNotBetterThanRule):
+        check_beats_rules([model_row(model_ap, model_auc)], [rule_row("a", 0.60, 0.65), rule_row("b", 0.58, 0.67)])
+
+
+def test_top_precision_is_ranked_within_each_date():
+    # Date 1: the top car was recalled. Date 2: the top car wasn't.
+    y = [1, 0, 0, 0, 1, 0]
+    scores = [0.9, 0.1, 0.2, 0.3, 0.1, 0.2]
+    dates = ["d1", "d1", "d1", "d2", "d2", "d2"]
+    assert per_date_top_precision(y, scores, dates, share=0.34) == pytest.approx(0.5)
+
+
+def test_tier_rates_rank_within_each_date():
+    rows = pl.DataFrame(
+        {
+            "cutoff": [D(2025, 1, 1)] * 20,
+            "recall_next_12m": [1, 1, 1] + [1, 0] * 3 + [0] * 11,
+        }
+    )
+    scores = np.linspace(1, 0, 20)  # already sorted from riskiest to safest
+    rates = tier_rates(rows, scores)
+    assert rates["High"]["rows"] == 3 and rates["High"]["recall_rate"] == 1.0
+    assert rates["Medium"]["rows"] == 7
+    assert rates["Low"]["rows"] == 10 and rates["Low"]["recall_rate"] == 0.0
+
+
+def test_resampling_groups_put_every_model_year_together():
+    df = pl.DataFrame({"car_id": ["HONDA|CR-V|2023", "HONDA|CR-V|2024", "TOYOTA|RAV4|2023"]})
+    assert groups_of(df).tolist() == ["HONDA|CR-V", "HONDA|CR-V", "TOYOTA|RAV4"]

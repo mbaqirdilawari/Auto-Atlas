@@ -167,7 +167,7 @@ def test_adding_future_events_changes_no_feature():
     after = one_row(inputs_for(later_recalls, later), CUTOFF)
 
     features = sorted(
-        set(FEATURE_SETS["v1_with_complaints"]) | set(TIMING_FEATURES) | {"complaints_3m", "complaints_12m"}
+        set(FEATURE_SETS["v1_with_complaints"]["inputs"]) | set(TIMING_FEATURES) | {"complaints_3m", "complaints_12m"}
     )
     assert {f: before[f] for f in features} == {f: after[f] for f in features}
 

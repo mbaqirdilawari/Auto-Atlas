@@ -49,13 +49,6 @@ COMPLAINT_FEATURES = [
     "top_component_share_12m",
 ]
 
-# Version 0 has no complaint information; version 1 adds it. Comparing the
-# two answers the project's question: do owner complaints help predict recalls?
-FEATURE_SETS = {
-    "v0_no_complaints": CAR_FEATURES + RECALL_FEATURES,
-    "v1_with_complaints": CAR_FEATURES + RECALL_FEATURES + COMPLAINT_FEATURES,
-}
-
 # Version 2 inputs (audit, Nov 30, 2026). Three problems with the inputs above:
 #   * age keeps lowering the risk forever, but the recall rate stops falling
 #     after about 3 years (57% in a car's first year, about 32% from year 3),
@@ -73,6 +66,29 @@ TIMING_FEATURES = [
     "ever_recalled",
     "model_recalls_12m",
     "model_months_since_last_recall",
+]
+
+# The candidate input sets the training step compares. Each set lists its
+# numeric inputs and the category columns turned into 0/1 columns.
+#   v0 / v1  the first design (make and body type as columns), kept so the
+#            results show what changed
+#   v2       the audit's design: timing inputs only, no make or body columns,
+#            which didn't carry over from one year to the next
+# Each version is tried without and with complaints, which answers the
+# project's question: do owner complaints help predict recalls?
+FEATURE_SETS = {
+    "v0_no_complaints": {"inputs": CAR_FEATURES + RECALL_FEATURES, "categorical": CATEGORICAL},
+    "v1_with_complaints": {
+        "inputs": CAR_FEATURES + RECALL_FEATURES + COMPLAINT_FEATURES,
+        "categorical": CATEGORICAL,
+    },
+    "v2_timing": {"inputs": TIMING_FEATURES, "categorical": []},
+    "v2_timing_with_complaints": {"inputs": TIMING_FEATURES + COMPLAINT_FEATURES, "categorical": []},
+}
+# Pairs that differ only by the complaint inputs: (with, without).
+COMPLAINT_PAIRS = [
+    ("v1_with_complaints", "v0_no_complaints"),
+    ("v2_timing_with_complaints", "v2_timing"),
 ]
 
 FEATURES_FILE = ML_DIR / "recall_features.parquet"

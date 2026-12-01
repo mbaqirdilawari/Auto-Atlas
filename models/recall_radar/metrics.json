@@ -1,5 +1,5 @@
 {
-  "model_version": "v0-logistic_C1-data20261112",
+  "model_version": "v2-logistic_C1-data20261112",
   "horizon_months": 12,
   "data_end": "2026-11-12",
   "links": {
@@ -12,23 +12,13 @@
     "cars_with_a_complaint": 482,
     "data_end": "2026-11-12",
     "linked_campaigns_by_starter": {
-      "MFR": 530,
-      "NHTSA": 19
+      "NHTSA": 19,
+      "MFR": 530
     },
     "rows": 9058,
     "positive_rows": 4037,
     "first_cutoff": "2019-07-01",
     "last_cutoff": "2025-10-01"
-  },
-  "splits": {
-    "exam_train": [
-      null,
-      "2023-10-01"
-    ],
-    "exam": [
-      "2025-01-01",
-      "2025-10-01"
-    ]
   },
   "tuning_folds": [
     [
@@ -53,6 +43,16 @@
       ]
     ]
   ],
+  "splits": {
+    "exam_train": [
+      null,
+      "2023-10-01"
+    ],
+    "exam": [
+      "2025-01-01",
+      "2025-10-01"
+    ]
+  },
   "rows": {
     "exam_train": 4766,
     "exam": 2236,
@@ -64,7 +64,7 @@
       "model": "logistic_C0.05",
       "average_precision": 0.6386,
       "roc_auc": 0.6617,
-      "precision_top15": 0.6893,
+      "precision_top15_per_date": 0.6996,
       "per_year_average_precision": [
         0.6412,
         0.6585,
@@ -76,7 +76,7 @@
       "model": "logistic_C1",
       "average_precision": 0.6414,
       "roc_auc": 0.6614,
-      "precision_top15": 0.6803,
+      "precision_top15_per_date": 0.6881,
       "per_year_average_precision": [
         0.6377,
         0.6743,
@@ -88,7 +88,7 @@
       "model": "boosting_small",
       "average_precision": 0.628,
       "roc_auc": 0.6448,
-      "precision_top15": 0.6855,
+      "precision_top15_per_date": 0.7075,
       "per_year_average_precision": [
         0.5687,
         0.6757,
@@ -100,7 +100,7 @@
       "model": "boosting_medium",
       "average_precision": 0.636,
       "roc_auc": 0.6523,
-      "precision_top15": 0.706,
+      "precision_top15_per_date": 0.7343,
       "per_year_average_precision": [
         0.6352,
         0.6471,
@@ -112,7 +112,7 @@
       "model": "boosting_large",
       "average_precision": 0.6372,
       "roc_auc": 0.6576,
-      "precision_top15": 0.7201,
+      "precision_top15_per_date": 0.7231,
       "per_year_average_precision": [
         0.6497,
         0.6348,
@@ -124,7 +124,7 @@
       "model": "logistic_C0.05",
       "average_precision": 0.6286,
       "roc_auc": 0.6516,
-      "precision_top15": 0.6693,
+      "precision_top15_per_date": 0.6743,
       "per_year_average_precision": [
         0.6282,
         0.645,
@@ -136,7 +136,7 @@
       "model": "logistic_C1",
       "average_precision": 0.6364,
       "roc_auc": 0.6599,
-      "precision_top15": 0.6897,
+      "precision_top15_per_date": 0.6909,
       "per_year_average_precision": [
         0.641,
         0.6589,
@@ -148,7 +148,7 @@
       "model": "boosting_small",
       "average_precision": 0.6237,
       "roc_auc": 0.6491,
-      "precision_top15": 0.6902,
+      "precision_top15_per_date": 0.6996,
       "per_year_average_precision": [
         0.5636,
         0.6655,
@@ -160,7 +160,7 @@
       "model": "boosting_medium",
       "average_precision": 0.6255,
       "roc_auc": 0.6553,
-      "precision_top15": 0.7058,
+      "precision_top15_per_date": 0.7184,
       "per_year_average_precision": [
         0.6272,
         0.6491,
@@ -172,21 +172,186 @@
       "model": "boosting_large",
       "average_precision": 0.6259,
       "roc_auc": 0.6532,
-      "precision_top15": 0.6797,
+      "precision_top15_per_date": 0.6844,
       "per_year_average_precision": [
         0.6305,
         0.6422,
         0.605
       ]
+    },
+    {
+      "feature_set": "v2_timing",
+      "model": "logistic_C0.05",
+      "average_precision": 0.6596,
+      "roc_auc": 0.6835,
+      "precision_top15_per_date": 0.7206,
+      "per_year_average_precision": [
+        0.6931,
+        0.6698,
+        0.616
+      ]
+    },
+    {
+      "feature_set": "v2_timing",
+      "model": "logistic_C1",
+      "average_precision": 0.6607,
+      "roc_auc": 0.6873,
+      "precision_top15_per_date": 0.7243,
+      "per_year_average_precision": [
+        0.6945,
+        0.6721,
+        0.6155
+      ]
+    },
+    {
+      "feature_set": "v2_timing",
+      "model": "boosting_small",
+      "average_precision": 0.6455,
+      "roc_auc": 0.6657,
+      "precision_top15_per_date": 0.7289,
+      "per_year_average_precision": [
+        0.6123,
+        0.6673,
+        0.657
+      ]
+    },
+    {
+      "feature_set": "v2_timing",
+      "model": "boosting_medium",
+      "average_precision": 0.6479,
+      "roc_auc": 0.6704,
+      "precision_top15_per_date": 0.7201,
+      "per_year_average_precision": [
+        0.6354,
+        0.6593,
+        0.6489
+      ]
+    },
+    {
+      "feature_set": "v2_timing",
+      "model": "boosting_large",
+      "average_precision": 0.6526,
+      "roc_auc": 0.6765,
+      "precision_top15_per_date": 0.7295,
+      "per_year_average_precision": [
+        0.6611,
+        0.6603,
+        0.6363
+      ]
+    },
+    {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "logistic_C0.05",
+      "average_precision": 0.6371,
+      "roc_auc": 0.6566,
+      "precision_top15_per_date": 0.7045,
+      "per_year_average_precision": [
+        0.6684,
+        0.6431,
+        0.5998
+      ]
+    },
+    {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "logistic_C1",
+      "average_precision": 0.6466,
+      "roc_auc": 0.6683,
+      "precision_top15_per_date": 0.711,
+      "per_year_average_precision": [
+        0.6924,
+        0.647,
+        0.6004
+      ]
+    },
+    {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "boosting_small",
+      "average_precision": 0.6384,
+      "roc_auc": 0.6652,
+      "precision_top15_per_date": 0.7025,
+      "per_year_average_precision": [
+        0.6104,
+        0.6669,
+        0.6379
+      ]
+    },
+    {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "boosting_medium",
+      "average_precision": 0.6255,
+      "roc_auc": 0.6583,
+      "precision_top15_per_date": 0.6672,
+      "per_year_average_precision": [
+        0.591,
+        0.6584,
+        0.6271
+      ]
+    },
+    {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "boosting_large",
+      "average_precision": 0.6281,
+      "roc_auc": 0.6556,
+      "precision_top15_per_date": 0.6851,
+      "per_year_average_precision": [
+        0.6446,
+        0.6297,
+        0.61
+      ]
     }
   ],
-  "chosen": {
+  "tuning_rules": [
+    {
+      "rule": "baseline_newest_recall_or_launch",
+      "average_precision": 0.5822,
+      "roc_auc": 0.6528,
+      "precision_top15_per_date": 0.6025,
+      "per_year_average_precision": [
+        0.6102,
+        0.5391,
+        0.5974
+      ]
+    },
+    {
+      "rule": "baseline_recent_recalls",
+      "average_precision": 0.5992,
+      "roc_auc": 0.6055,
+      "precision_top15_per_date": 0.7086,
+      "per_year_average_precision": [
+        0.6384,
+        0.6026,
+        0.5566
+      ]
+    },
+    {
+      "rule": "baseline_most_complaints_6m",
+      "average_precision": 0.5386,
+      "roc_auc": 0.5466,
+      "precision_top15_per_date": 0.5834,
+      "per_year_average_precision": [
+        0.4981,
+        0.4729,
+        0.6449
+      ]
+    }
+  ],
+  "gate": {
+    "model": "v2_timing:logistic_C1",
+    "model_average_precision": 0.6607,
+    "model_roc_auc": 0.6873,
+    "best_rule_by_average_precision": "baseline_recent_recalls",
+    "rule_average_precision": 0.5992,
+    "best_rule_by_roc_auc": "baseline_newest_recall_or_launch",
+    "rule_roc_auc": 0.6528,
+    "passed": true
+  },
+  "chosen_per_feature_set": {
     "v0_no_complaints": {
       "feature_set": "v0_no_complaints",
       "model": "logistic_C1",
       "average_precision": 0.6414,
       "roc_auc": 0.6614,
-      "precision_top15": 0.6803,
+      "precision_top15_per_date": 0.6881,
       "per_year_average_precision": [
         0.6377,
         0.6743,
@@ -198,32 +363,370 @@
       "model": "logistic_C1",
       "average_precision": 0.6364,
       "roc_auc": 0.6599,
-      "precision_top15": 0.6897,
+      "precision_top15_per_date": 0.6909,
       "per_year_average_precision": [
         0.641,
         0.6589,
         0.6094
       ]
+    },
+    "v2_timing": {
+      "feature_set": "v2_timing",
+      "model": "logistic_C1",
+      "average_precision": 0.6607,
+      "roc_auc": 0.6873,
+      "precision_top15_per_date": 0.7243,
+      "per_year_average_precision": [
+        0.6945,
+        0.6721,
+        0.6155
+      ]
+    },
+    "v2_timing_with_complaints": {
+      "feature_set": "v2_timing_with_complaints",
+      "model": "logistic_C1",
+      "average_precision": 0.6466,
+      "roc_auc": 0.6683,
+      "precision_top15_per_date": 0.711,
+      "per_year_average_precision": [
+        0.6924,
+        0.647,
+        0.6004
+      ]
     }
   },
+  "backtest": [
+    {
+      "year": 2021,
+      "rows": 956,
+      "base_rate": 0.522,
+      "train_rows": 300,
+      "results": {
+        "model": {
+          "rows": 956,
+          "base_rate": 0.522,
+          "average_precision": 0.6945,
+          "roc_auc": 0.6954,
+          "precision_top15": 0.7832,
+          "recall_top15": 0.2244,
+          "lift_top15": 1.501,
+          "precision_top15_per_date": 0.7576
+        },
+        "baseline_newest_recall_or_launch": {
+          "rows": 956,
+          "base_rate": 0.522,
+          "average_precision": 0.6102,
+          "roc_auc": 0.6597,
+          "precision_top15": 0.5524,
+          "recall_top15": 0.1583,
+          "lift_top15": 1.058,
+          "precision_top15_per_date": 0.5864
+        },
+        "baseline_recent_recalls": {
+          "rows": 956,
+          "base_rate": 0.522,
+          "average_precision": 0.6384,
+          "roc_auc": 0.6214,
+          "precision_top15": 0.7343,
+          "recall_top15": 0.2104,
+          "lift_top15": 1.407,
+          "precision_top15_per_date": 0.7344
+        },
+        "baseline_most_complaints_6m": {
+          "rows": 956,
+          "base_rate": 0.522,
+          "average_precision": 0.4981,
+          "roc_auc": 0.464,
+          "precision_top15": 0.4545,
+          "recall_top15": 0.1303,
+          "lift_top15": 0.871,
+          "precision_top15_per_date": 0.428
+        }
+      },
+      "tiers": {
+        "Low": {
+          "rows": 476,
+          "recall_rate": 0.3676
+        },
+        "Medium": {
+          "rows": 334,
+          "recall_rate": 0.6317
+        },
+        "High": {
+          "rows": 146,
+          "recall_rate": 0.774
+        }
+      }
+    },
+    {
+      "year": 2022,
+      "rows": 1332,
+      "base_rate": 0.4535,
+      "train_rows": 973,
+      "results": {
+        "model": {
+          "rows": 1332,
+          "base_rate": 0.4535,
+          "average_precision": 0.6721,
+          "roc_auc": 0.7127,
+          "precision_top15": 0.73,
+          "recall_top15": 0.2417,
+          "lift_top15": 1.61,
+          "precision_top15_per_date": 0.7504
+        },
+        "baseline_newest_recall_or_launch": {
+          "rows": 1332,
+          "base_rate": 0.4535,
+          "average_precision": 0.5391,
+          "roc_auc": 0.6414,
+          "precision_top15": 0.595,
+          "recall_top15": 0.197,
+          "lift_top15": 1.312,
+          "precision_top15_per_date": 0.6176
+        },
+        "baseline_recent_recalls": {
+          "rows": 1332,
+          "base_rate": 0.4535,
+          "average_precision": 0.6026,
+          "roc_auc": 0.6333,
+          "precision_top15": 0.72,
+          "recall_top15": 0.2384,
+          "lift_top15": 1.588,
+          "precision_top15_per_date": 0.7272
+        },
+        "baseline_most_complaints_6m": {
+          "rows": 1332,
+          "base_rate": 0.4535,
+          "average_precision": 0.4729,
+          "roc_auc": 0.5288,
+          "precision_top15": 0.505,
+          "recall_top15": 0.1672,
+          "lift_top15": 1.114,
+          "precision_top15_per_date": 0.5072
+        }
+      },
+      "tiers": {
+        "Medium": {
+          "rows": 466,
+          "recall_rate": 0.5622
+        },
+        "Low": {
+          "rows": 664,
+          "recall_rate": 0.2922
+        },
+        "High": {
+          "rows": 202,
+          "recall_rate": 0.7327
+        }
+      }
+    },
+    {
+      "year": 2023,
+      "rows": 1696,
+      "base_rate": 0.4758,
+      "train_rows": 2025,
+      "results": {
+        "model": {
+          "rows": 1696,
+          "base_rate": 0.4758,
+          "average_precision": 0.6155,
+          "roc_auc": 0.6537,
+          "precision_top15": 0.6732,
+          "recall_top15": 0.2119,
+          "lift_top15": 1.415,
+          "precision_top15_per_date": 0.665
+        },
+        "baseline_newest_recall_or_launch": {
+          "rows": 1696,
+          "base_rate": 0.4758,
+          "average_precision": 0.5974,
+          "roc_auc": 0.6573,
+          "precision_top15": 0.6693,
+          "recall_top15": 0.2107,
+          "lift_top15": 1.407,
+          "precision_top15_per_date": 0.6034
+        },
+        "baseline_recent_recalls": {
+          "rows": 1696,
+          "base_rate": 0.4758,
+          "average_precision": 0.5566,
+          "roc_auc": 0.5617,
+          "precision_top15": 0.6457,
+          "recall_top15": 0.2032,
+          "lift_top15": 1.357,
+          "precision_top15_per_date": 0.6642
+        },
+        "baseline_most_complaints_6m": {
+          "rows": 1696,
+          "base_rate": 0.4758,
+          "average_precision": 0.6449,
+          "roc_auc": 0.6469,
+          "precision_top15": 0.8189,
+          "recall_top15": 0.2577,
+          "lift_top15": 1.721,
+          "precision_top15_per_date": 0.815
+        }
+      },
+      "tiers": {
+        "Low": {
+          "rows": 846,
+          "recall_rate": 0.3759
+        },
+        "Medium": {
+          "rows": 594,
+          "recall_rate": 0.537
+        },
+        "High": {
+          "rows": 256,
+          "recall_rate": 0.6641
+        }
+      }
+    },
+    {
+      "year": 2024,
+      "rows": 2056,
+      "base_rate": 0.3196,
+      "train_rows": 3449,
+      "results": {
+        "model": {
+          "rows": 2056,
+          "base_rate": 0.3196,
+          "average_precision": 0.5633,
+          "roc_auc": 0.7332,
+          "precision_top15": 0.6299,
+          "recall_top15": 0.2953,
+          "lift_top15": 1.971,
+          "precision_top15_per_date": 0.6524
+        },
+        "baseline_newest_recall_or_launch": {
+          "rows": 2056,
+          "base_rate": 0.3196,
+          "average_precision": 0.4595,
+          "roc_auc": 0.7022,
+          "precision_top15": 0.4903,
+          "recall_top15": 0.2298,
+          "lift_top15": 1.534,
+          "precision_top15_per_date": 0.5595
+        },
+        "baseline_recent_recalls": {
+          "rows": 2056,
+          "base_rate": 0.3196,
+          "average_precision": 0.4697,
+          "roc_auc": 0.6288,
+          "precision_top15": 0.5325,
+          "recall_top15": 0.2496,
+          "lift_top15": 1.666,
+          "precision_top15_per_date": 0.5369
+        },
+        "baseline_most_complaints_6m": {
+          "rows": 2056,
+          "base_rate": 0.3196,
+          "average_precision": 0.4393,
+          "roc_auc": 0.6269,
+          "precision_top15": 0.5227,
+          "recall_top15": 0.2451,
+          "lift_top15": 1.636,
+          "precision_top15_per_date": 0.5357
+        }
+      },
+      "tiers": {
+        "High": {
+          "rows": 310,
+          "recall_rate": 0.6484
+        },
+        "Low": {
+          "rows": 1026,
+          "recall_rate": 0.1754
+        },
+        "Medium": {
+          "rows": 720,
+          "recall_rate": 0.3833
+        }
+      }
+    },
+    {
+      "year": 2025,
+      "rows": 2236,
+      "base_rate": 0.4508,
+      "train_rows": 5235,
+      "results": {
+        "model": {
+          "rows": 2236,
+          "base_rate": 0.4508,
+          "average_precision": 0.59,
+          "roc_auc": 0.6816,
+          "precision_top15": 0.594,
+          "recall_top15": 0.1974,
+          "lift_top15": 1.318,
+          "precision_top15_per_date": 0.6071
+        },
+        "baseline_newest_recall_or_launch": {
+          "rows": 2236,
+          "base_rate": 0.4508,
+          "average_precision": 0.612,
+          "roc_auc": 0.6816,
+          "precision_top15": 0.6507,
+          "recall_top15": 0.2163,
+          "lift_top15": 1.444,
+          "precision_top15_per_date": 0.6518
+        },
+        "baseline_recent_recalls": {
+          "rows": 2236,
+          "base_rate": 0.4508,
+          "average_precision": 0.5317,
+          "roc_auc": 0.594,
+          "precision_top15": 0.5701,
+          "recall_top15": 0.1895,
+          "lift_top15": 1.265,
+          "precision_top15_per_date": 0.6101
+        },
+        "baseline_most_complaints_6m": {
+          "rows": 2236,
+          "base_rate": 0.4508,
+          "average_precision": 0.4775,
+          "roc_auc": 0.5254,
+          "precision_top15": 0.5254,
+          "recall_top15": 0.1746,
+          "lift_top15": 1.165,
+          "precision_top15_per_date": 0.5268
+        }
+      },
+      "tiers": {
+        "Low": {
+          "rows": 1116,
+          "recall_rate": 0.3065
+        },
+        "High": {
+          "rows": 336,
+          "recall_rate": 0.6071
+        },
+        "Medium": {
+          "rows": 784,
+          "recall_rate": 0.5893
+        }
+      }
+    }
+  ],
   "exam": {
     "rows": 2236,
     "base_rate": 0.4508,
-    "average_precision": 0.5536,
-    "roc_auc": 0.651,
-    "precision_top15": 0.5134,
-    "recall_top15": 0.1706,
-    "lift_top15": 1.139
+    "average_precision": 0.5929,
+    "roc_auc": 0.6845,
+    "precision_top15": 0.6179,
+    "recall_top15": 0.2054,
+    "lift_top15": 1.371,
+    "precision_top15_per_date": 0.6131
   },
   "exam_results": {
-    "baseline_most_complaints_6m": {
+    "baseline_newest_recall_or_launch": {
       "rows": 2236,
       "base_rate": 0.4508,
-      "average_precision": 0.4775,
-      "roc_auc": 0.5254,
-      "precision_top15": 0.5254,
-      "recall_top15": 0.1746,
-      "lift_top15": 1.165
+      "average_precision": 0.612,
+      "roc_auc": 0.6816,
+      "precision_top15": 0.6507,
+      "recall_top15": 0.2163,
+      "lift_top15": 1.444,
+      "precision_top15_per_date": 0.6518
     },
     "baseline_recent_recalls": {
       "rows": 2236,
@@ -232,7 +735,18 @@
       "roc_auc": 0.594,
       "precision_top15": 0.5701,
       "recall_top15": 0.1895,
-      "lift_top15": 1.265
+      "lift_top15": 1.265,
+      "precision_top15_per_date": 0.6101
+    },
+    "baseline_most_complaints_6m": {
+      "rows": 2236,
+      "base_rate": 0.4508,
+      "average_precision": 0.4775,
+      "roc_auc": 0.5254,
+      "precision_top15": 0.5254,
+      "recall_top15": 0.1746,
+      "lift_top15": 1.165,
+      "precision_top15_per_date": 0.5268
     },
     "v0_no_complaints:logistic_C1": {
       "rows": 2236,
@@ -241,7 +755,8 @@
       "roc_auc": 0.651,
       "precision_top15": 0.5134,
       "recall_top15": 0.1706,
-      "lift_top15": 1.139
+      "lift_top15": 1.139,
+      "precision_top15_per_date": 0.5179
     },
     "v1_with_complaints:logistic_C1": {
       "rows": 2236,
@@ -250,157 +765,164 @@
       "roc_auc": 0.6505,
       "precision_top15": 0.5493,
       "recall_top15": 0.1825,
-      "lift_top15": 1.218
+      "lift_top15": 1.218,
+      "precision_top15_per_date": 0.5417
+    },
+    "v2_timing:logistic_C1": {
+      "rows": 2236,
+      "base_rate": 0.4508,
+      "average_precision": 0.5929,
+      "roc_auc": 0.6845,
+      "precision_top15": 0.6179,
+      "recall_top15": 0.2054,
+      "lift_top15": 1.371,
+      "precision_top15_per_date": 0.6131
+    },
+    "v2_timing_with_complaints:logistic_C1": {
+      "rows": 2236,
+      "base_rate": 0.4508,
+      "average_precision": 0.5729,
+      "roc_auc": 0.6529,
+      "precision_top15": 0.603,
+      "recall_top15": 0.2004,
+      "lift_top15": 1.338,
+      "precision_top15_per_date": 0.628
     }
   },
   "comparisons": {
-    "v1 vs v0": {
+    "v1_with_complaints vs v0_no_complaints (do complaints help?)": {
       "roc_auc_diff": -0.0005,
       "roc_auc_diff_95ci": [
-        -0.0057,
-        0.0045
+        -0.0071,
+        0.0068
       ],
-      "average_precision_diff": -0.0004,
+      "average_precision_diff": -0.0006,
       "average_precision_diff_95ci": [
-        -0.007,
-        0.0056
+        -0.0082,
+        0.007
       ],
-      "precision_top15_diff": 0.0283,
+      "precision_top15_diff": 0.026,
       "precision_top15_diff_95ci": [
-        0.003,
-        0.0537
+        0.0,
+        0.0556
       ]
     },
-    "final model vs baseline_most_complaints_6m": {
-      "roc_auc_diff": 0.1239,
+    "v2_timing_with_complaints vs v2_timing (do complaints help?)": {
+      "roc_auc_diff": -0.032,
       "roc_auc_diff_95ci": [
-        0.0798,
-        0.1716
+        -0.0619,
+        -0.0017
       ],
-      "average_precision_diff": 0.0731,
+      "average_precision_diff": -0.0204,
       "average_precision_diff_95ci": [
-        0.0315,
-        0.1183
+        -0.0469,
+        0.0096
       ],
-      "precision_top15_diff": -0.0162,
+      "precision_top15_diff": -0.0086,
       "precision_top15_diff_95ci": [
-        -0.1075,
-        0.0866
+        -0.0691,
+        0.0478
+      ]
+    },
+    "final model vs baseline_newest_recall_or_launch": {
+      "roc_auc_diff": 0.003,
+      "roc_auc_diff_95ci": [
+        -0.0227,
+        0.0298
+      ],
+      "average_precision_diff": -0.0183,
+      "average_precision_diff_95ci": [
+        -0.0453,
+        0.009
+      ],
+      "precision_top15_diff": -0.0311,
+      "precision_top15_diff_95ci": [
+        -0.0942,
+        0.0284
       ]
     },
     "final model vs baseline_recent_recalls": {
-      "roc_auc_diff": 0.0561,
+      "roc_auc_diff": 0.0901,
       "roc_auc_diff_95ci": [
-        0.0145,
-        0.0994
+        0.0528,
+        0.1284
       ],
-      "average_precision_diff": 0.0204,
+      "average_precision_diff": 0.0606,
       "average_precision_diff_95ci": [
-        -0.0172,
-        0.0585
+        0.0351,
+        0.0873
       ],
-      "precision_top15_diff": -0.0651,
+      "precision_top15_diff": 0.0338,
       "precision_top15_diff_95ci": [
-        -0.1434,
-        0.0149
+        -0.0345,
+        0.0937
+      ]
+    },
+    "final model vs baseline_most_complaints_6m": {
+      "roc_auc_diff": 0.1598,
+      "roc_auc_diff_95ci": [
+        0.0989,
+        0.2208
+      ],
+      "average_precision_diff": 0.1151,
+      "average_precision_diff_95ci": [
+        0.0522,
+        0.1759
+      ],
+      "precision_top15_diff": 0.0926,
+      "precision_top15_diff_95ci": [
+        -0.0201,
+        0.2043
+      ]
+    },
+    "final model vs first design (v0)": {
+      "roc_auc_diff": 0.0338,
+      "roc_auc_diff_95ci": [
+        -0.0058,
+        0.0747
+      ],
+      "average_precision_diff": 0.0393,
+      "average_precision_diff_95ci": [
+        0.0009,
+        0.079
+      ],
+      "precision_top15_diff": 0.0994,
+      "precision_top15_diff_95ci": [
+        0.0154,
+        0.1862
       ]
     }
   },
   "importance": [
     {
-      "input": "age_months",
-      "drop_in_average_precision": 0.0616,
-      "std": 0.0055
-    },
-    {
-      "input": "is_hybrid",
-      "drop_in_average_precision": 0.0419,
+      "input": "log_age_capped",
+      "drop_in_average_precision": 0.0237,
       "std": 0.0046
     },
     {
-      "input": "body_type=pickup",
-      "drop_in_average_precision": 0.0064,
-      "std": 0.003
-    },
-    {
-      "input": "make=AUDI",
-      "drop_in_average_precision": 0.0061,
-      "std": 0.0009
-    },
-    {
-      "input": "body_type=car",
-      "drop_in_average_precision": 0.006,
-      "std": 0.0022
-    },
-    {
-      "input": "body_type=two_seater",
-      "drop_in_average_precision": 0.0058,
-      "std": 0.0013
-    },
-    {
       "input": "recalls_12m",
-      "drop_in_average_precision": 0.005,
-      "std": 0.0025
+      "drop_in_average_precision": 0.0156,
+      "std": 0.0108
     },
     {
-      "input": "body_type=suv",
-      "drop_in_average_precision": 0.004,
-      "std": 0.0024
+      "input": "model_months_since_last_recall",
+      "drop_in_average_precision": 0.0147,
+      "std": 0.0041
     },
     {
-      "input": "body_type=van",
-      "drop_in_average_precision": 0.0038,
-      "std": 0.0016
-    },
-    {
-      "input": "n_variants",
-      "drop_in_average_precision": 0.0022,
-      "std": 0.0042
-    },
-    {
-      "input": "make=HONDA",
-      "drop_in_average_precision": 0.001,
+      "input": "log_months_since_recall_or_launch",
+      "drop_in_average_precision": 0.0089,
       "std": 0.0032
-    },
-    {
-      "input": "months_since_last_recall_or_launch",
-      "drop_in_average_precision": 0.0005,
-      "std": 0.0001
     },
     {
       "input": "ever_recalled",
-      "drop_in_average_precision": -0.0011,
-      "std": 0.0021
+      "drop_in_average_precision": 0.0,
+      "std": 0.0001
     },
     {
-      "input": "make=BMW",
-      "drop_in_average_precision": -0.0012,
-      "std": 0.0006
-    },
-    {
-      "input": "make=PORSCHE",
-      "drop_in_average_precision": -0.0021,
-      "std": 0.0006
-    },
-    {
-      "input": "recalls_total",
-      "drop_in_average_precision": -0.0027,
-      "std": 0.0008
-    },
-    {
-      "input": "make=LEXUS",
-      "drop_in_average_precision": -0.0089,
-      "std": 0.0032
-    },
-    {
-      "input": "make=TOYOTA",
-      "drop_in_average_precision": -0.0171,
-      "std": 0.0026
-    },
-    {
-      "input": "make=MERCEDES-BENZ",
-      "drop_in_average_precision": -0.0316,
-      "std": 0.0042
+      "input": "model_recalls_12m",
+      "drop_in_average_precision": -0.0039,
+      "std": 0.0007
     }
   ],
   "complaint_signal_by_starter": [
@@ -472,15 +994,87 @@
     ]
   },
   "final_model": {
-    "feature_set": "v0_no_complaints",
+    "feature_set": "v2_timing",
     "model": "logistic_C1",
     "trained_through_cutoff": "2025-10-01"
+  },
+  "tier_track_record": {
+    "2021": {
+      "Low": {
+        "rows": 476,
+        "recall_rate": 0.3676
+      },
+      "Medium": {
+        "rows": 334,
+        "recall_rate": 0.6317
+      },
+      "High": {
+        "rows": 146,
+        "recall_rate": 0.774
+      }
+    },
+    "2022": {
+      "Medium": {
+        "rows": 466,
+        "recall_rate": 0.5622
+      },
+      "Low": {
+        "rows": 664,
+        "recall_rate": 0.2922
+      },
+      "High": {
+        "rows": 202,
+        "recall_rate": 0.7327
+      }
+    },
+    "2023": {
+      "Low": {
+        "rows": 846,
+        "recall_rate": 0.3759
+      },
+      "Medium": {
+        "rows": 594,
+        "recall_rate": 0.537
+      },
+      "High": {
+        "rows": 256,
+        "recall_rate": 0.6641
+      }
+    },
+    "2024": {
+      "High": {
+        "rows": 310,
+        "recall_rate": 0.6484
+      },
+      "Low": {
+        "rows": 1026,
+        "recall_rate": 0.1754
+      },
+      "Medium": {
+        "rows": 720,
+        "recall_rate": 0.3833
+      }
+    },
+    "2025": {
+      "Low": {
+        "rows": 1116,
+        "recall_rate": 0.3065
+      },
+      "High": {
+        "rows": 336,
+        "recall_rate": 0.6071
+      },
+      "Medium": {
+        "rows": 784,
+        "recall_rate": 0.5893
+      }
+    }
   },
   "examples": [
     {
       "car_id": "TOYOTA|TUNDRA|2024",
       "cutoff": "2025-04-01",
-      "score_v0": 0.847,
+      "score_final": 0.5968,
       "complaints_3m": 40,
       "complaints_prev_3m": 14,
       "top_component_12m": "ENGINE",
@@ -489,20 +1083,9 @@
       "matching_recall_campaign": "25V767000"
     },
     {
-      "car_id": "BMW|X5|2024",
-      "cutoff": "2025-10-01",
-      "score_v0": 0.7189,
-      "complaints_3m": 19,
-      "complaints_prev_3m": 9,
-      "top_component_12m": "ELECTRONIC STABILITY CONTROL (ESC)",
-      "top_component_share_12m": 0.506,
-      "matching_recall_date": "2026-07-01",
-      "matching_recall_campaign": "26V422000"
-    },
-    {
       "car_id": "HONDA|ACCORD|2023",
       "cutoff": "2025-01-01",
-      "score_v0": 0.7011,
+      "score_final": 0.6106,
       "complaints_3m": 26,
       "complaints_prev_3m": 13,
       "top_component_12m": "ELECTRICAL SYSTEM",
@@ -513,7 +1096,7 @@
     {
       "car_id": "HONDA|PILOT|2025",
       "cutoff": "2025-01-01",
-      "score_v0": 0.7875,
+      "score_final": 0.6461,
       "complaints_3m": 11,
       "complaints_prev_3m": 7,
       "top_component_12m": "ELECTRICAL SYSTEM",
@@ -524,13 +1107,24 @@
     {
       "car_id": "TOYOTA|TUNDRA|2023",
       "cutoff": "2025-04-01",
-      "score_v0": 0.7184,
+      "score_final": 0.5596,
       "complaints_3m": 30,
       "complaints_prev_3m": 22,
       "top_component_12m": "ENGINE",
       "top_component_share_12m": 0.3704,
       "matching_recall_date": "2025-11-06",
       "matching_recall_campaign": "25V767000"
+    },
+    {
+      "car_id": "TOYOTA|COROLLA|2023",
+      "cutoff": "2025-01-01",
+      "score_final": 0.6755,
+      "complaints_3m": 9,
+      "complaints_prev_3m": 8,
+      "top_component_12m": "ELECTRICAL SYSTEM",
+      "top_component_share_12m": 0.2609,
+      "matching_recall_date": "2025-09-11",
+      "matching_recall_campaign": "25V595000"
     }
   ]
 }
