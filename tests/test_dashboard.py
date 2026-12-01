@@ -648,3 +648,15 @@ def test_cost_race_at_no_gas_change_equals_the_database_for_every_car(sample_db)
             assert race[race.year == 5].total.iloc[0] == 5 * db
             for r in t.dropna(subset=["annual_fuel_cost"]).itertuples():
                 assert ui.car_yearly_cost(t, miles, trim_id=r.epa_id) == r.annual_fuel_cost
+
+
+# --- Home (docs/dashboard_design.md, build step 3) -------------------------------------
+def test_home_eyebrow_is_computed_from_the_car_list():
+    cars = pd.DataFrame({"make": ["TOYOTA", "TOYOTA", "HONDA"], "model_year": [2020, 2025, 2023]})
+    assert ui.home_eyebrow(cars) == "3 cars · 2 makes · 2020–2025 models"
+    assert ui.home_eyebrow(cars.iloc[:1]) == "1 car · 1 make · 2020 models"
+
+
+def test_the_clay_car_drawing_uses_the_clay_color():
+    svg = (ROOT / "dashboard" / "static" / "clay-car.svg").read_text()
+    assert "#D3D1C7" in svg and "<script" not in svg

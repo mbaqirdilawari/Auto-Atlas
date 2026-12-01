@@ -616,20 +616,38 @@ def start_comparison(vehicle_ids):
     st.switch_page("views/compare.py")
 
 
-def car_search_and_popular(labels, key):
-    """The car search (up to 4), a "Compare" button and the popular comparisons."""
+def car_search(labels, key):
+    """The car search (up to 4 cars) and a primary "Compare" button."""
     picked = st.multiselect("Find cars to compare", list(labels), key=f"{key}_search", format_func=labels.get,
                             max_selections=MAX_SHORTLIST, placeholder="Try: 2021 Toyota RAV4",
                             label_visibility="collapsed")
     if st.button("Compare", type="primary", key=f"{key}_go", disabled=not picked):
         start_comparison(picked)
+
+
+def popular_buttons(labels, key):
+    """One button per popular comparison: fills the shortlist and opens Compare."""
     pairs = popular_comparisons(set(labels))
-    if pairs:
-        st.html('<div class="aa-small" style="margin-top:16px">Popular comparisons</div>')
-        with st.container(horizontal=True, key=f"{key}_popular"):
-            for a, b in pairs:
-                if st.button(f"{labels[a]} vs {labels[b]}", key=f"{key}_pop_{a}_{b}"):
-                    start_comparison([a, b])
+    if not pairs:
+        return
+    st.html('<div class="aa-small" style="margin-top:16px">Popular comparisons</div>')
+    with st.container(horizontal=True, key=f"{key}_popular"):
+        for a, b in pairs:
+            if st.button(f"{labels[a]} vs {labels[b]}", key=f"{key}_pop_{a}_{b}"):
+                start_comparison([a, b])
+
+
+def car_search_and_popular(labels, key):
+    car_search(labels, key)
+    popular_buttons(labels, key)
+
+
+def home_eyebrow(vehicles):
+    """'560 cars · 7 makes · 2020–2025 models', computed from the car list."""
+    years = vehicles["model_year"]
+    span = f"{years.min()}" if years.min() == years.max() else f"{years.min()}–{years.max()}"
+    cars, makes = len(vehicles), vehicles["make"].nunique()
+    return f"{cars:,} car{'s' if cars != 1 else ''} · {makes} make{'s' if makes != 1 else ''} · {span} models"
 
 
 # --- Compare: recall history sentence ----------------------------------------------
@@ -795,6 +813,11 @@ CSS = f"""
 .aa-small {{ font-size: 12px; color: {INK_2}; font-variant-numeric: tabular-nums; }}
 .aa-foot-line {{ font-size: 12px; color: {INK_2}; line-height: 1.6; font-variant-numeric: tabular-nums; }}
 .aa-foot-line a {{ color: {ACCENT}; }}
+.aa-eyebrow {{ font-size: 12px; color: {INK_2}; font-variant-numeric: tabular-nums; margin-bottom: 8px; }}
+.aa-slogan {{ font-size: 44px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; color: {INK};
+             margin: 0 0 12px; }}
+.aa-lede {{ font-size: 16px; color: {INK_2}; line-height: 1.5; margin-bottom: 20px; max-width: 34em; }}
+.aa-value-title {{ font-size: 16px; font-weight: 600; color: {INK}; margin: 6px 0 2px; }}
 /* Section label rows that carry an (i) popover: hairline above, like .aa-section. */
 [class*="st-key-sechead_"] {{ margin-top: 48px; padding-top: 8px; border-top: 1px solid {HAIRLINE}; }}
 .aa-section-inline {{ font-size: 12px; font-weight: 600; color: {INK_2}; letter-spacing: 0.02em;
