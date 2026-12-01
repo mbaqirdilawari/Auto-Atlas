@@ -499,3 +499,152 @@ def test_driving_label():
     assert ui.driving_label("U.S. average", 15000) == "U.S. average · 15,000 mi a year"
     assert ui.region_label("NUS", {"NUS": "U.S."}) == "U.S. average"
     assert ui.region_label("SCA", {"SCA": "California"}) == "California"
+
+
+# --- Compare (docs/dashboard_design.md, build step 2) ------------------------------------
+from decimal import Decimal  # noqa: E402
+
+
+def trim_rows(*rows):
+    """(epa_id, mpg, price, priced) -> rows shaped like fuel_cost_by_variant."""
+    return pd.DataFrame([{"epa_id": e, "combined_efficiency": m, "price_usd_per_gal": p,
+                          "annual_fuel_cost": 1.0 if priced else None} for e, m, p, priced in rows])
+
+
+def test_gas_change_math_per_trim():
+    assert ui.trim_yearly_cost(15000, 30, 3.0) == Decimal("1500.00")
+    assert ui.trim_yearly_cost(15000, 30, 3.0, 0.5) == Decimal("1750.00")   # miles / MPG x (price + change)
+    assert ui.trim_yearly_cost(15000, 30, 3.0, -1.0) == Decimal("1000.00")
+    assert ui.trim_yearly_cost(15000, None, 3.0) is None
+
+
+def test_division_is_rounded_the_way_postgresql_does():
+    # 12,345 / 18 x 3.642 is exactly 2,497.805, but PostgreSQL rounds the
+    # division to 16 decimals first (685.8333333333333333), giving 2,497.80.
+    assert ui.pg_div(Decimal(12345), Decimal("18.0")) == Decimal("685.8333333333333333")
+    assert ui.trim_yearly_cost(12345, 18.0, 3.642) == Decimal("2497.80")
+
+
+def test_car_cost_is_the_average_of_priced_trims_rounded_to_dollars():
+    trims = trim_rows((1, 30.0, 3.0, True), (2, 25.0, 3.0, True), (3, 20.0, 3.0, False))
+    assert ui.car_yearly_cost(trims, 15000) == 1650.0           # (1500 + 1800) / 2; the unpriced trim is left out
+    assert ui.car_yearly_cost(trims, 15000, trim_id=2) == 1800.0
+    assert ui.car_yearly_cost(trims, 15000, 0.5) == 1925.0      # (1750 + 2100) / 2
+    assert ui.car_yearly_cost(trim_rows((3, 20.0, 3.0, False)), 15000) is None
+
+
+def test_cost_race_adds_up_year_by_year():
+    race = ui.cost_race({"A": 1802.0, "B": None})
+    assert list(race.car.unique()) == ["A"]                     # a car with no estimate isn't drawn
+    assert race[race.car == "A"].total.tolist() == [0, 1802, 3604, 5406, 7208, 9010]
+
+
+@pytest.mark.parametrize("totals, expected", [
+    ({"2021 Toyota RAV4": 9010, "2021 BMW X3": 17285},
+     "Over 5 years, the 2021 BMW X3 costs about $8,300 more to fuel than the 2021 Toyota RAV4."),
+    ({"A": 9010, "B": 8570, "C": 17290},
+     "Over 5 years, the C costs about $8,700 more to fuel than the B. The others fall in between."),
+    ({"A": 9010, "B": 8570, "C": 17290, "D": 12000},
+     "Over 5 years, the C costs about $8,700 more to fuel than the B. The others fall in between."),
+    ({"A": 9010, "B": 9060},
+     "Over 5 years, these cars cost about the same to fuel (within $100)."),
+    ({"A": 9010, "B": 17290, "C": None},
+     "Over 5 years, the B costs about $8,300 more to fuel than the A. "
+     "The C has no EPA fuel data, so it isn't included."),
+    ({"A": None, "B": None},
+     "None of these cars has EPA fuel data, so there's no cost estimate."),
+    ({"A": 9014, "B": None},
+     "Over 5 years, the A costs about $9,010 to fuel. The B has no EPA fuel data, so it isn't included."),
+])
+def test_fuel_answer_sentences(totals, expected):
+    assert ui.fuel_answer(totals) == expected
+
+
+def test_fuel_answer_never_names_a_winner():
+    text = ui.fuel_answer({"A": 9000, "B": 12000, "C": 15000}).lower()
+    for word in ("best", "winner", "recommend", "cheaper"):
+        assert word not in text
+
+
+def test_end_labels_are_spaced_but_keep_their_order():
+    values = [9010, 8570, 17290, 8600]
+    pos = ui.spread_labels(values, min_gap=300)
+    ordered = sorted(pos)
+    assert all(b - a >= 300 - 1e-9 for a, b in zip(ordered, ordered[1:]))
+    assert sorted(range(4), key=lambda i: pos[i]) == sorted(range(4), key=lambda i: values[i])
+    assert pos[2] == 17290                                       # far from the others: not moved
+    assert ui.spread_labels([100, 5000], 300) == [100, 5000]
+
+
+@pytest.mark.parametrize("share, filled", [(0.2747, 3), (0.5818, 6), (0.05, 1), (0.0, 0), (1.0, 10), (None, 0)])
+def test_ten_dots_fill_in_ten(share, filled):
+    html = ui.ten_dots_html(share)
+    assert html.count("background:") == filled
+    assert html.count("border:1.5px") == 10 - filled
+    assert f'aria-label="{filled} out of 10"' in html
+
+
+def test_ten_dots_go_grey_for_makes_the_tiers_dont_separate():
+    assert ui.INK not in ui.ten_dots_html(0.6, muted=True)
+    assert ui.outlook_share("Low", 0.27, 0.58, "not_separated") == 0.58
+    assert ui.outlook_share("Low", 0.27, 0.58, "in_order") == 0.27
+
+
+def test_outlook_sentence():
+    assert ui.outlook_sentence("TOYOTA", "Low", 0.2747, "in_order", "2021-2025") == (
+        "About 3 in 10 Toyota model-years with a Lower outlook got a new recall within 12 months (2021–2025).")
+    assert "whatever their outlook" in ui.outlook_sentence("HONDA", "Medium", 0.58, "not_separated", "2021-2025")
+
+
+def test_only_differences_hides_rows_that_are_all_the_same():
+    rows = {"Fuel type": ["Regular", "Regular"], "Trims": ["7", "3"], "Hybrid": ["Some trims", "Some trims"]}
+    kept, hidden = ui.differing_rows(rows)
+    assert list(kept) == ["Trims"] and hidden == 2
+    assert ui.hidden_rows_line(2) == "2 rows hidden because they are the same for every car."
+    assert ui.hidden_rows_line(0) == ""
+
+
+def test_recall_sentence_uses_counts_only():
+    assert ui.recall_answer([("2021 BMW X3", 10, True), ("2021 Toyota RAV4", 1, True),
+                             ("2021 Honda CR-V", 0, False)]) == (
+        "The 2021 BMW X3 has had 10 recalls and the 2021 Toyota RAV4 has had 1. "
+        "The 2021 Honda CR-V hasn't been checked yet.")
+    assert ui.recall_answer([("A", 0, True)]) == "No recalls were found for the A."
+    assert ui.recall_answer([("A", 0, False), ("B", 0, False)]) == "The A and the B haven't been checked yet."
+
+
+def test_short_names_add_the_year_only_when_needed():
+    cars = [("TOYOTA|RAV4|2021", "TOYOTA", "RAV4", 2021), ("TOYOTA|RAV4|2023", "TOYOTA", "RAV4", 2023),
+            ("BMW|X3|2021", "BMW", "X3", 2021)]
+    assert ui.short_names(cars) == {"TOYOTA|RAV4|2021": "RAV4 2021", "TOYOTA|RAV4|2023": "RAV4 2023",
+                                    "BMW|X3|2021": "X3"}
+
+
+def test_popular_comparisons_skip_missing_cars():
+    assert ("TOYOTA|RAV4|2021", "HONDA|CR-V|2021") in ui.POPULAR_COMPARISONS
+    assert ui.popular_comparisons({"TOYOTA|RAV4|2021", "HONDA|CR-V|2021"}) == [("TOYOTA|RAV4|2021", "HONDA|CR-V|2021")]
+
+
+def test_trend_word():
+    rising = pd.DataFrame({"received_date": [dt.date(2026, 10, 1)] * 12 + [dt.date(2026, 3, 1)] * 4})
+    assert ui.trend_word(rising, dt.date(2026, 11, 24)) == "Rising"
+    assert ui.trend_word(rising.iloc[:0], dt.date(2026, 11, 24)) == "Steady"
+
+
+@needs_db
+def test_cost_race_at_no_gas_change_equals_the_database_for_every_car(sample_db):
+    ids = tuple(queries.load_vehicles(sample_db).vehicle_id)
+    for miles in (15000, 12345):
+        cars = queries.load_comparison(sample_db, ids, "NUS", miles).set_index("vehicle_id")
+        trims = queries.load_trims(sample_db, ids, "NUS", miles)
+        for vid in ids:
+            t = trims[trims.vehicle_id == vid]
+            yearly = ui.car_yearly_cost(t, miles)
+            db = cars.at[vid, "avg_annual_fuel_cost"]
+            if yearly is None:
+                assert pd.isna(db)
+                continue
+            race = ui.cost_race({vid: yearly})
+            assert race[race.year == 5].total.iloc[0] == 5 * db
+            for r in t.dropna(subset=["annual_fuel_cost"]).itertuples():
+                assert ui.car_yearly_cost(t, miles, trim_id=r.epa_id) == r.annual_fuel_cost

@@ -6,6 +6,7 @@ can check them directly. The render helpers at the bottom draw with Streamlit.
 """
 
 import datetime as dt
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 import html
 import math
 import re
@@ -433,6 +434,268 @@ def complaint_trend(complaints, as_of, window=6):
     return recent, before, sentence
 
 
+def trend_word(complaints, as_of, window=6):
+    """'Rising', 'Falling' or 'Steady', from the same rule as complaint_trend."""
+    word = complaint_trend(complaints, as_of, window)[2].split(" reports")[0]
+    return {"More": "Rising", "Fewer": "Falling"}.get(word, "Steady")
+
+
+# --- Compare: fuel cost with a gas price change ------------------------------------
+# The database (fuel_cost_by_variant / fuel_cost_by_vehicle) prices each trim as
+# miles / combined MPG * price, rounded to cents, and a car's yearly cost as the
+# average of its priced trims rounded to whole dollars. These do the same with
+# Decimal, including how PostgreSQL rounds a NUMERIC division (pg_div), so at a
+# $0 change every number equals the database's to the cent.
+def _round_half_up(value, places):
+    """PostgreSQL's round(): halves away from zero (all values here are positive)."""
+    return value.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+
+
+def _dscale(x):
+    return max(-x.as_tuple().exponent, 0)
+
+
+def _weight_and_first_digit(x):
+    """Position and value of the leading base-10000 digit, as PostgreSQL stores NUMERIC."""
+    _, digits, exp = x.normalize().as_tuple()
+    text = "".join(map(str, digits))
+    point = len(text) + exp           # decimal digits before the point (can be <= 0)
+    lead = (-point) % 4               # left-pad so the point falls on a 4-digit boundary
+    weight = (point + lead) // 4 - 1
+    return weight, int(("0" * lead + text + "0000")[:4])
+
+
+def pg_div(a, b):
+    """a / b the way PostgreSQL computes NUMERIC division (select_div_scale):
+    at least 16 significant digits, rounded half away from zero."""
+    a, b = Decimal(a), Decimal(b)
+    w1, f1 = _weight_and_first_digit(a)
+    w2, f2 = _weight_and_first_digit(b)
+    qweight = w1 - w2 - (1 if f1 < f2 else 0)
+    rscale = min(max(16 - qweight * 4, _dscale(a), _dscale(b), 0), 1000)
+    with localcontext() as ctx:
+        ctx.prec = 2000
+        return _round_half_up(a / b, rscale)
+
+
+def trim_yearly_cost(miles, mpg, price, gas_change=0.0):
+    """One trim's yearly fuel cost in dollars and cents, or None if it can't be priced.
+    cost = miles / MPG x (price + change)."""
+    if is_missing(mpg) or not mpg or is_missing(price):
+        return None
+    per_gallon = Decimal(str(price)) + Decimal(str(gas_change))
+    return _round_half_up(pg_div(Decimal(int(miles)), Decimal(str(mpg))) * per_gallon, 2)
+
+
+def car_yearly_cost(trims, miles, gas_change=0.0, trim_id=None):
+    """A car's yearly fuel cost: the chosen trim's, or the average of its priced
+    trims rounded to whole dollars (as the database does). None if no trim is priced.
+
+    trims: this car's rows from fuel_cost_by_variant. Only trims the database
+    priced (annual_fuel_cost not null) count, so EVs and plug-ins stay out.
+    """
+    priced = trims[trims["annual_fuel_cost"].notna()]
+    if trim_id is not None:
+        priced = priced[priced["epa_id"] == trim_id]
+    costs = [trim_yearly_cost(miles, r.combined_efficiency, r.price_usd_per_gal, gas_change)
+             for r in priced.itertuples()]
+    costs = [c for c in costs if c is not None]
+    if not costs:
+        return None
+    if trim_id is not None:
+        return float(costs[0])
+    return float(_round_half_up(pg_div(sum(costs), Decimal(len(costs))), 0))
+
+
+def cost_race(yearly_by_car, years=YEARS_HEADLINE):
+    """Rows (car, year, total) for the cost race: total fuel cost so far, Today = 0."""
+    return pd.DataFrame(
+        [{"car": car, "year": y, "total": round(yearly * y, 2)}
+         for car, yearly in yearly_by_car.items() if yearly is not None
+         for y in range(years + 1)]
+    )
+
+
+def round_to_100(value):
+    return int(Decimal(str(abs(value))).quantize(Decimal("1E2"), rounding=ROUND_HALF_UP))
+
+
+def money_10(value):
+    """Totals to the nearest $10: $9,010."""
+    return f"${int(Decimal(str(value)).quantize(Decimal('1E1'), rounding=ROUND_HALF_UP)):,}"
+
+
+def fuel_answer(totals, years=YEARS_HEADLINE):
+    """The Cost to drive answer sentence.
+
+    totals: {car name: 5-year total or None}, in shortlist order. Names are
+    like "2021 Toyota RAV4". States one fact; never "best" or "cheaper car".
+    """
+    known = {k: v for k, v in totals.items() if v is not None}
+    missing = [k for k, v in totals.items() if v is None]
+    if not known:
+        return "None of these cars has EPA fuel data, so there's no cost estimate."
+    if len(known) == 1:
+        (car, total), = known.items()
+        sentence = f"Over {years} years, the {car} costs about {money_10(total)} to fuel."
+    else:
+        high = max(known, key=known.get)
+        low = min(known, key=known.get)
+        gap = known[high] - known[low]
+        if gap < 100:
+            sentence = f"Over {years} years, these cars cost about the same to fuel (within $100)."
+        else:
+            sentence = (f"Over {years} years, the {high} costs about ${round_to_100(gap):,} more to fuel "
+                        f"than the {low}.")
+            if len(known) > 2:
+                sentence += " The others fall in between."
+    for car in missing:
+        sentence += f" The {car} has no EPA fuel data, so it isn't included."
+    return sentence
+
+
+def spread_labels(values, min_gap):
+    """End-label positions at least min_gap apart (same units as values),
+    keeping the order and staying as close to each value as possible.
+    Returns positions in the input order."""
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    pos = [float(values[i]) for i in order]
+    for _ in range(len(pos)):  # a few passes settle groups of crowded labels
+        for k in range(1, len(pos)):
+            if pos[k] - pos[k - 1] < min_gap:
+                mid = (pos[k] + pos[k - 1]) / 2
+                pos[k - 1], pos[k] = mid - min_gap / 2, mid + min_gap / 2
+        for k in range(1, len(pos)):  # keep the order strict after centering
+            pos[k] = max(pos[k], pos[k - 1] + min_gap)
+    out = [0.0] * len(values)
+    for k, i in enumerate(order):
+        out[i] = pos[k]
+    return out
+
+
+def differing_rows(rows):
+    """Only rows whose values are not all the same. rows: {label: [values]}.
+    Returns (kept rows, number hidden)."""
+    kept = {label: values for label, values in rows.items() if len(set(map(str, values))) > 1}
+    return kept, len(rows) - len(kept)
+
+
+def hidden_rows_line(hidden):
+    if not hidden:
+        return ""
+    return (f"{hidden} row{'s' if hidden != 1 else ''} hidden because "
+            f"{'they are' if hidden != 1 else 'it is'} the same for every car.")
+
+
+def short_names(cars):
+    """{vehicle_id: 'RAV4'} for end labels; adds the year when two models match.
+    cars: [(vehicle_id, make, model, year)]."""
+    base = {vid: display_model(model) for vid, make, model, year in cars}
+    counts = pd.Series(list(base.values())).value_counts()
+    return {vid: (f"{base[vid]} {year}" if counts[base[vid]] > 1 else base[vid])
+            for vid, make, model, year in cars}
+
+
+# Checked against the database (every car exists and has EPA fuel data); the
+# page still hides a pair if a car is missing, so a reload never breaks it.
+POPULAR_COMPARISONS = [
+    ("TOYOTA|RAV4|2021", "HONDA|CR-V|2021"),
+    ("TOYOTA|RAV4|2021", "BMW|X3|2021"),        # a big fuel cost gap
+    ("TOYOTA|CAMRY|2022", "HONDA|ACCORD|2022"),
+    ("LEXUS|RX|2023", "BMW|X5|2023"),
+]
+
+
+def popular_comparisons(known_ids):
+    return [pair for pair in POPULAR_COMPARISONS if all(v in known_ids for v in pair)]
+
+
+def start_comparison(vehicle_ids):
+    """Fill the shortlist and open Compare (for buttons on Home and Compare)."""
+    st.session_state.shortlist = list(vehicle_ids)[:MAX_SHORTLIST]
+    st.switch_page("views/compare.py")
+
+
+def car_search_and_popular(labels, key):
+    """The car search (up to 4), a "Compare" button and the popular comparisons."""
+    picked = st.multiselect("Find cars to compare", list(labels), key=f"{key}_search", format_func=labels.get,
+                            max_selections=MAX_SHORTLIST, placeholder="Try: 2021 Toyota RAV4",
+                            label_visibility="collapsed")
+    if st.button("Compare", type="primary", key=f"{key}_go", disabled=not picked):
+        start_comparison(picked)
+    pairs = popular_comparisons(set(labels))
+    if pairs:
+        st.html('<div class="aa-small" style="margin-top:16px">Popular comparisons</div>')
+        with st.container(horizontal=True, key=f"{key}_popular"):
+            for a, b in pairs:
+                if st.button(f"{labels[a]} vs {labels[b]}", key=f"{key}_pop_{a}_{b}"):
+                    start_comparison([a, b])
+
+
+# --- Compare: recall history sentence ----------------------------------------------
+def recall_answer(cars):
+    """cars: [(name, recall count, checked)] in shortlist order. Database counts
+    only; "hasn't been checked yet" for not checked; never a guess."""
+    clauses, first_count = [], True
+    for name, count, checked in cars:
+        if not checked:
+            continue
+        count = 0 if is_missing(count) else int(count)
+        if count == 0:
+            clauses.append(f"no recalls were found for the {name}")
+        elif first_count:
+            clauses.append(f"the {name} has had {count} recall{'s' if count != 1 else ''}")
+            first_count = False
+        else:
+            clauses.append(f"the {name} has had {count}")
+    parts = []
+    if clauses:
+        joined = clauses[0] if len(clauses) == 1 else ", ".join(clauses[:-1]) + " and " + clauses[-1]
+        parts.append(joined[0].upper() + joined[1:] + ".")
+    unchecked = [name for name, _, checked in cars if not checked]
+    if unchecked:
+        names = " and ".join(f"the {n}" for n in unchecked) if len(unchecked) <= 2 else (
+            ", ".join(f"the {n}" for n in unchecked[:-1]) + " and the " + unchecked[-1])
+        verb = "hasn't" if len(unchecked) == 1 else "haven't"
+        parts.append(f"{names[0].upper() + names[1:]} {verb} been checked yet.")
+    return " ".join(parts)
+
+
+# --- Recall outlook: ten dots ----------------------------------------------------
+def ten_dots_html(share, muted=False, size=14):
+    """Ten circles, the first in_ten(share) filled. An icon array people can
+    count; the aria-label says "3 out of 10"."""
+    n = in_ten(share) if not is_missing(share) else 0
+    fill, ring = (MUTED, MUTED) if muted else (INK, MUTED)
+    dots = "".join(
+        f'<span style="display:inline-block;width:{size}px;height:{size}px;border-radius:50%;'
+        f'box-sizing:border-box;margin-right:4px;'
+        + (f'background:{fill};"></span>' if i < n else f'border:1.5px solid {ring};"></span>')
+        for i in range(10))
+    return f'<span class="aa-dots10" role="img" aria-label="{n} out of 10">{dots}</span>'
+
+
+def outlook_share(risk_level, make_tier_recalled, make_recalled, status):
+    """Which share the dots show: the make's record for this tier, or for a
+    make the tiers don't separate, the make's overall record."""
+    if status == "not_separated":
+        return make_recalled
+    return make_tier_recalled
+
+
+def outlook_sentence(make, risk_level, share, status, backtest_years):
+    years = years_label(backtest_years)
+    make_name = make_display_name(make)
+    if is_missing(share):
+        return f"No track record for {make_name} model-years with this outlook yet."
+    if status == "not_separated":
+        return (f"About {in_ten(share)} in 10 {make_name} model-years got a new recall within 12 months, "
+                f"whatever their outlook ({years}).")
+    word = TIERS[risk_level][1]
+    return (f"About {in_ten(share)} in 10 {make_name} model-years with a {word} outlook got a new recall "
+            f"within 12 months ({years}).")
+
+
 # --- Fuel costs ------------------------------------------------------------------
 PRICE_RISE = 0.50
 
@@ -532,6 +795,10 @@ CSS = f"""
 .aa-small {{ font-size: 12px; color: {INK_2}; font-variant-numeric: tabular-nums; }}
 .aa-foot-line {{ font-size: 12px; color: {INK_2}; line-height: 1.6; font-variant-numeric: tabular-nums; }}
 .aa-foot-line a {{ color: {ACCENT}; }}
+/* Section label rows that carry an (i) popover: hairline above, like .aa-section. */
+[class*="st-key-sechead_"] {{ margin-top: 48px; padding-top: 8px; border-top: 1px solid {HAIRLINE}; }}
+.aa-section-inline {{ font-size: 12px; font-weight: 600; color: {INK_2}; letter-spacing: 0.02em;
+                     display: flex; align-items: center; gap: 6px; }}
 </style>
 """
 
@@ -632,6 +899,16 @@ def section(label, icon):
     """A section label: hairline above, 12px, secondary color, Material icon."""
     st.html(f'<div class="aa-section"><span class="aa-icon" aria-hidden="true">{icon}</span>'
             f"{html.escape(label)}</div>")
+
+
+def section_with_info(label, icon, key, help):
+    """A section label with an (i) popover at the right. Returns the popover
+    to write into: `with ui.section_with_info(...): st.write(...)`."""
+    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
+                      key=f"sechead_{key}"):
+        st.html(f'<div class="aa-section-inline"><span class="aa-icon" aria-hidden="true">{icon}</span>'
+                f"{html.escape(label)}</div>")
+        return st.popover("", icon=":material/info:", type="tertiary", help=help)
 
 
 def answer(sentence):
