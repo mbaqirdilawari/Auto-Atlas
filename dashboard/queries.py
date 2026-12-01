@@ -250,6 +250,23 @@ def load_coverage(conn):
     return row.iloc[0].to_dict()
 
 
+def load_recall_coverage(conn):
+    """What the loaded recall data covers, from the tables themselves, so About
+    the data stays right whichever recall file the loader reads."""
+    row = _frame(
+        conn,
+        """
+        SELECT (SELECT count(*) FROM autoatlas.vehicles)                         AS cars,
+               (SELECT count(*) FROM autoatlas.vehicles WHERE in_nhtsa)          AS cars_checked,
+               (SELECT count(DISTINCT vehicle_id) FROM autoatlas.recall_vehicles) AS cars_with_recalls,
+               (SELECT count(*) FROM autoatlas.recalls)                          AS campaigns,
+               (SELECT min(report_date) FROM autoatlas.recalls)                  AS first_report,
+               (SELECT max(report_date) FROM autoatlas.recalls)                  AS last_report
+        """,
+    )
+    return row.iloc[0].to_dict()
+
+
 # --- cached versions the pages call ------------------------------------------
 def _run(loader, *args):
     # Only connection problems count as "unavailable". A broken query is a bug
@@ -306,6 +323,11 @@ def latest_prices(region: str):
 @st.cache_data(ttl=60, show_spinner=False)
 def pipeline_runs():
     return _run(load_pipeline_runs)
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def recall_coverage():
+    return _run(load_recall_coverage)
 
 
 @st.cache_data(ttl=60, show_spinner=False)

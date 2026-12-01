@@ -992,6 +992,20 @@ def why_popover(reasons, history_place):
                    f"{history_place}, so they can mention recalls it shows as Not checked.")
 
 
+def recall_coverage_sentence(cov):
+    """About the data: what the loaded recall data covers, computed from it."""
+    cars, checked = int(cov["cars"]), int(cov["cars_checked"])
+    campaigns = int(cov["campaigns"])
+    if not campaigns:
+        return f"No NHTSA recalls are loaded yet, so all {cars:,} cars show recalls as Not checked."
+    text = (f"NHTSA recalls were looked up for {checked:,} of {cars:,} cars: {campaigns:,} campaigns, "
+            f"reported {fmt_date(cov['first_report'])} to {fmt_date(cov['last_report'])}, "
+            f"{int(cov['cars_with_recalls']):,} cars with at least one.")
+    if checked < cars:
+        text += f" The other {cars - checked:,} show recalls as Not checked, not zero."
+    return text
+
+
 # --- Fuel costs ------------------------------------------------------------------
 PRICE_RISE = 0.50
 

@@ -95,8 +95,7 @@ if complaints_checked is not None:
 m3.metric("NHTSA cars matched to EPA data", f"{int(cover['nhtsa_with_epa']):,} of {int(cover['nhtsa_vehicles']):,}",
           help="Name matching between NHTSA and EPA (v_source_coverage).")
 m3.caption(f"{float(cover['pct_nhtsa_with_epa']):.1f}% matched.")
-st.caption("Recalls come from recalls_clean.csv, which looked up only some cars. If the loader switches to "
-           "recalls_flat.csv, the real counts appear here with no dashboard change.")
+st.caption(ui.recall_coverage_sentence(queries.recall_coverage()))
 
 st.divider()
 

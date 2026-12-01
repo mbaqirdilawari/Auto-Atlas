@@ -722,3 +722,21 @@ def test_controls_show_formatted_numbers():
 def test_dots_text():
     assert ui.dots_text(0.2747) == "●●●○○○○○○○"
     assert ui.dots_text(None) == "○" * 10
+
+
+# --- About the data: recall coverage, computed from the loaded data ----------------------
+def test_recall_coverage_sentence():
+    cov = {"cars": 560, "cars_checked": 246, "cars_with_recalls": 180, "campaigns": 562,
+           "first_report": dt.date(2019, 7, 1), "last_report": dt.date(2026, 10, 16)}
+    assert ui.recall_coverage_sentence(cov) == (
+        "NHTSA recalls were looked up for 246 of 560 cars: 562 campaigns, reported Jul 1, 2019 to "
+        "Oct 16, 2026, 180 cars with at least one. The other 314 show recalls as Not checked, not zero.")
+    assert "Not checked" not in ui.recall_coverage_sentence(cov | {"cars_checked": 560})
+    assert ui.recall_coverage_sentence(cov | {"campaigns": 0}).startswith("No NHTSA recalls are loaded yet")
+
+
+@needs_db
+def test_recall_coverage_comes_from_the_tables(sample_db):
+    cov = queries.load_recall_coverage(sample_db)
+    assert (cov["cars"], cov["cars_checked"], cov["campaigns"], cov["cars_with_recalls"]) == (6, 3, 3, 3)
+    assert (cov["first_report"], cov["last_report"]) == (dt.date(2019, 7, 1), dt.date(2021, 5, 10))
