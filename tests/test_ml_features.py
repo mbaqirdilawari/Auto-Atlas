@@ -9,7 +9,14 @@ import datetime as dt
 import polars as pl
 import pytest
 
-from src.ml.data import clean_nhtsa_model, complaint_events, link_names, part_group, recall_events
+from src.ml.data import (
+    clean_nhtsa_model,
+    complaint_events,
+    link_names,
+    part_group,
+    plug_in_or_electric_word,
+    recall_events,
+)
 from src.ml.features import (
     AGE_CAP_MONTHS,
     COMPLAINT_FEATURES,
@@ -351,6 +358,103 @@ def test_an_alias_can_link_one_nhtsa_name_to_two_cars():
     assert sorted(linked.filter(pl.col("model") == "METRIS")["car_id"].to_list()) == [
         "MERCEDES-BENZ|METRIS CARGO|2021", "MERCEDES-BENZ|METRIS PASSENGER|2021"]
     assert linked.filter(pl.col("model") == "AMG GLE63")["car_id"].to_list() == ["MERCEDES-BENZ|GLE-CLASS|2021"]
+
+
+# Plug-in and electric versions NHTSA files under a gasoline model's name.
+NOT_LINKED_NAMES = [
+    "RAV4 PRIME",
+    "RAV4 PLUG-IN HYBRID",
+    "PRIUS PRIME",
+    "PRIUS PLUG-IN HYBRID",
+    "NX PLUG-IN HYBRID",
+    "RX PLUG-IN HYBRID",
+    "TX PLUG-IN HYBRID",
+    "CAYENNE E-HYBRID",
+    "CAYENNE TURBO S E-HYBRID",
+    "CAYENNE TURBO S HYB COUPE",
+    "PANAMERA 4 E-HYBRID",
+    "redundant CAYENNE E-HYBRID",
+    "Q8 E-TRON",
+    "Q8 SPORTBACK E-TRON",
+    "RS E-TRON GT",
+    "A7 E",
+    "Q5 E PHEV",
+    "AMG GT 63 S E COUPE",
+    "MACAN ELECTRIC",
+    "CR-V FUEL CELL EV",
+    "530E IPERFORMANCE",
+    "X5 XDRIVE45E",
+]
+# Gasoline (and ordinary hybrid) names that must keep linking.
+LINKED_NAMES = [
+    "E 350",
+    "E 450 4MATIC",
+    "E 450 4MATIC ALL-TERRAIN",
+    "AMG E 53",
+    "RAV4",
+    "CAMRY HYBRID",
+    "CAYENNE",
+    "CAYENNE TURBO S",
+    "Q8",
+    "A7",
+    "AMG GT 63 S",
+    "MACAN",
+]
+
+
+@pytest.mark.parametrize("name", NOT_LINKED_NAMES)
+def test_plug_in_and_electric_names_are_recognised(name):
+    assert plug_in_or_electric_word(name) is not None
+
+
+@pytest.mark.parametrize("name", LINKED_NAMES)
+def test_gasoline_names_are_not_mistaken_for_plug_ins(name):
+    assert plug_in_or_electric_word(name) is None
+
+
+def plug_in_vehicles(rav4_trims):
+    return pl.DataFrame(
+        {
+            "vehicle_id": list(range(1, len(rav4_trims) + 3)),
+            "make": ["Toyota"] * len(rav4_trims) + ["Mercedes-Benz", "Audi"],
+            "model": [*rav4_trims, "E450 4matic", "A7 quattro"],
+            "base_model": ["RAV4"] * len(rav4_trims) + ["E-Class", "A7"],
+            "year": [2021] * (len(rav4_trims) + 2),
+            "combined_mpg": [30.0] * (len(rav4_trims) + 2),
+            "city_mpg": [27.0] * (len(rav4_trims) + 2),
+            "highway_mpg": [35.0] * (len(rav4_trims) + 2),
+            "fuel_type": ["Regular Gasoline"] * (len(rav4_trims) + 2),
+        }
+    )
+
+
+def test_plug_in_versions_are_not_linked_to_the_gasoline_car():
+    """4 of the 2021 RAV4's 5 recalls were RAV4 Prime only."""
+    vehicles_clean = plug_in_vehicles(["RAV4 AWD", "RAV4 Hybrid AWD"])
+    car_ids = {"TOYOTA|RAV4|2021", "MERCEDES-BENZ|E-CLASS|2021", "AUDI|A7|2021"}
+    names = [("Toyota", "RAV4 PRIME"), ("Toyota", "RAV4 PLUG-IN HYBRID"), ("Toyota", "RAV4"),
+             ("Toyota", "RAV4 HYBRID"), ("Audi", "A7 E"), ("Audi", "A7"),
+             ("Mercedes-Benz", "E 450 4MATIC"),
+             ("Mercedes-Benz", "AMG GT 63 S E COUPE")]
+    events = pl.DataFrame({"make": [m for m, _ in names], "model": [n for _, n in names],
+                           "year": [2021] * len(names)})
+    linked = dict(link_names(events, vehicles_clean, car_ids, {}).select("model", "car_id").iter_rows())
+
+    assert linked["RAV4 PRIME"] is None
+    assert linked["RAV4 PLUG-IN HYBRID"] is None
+    assert linked["A7 E"] is None
+    assert linked["AMG GT 63 S E COUPE"] is None
+    assert linked["RAV4"] == linked["RAV4 HYBRID"] == "TOYOTA|RAV4|2021"
+    assert linked["A7"] == "AUDI|A7|2021"
+    assert linked["E 450 4MATIC"] == "MERCEDES-BENZ|E-CLASS|2021"  # E 350: real-data test
+
+
+def test_a_plug_in_version_links_when_epa_lists_it_for_the_car():
+    """The guard is about EPA's scope: if EPA had a RAV4 Prime trim, it would link."""
+    vehicles_clean = plug_in_vehicles(["RAV4 AWD", "RAV4 Prime AWD"])
+    events = pl.DataFrame({"make": ["Toyota"], "model": ["RAV4 PRIME"], "year": [2021]})
+    linked = link_names(events, vehicles_clean, {"TOYOTA|RAV4|2021"}, {})
+    assert linked["car_id"].to_list() == ["TOYOTA|RAV4|2021"]
 
 
 def test_part_groups_line_up_complaints_and_recalls():

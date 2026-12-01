@@ -319,3 +319,16 @@ def test_bootstrap_ranks_the_top_15_percent_within_each_date():
     assert out["precision_top15_diff"] > 0.5
     same = bootstrap_difference(y, groups, model, model, dates, n=20)
     assert same["precision_top15_diff"] == 0 and same["roc_auc_diff"] == 0
+
+
+def test_make_tier_note_says_when_high_was_below_medium():
+    """Audi after the plug-in fix: High 49%, Medium 57%. That is not "about equally"."""
+    record = [_make_year(2025, {"AUDI": (0.5, 0.6, 0.3), "LEXUS": (0.7, 0.3, 0.4)})]
+    out = make_tier_summary(record)
+    assert out["AUDI"]["status"] == "partly_separated"
+    assert out["AUDI"]["note"] == (
+        "In 2025–2025, High Audi cars got recalls less often than Medium ones "
+        "(50% against 60%); Low ones less often still (30%)."
+    )
+    assert "about equally" not in out["AUDI"]["note"]
+    assert "Low Lexus cars got recalls more often than Medium ones" in out["LEXUS"]["note"]

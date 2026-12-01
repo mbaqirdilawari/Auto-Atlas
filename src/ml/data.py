@@ -14,6 +14,11 @@ clean-ups run first:
   * data/reference/model_aliases.csv translates a few names the rules miss
     (e.g. Toyota 'SUPRA' -> EPA 'GR SUPRA'). The file is reviewed like code.
 
+After matching, one guard: a name whose words mark a plug-in or electric
+version ('RAV4 PRIME', 'Q8 E-TRON', 'A7 E') is not linked when the car's EPA
+trims don't include that version (see plug_in_or_electric_word). The prefix
+rules would otherwise give the RAV4 Prime's recalls to the gasoline RAV4.
+
 Complaints are reduced to one row per car + ODI number with the same rules as
 the database view autoatlas.v_complaints_dedup (earliest date, crash/fire if
 any row says so, the highest injury and death counts), so the model and the
@@ -137,18 +142,80 @@ def clean_nhtsa_model(make, model, aliases):
     return aliases.get((make.strip().upper(), name.upper()), (name,))
 
 
+# Words that mark a plug-in hybrid or electric version of a model. NHTSA files
+# these versions under the gasoline model's name plus one of these words, so
+# the prefix rules would link them to the gasoline car. Compared word by word,
+# upper case, after the 'redundant ' clean-up.
+PLUG_IN_OR_ELECTRIC_WORDS = {
+    "PRIME",         # Toyota RAV4 Prime, Prius Prime
+    "PLUG-IN",       # 'RAV4 PLUG-IN HYBRID', 'NX PLUG-IN HYBRID'
+    "PHEV",          # 'Q5 E PHEV'
+    "E-HYBRID",      # Porsche 'CAYENNE E-HYBRID', 'PANAMERA 4 E-HYBRID'
+    "HYB",           # Porsche's cut-off 'CAYENNE TURBO S HYB COUPE' (an E-Hybrid)
+    "E-TRON",        # Audi 'Q8 E-TRON', 'RS E-TRON GT'
+    "ETRON",
+    "ELECTRIC",      # Porsche 'MACAN ELECTRIC'
+    "EV",            # 'CR-V FUEL CELL EV'
+    "IPERFORMANCE",  # BMW '530E IPERFORMANCE'
+}
+# A word ending in digits + E is a BMW / Mercedes plug-in ('330E', 'XDRIVE45E').
+_PLUG_IN_CODE = re.compile(r"^[A-Z]*\d+E$")
+
+
+def plug_in_or_electric_word(name):
+    """The first word of an NHTSA name that marks a plug-in or electric
+    version, or None.
+
+    A standalone 'E' counts unless it starts the name or is followed by a
+    number: 'A7 E', 'Q5 E PHEV' and 'AMG GT 63 S E COUPE' are plug-ins, while
+    'E 350' and 'AMG E 53' are the gasoline E-Class.
+    """
+    words = _REDUNDANT.sub("", name).strip().upper().split()
+    for i, word in enumerate(words):
+        if word in PLUG_IN_OR_ELECTRIC_WORDS or _PLUG_IN_CODE.match(word):
+            return word
+        if word == "E" and i > 0:
+            following = words[i + 1] if i + 1 < len(words) else ""
+            if not following[:1].isdigit():
+                return word
+    return None
+
+
+def epa_trim_words(vehicles_clean):
+    """{car_id: set of upper-case words in its EPA trim names}."""
+    base_col = "base_model" if "base_model" in vehicles_clean.columns else "model"
+    words = {}
+    for make, model, base, year in (
+        vehicles_clean.select("make", "model", base_col, "year").unique().iter_rows()
+    ):
+        car_id = f"{make.strip().upper()}|{base.strip().upper()}|{year}"
+        words.setdefault(car_id, set()).update(model.upper().split())
+    return words
+
+
+def is_other_version(name, car_id, trim_words):
+    """True when the name marks a plug-in or electric version that none of the
+    car's EPA trims has, so its recalls and complaints don't belong to the car."""
+    word = plug_in_or_electric_word(name)
+    return word is not None and word not in trim_words.get(car_id, set())
+
+
 def link_names(events, vehicles_clean, car_ids, aliases):
     """Add car_id (null when no car fits) to each distinct NHTSA name.
 
     Returns one row per (make, model, year) and car, with the rule used. A
     name gets more than one row only when the alias file points it to
-    several cars.
+    several cars. A plug-in or electric version of a gasoline car is left
+    unlinked (is_other_version).
     """
     base_names, trim_keys = _build_lookup(vehicles_clean)
+    trim_words = epa_trim_words(vehicles_clean)
     rows = []
     for make, model, year in events.select("make", "model", "year").unique().iter_rows():
         for cleaned in clean_nhtsa_model(make, model, aliases):
             car_id, rule = match_name(make, cleaned, year, base_names, trim_keys, car_ids)
+            if car_id and is_other_version(cleaned, car_id, trim_words):
+                car_id, rule = None, None
             if car_id and cleaned != model:
                 rule = f"{rule}_after_cleanup"
             rows.append(
