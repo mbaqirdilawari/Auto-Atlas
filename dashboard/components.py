@@ -5,11 +5,13 @@ The functions at the top are pure (no Streamlit), so tests/test_dashboard.py
 can check them directly. The render helpers at the bottom draw with Streamlit.
 """
 
+import base64
 import datetime as dt
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 import html
 import math
 import re
+from pathlib import Path
 
 import altair as alt
 import pandas as pd
@@ -640,6 +642,47 @@ def popular_buttons(labels, key):
 def car_search_and_popular(labels, key):
     car_search(labels, key)
     popular_buttons(labels, key)
+
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+CLAY = "#D3D1C7"
+
+
+def clay_car_html(glb_bytes, viewer_js, poster_uri=None, height=340):
+    """Home's turning clay car: Google's <model-viewer> with the model inlined.
+
+    - The script is inlined (Streamlit serves .js as text/plain, which browsers
+      won't run) and the .glb is a base64 data URI, so it works offline.
+    - Every material becomes one clay color with no texture; neutral light,
+      a soft shadow, a three-quarter view, about 12 degrees a second.
+    - No zoom, pan or interaction prompt; no rotation if the browser asks for
+      reduced motion. The poster (the same view, still) shows while it loads.
+    """
+    model = "data:model/gltf-binary;base64," + base64.b64encode(glb_bytes).decode("ascii")
+    script = viewer_js.replace("</script", "<\\/script")
+    poster = f' poster="{poster_uri}"' if poster_uri else ""
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+html, body {{ margin: 0; padding: 0; background: transparent; overflow: hidden; }}
+model-viewer {{ width: 100%; height: {height}px; background: transparent; --poster-color: transparent; }}
+</style></head><body>
+<model-viewer id="car" src="{model}"{poster} alt="A clay model of a crossover car, turning slowly"
+  camera-orbit="35deg 75deg auto" field-of-view="26deg" auto-rotate auto-rotate-delay="0"
+  rotation-per-second="12deg" interaction-prompt="none" disable-zoom disable-pan disable-tap
+  shadow-intensity="1" shadow-softness="1" environment-image="neutral" exposure="1"></model-viewer>
+<script type="module">{script}</script>
+<script type="module">
+const car = document.getElementById("car");
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) car.removeAttribute("auto-rotate");
+car.addEventListener("load", () => {{
+  for (const material of car.model.materials) {{
+    const pbr = material.pbrMetallicRoughness;
+    if (pbr.baseColorTexture && pbr.baseColorTexture.texture) pbr.baseColorTexture.setTexture(null);
+    pbr.setBaseColorFactor("{CLAY}");
+    pbr.setMetallicFactor(0);
+    pbr.setRoughnessFactor(0.85);
+  }}
+}});
+</script></body></html>"""
 
 
 def home_eyebrow(vehicles):

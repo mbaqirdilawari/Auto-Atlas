@@ -660,3 +660,13 @@ def test_home_eyebrow_is_computed_from_the_car_list():
 def test_the_clay_car_drawing_uses_the_clay_color():
     svg = (ROOT / "dashboard" / "static" / "clay-car.svg").read_text()
     assert "#D3D1C7" in svg and "<script" not in svg
+
+
+def test_clay_car_html_inlines_the_viewer_and_the_model_safely():
+    html = ui.clay_car_html(b"glTF-bytes", "const a = '</script>'; export{a};", poster_uri="data:image/png;base64,AA")
+    assert html.count("</script>") == 2                      # the viewer's own "</script" can't end the tag early
+    assert "data:model/gltf-binary;base64,Z2xURi1ieXRlcw==" in html  # the model is inlined: works offline
+    assert 'rotation-per-second="12deg"' in html and "auto-rotate" in html
+    assert "prefers-reduced-motion: reduce" in html          # no rotation when the browser asks
+    assert "disable-zoom" in html and "disable-pan" in html and 'interaction-prompt="none"' in html
+    assert ui.CLAY in html and 'poster="data:image/png;base64,AA"' in html
