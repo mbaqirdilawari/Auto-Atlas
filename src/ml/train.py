@@ -65,6 +65,16 @@ EXAM_FILE = ML_DIR / "exam_predictions.parquet"
 LABEL = "recall_next_12m"
 TOP_SHARE = 0.15  # "High risk" = the top 15% of scores on a date
 SEED = 706
+# Tiers compare cars on the same date: the top 15% are High, the next 35%
+# Medium, the rest Low. Training and scoring both use assign_tiers below,
+# so the track record describes exactly what the dashboard shows.
+TIERS = (("High", TOP_SHARE), ("Medium", 0.50), ("Low", 1.0))
+# Scores are ranked after rounding to 3 decimals, the precision the database
+# stores (NUMERIC(4,3)). The dashboard ranks those stored scores, so the track
+# record must be measured the same way. It also keeps tiers identical across
+# computers: unrounded scores can differ in the 15th decimal between a Mac
+# and Linux, which is enough to split or join a tie at the 15% line.
+SCORE_DECIMALS = 3
 
 # Model choice is checked on three past years (each trained only on data whose
 # answers end before that year starts) and the settings with the best average
@@ -379,7 +389,9 @@ def backtest(table, set_name, model_name, years=BACKTEST_YEARS):
 
     Not used to choose anything. Also records each tier's actual recall rate
     per year (ranked within each date, like the dashboard), so the dashboard
-    can show the tiers' track record.
+    can show the tiers' track record, and the model's average score next to
+    the year's actual recall rate, to show whether scores can be read as
+    percentages.
     """
     out = []
     for year in years:
@@ -394,6 +406,7 @@ def backtest(table, set_name, model_name, years=BACKTEST_YEARS):
             "year": year,
             "rows": test.height,
             "base_rate": round(float(test[LABEL].mean()), 4),
+            "average_score": round(float(np.mean(scores["model"])), 4),
             "train_rows": train.height,
             "results": {k: metrics(test[LABEL], s, test["cutoff"]) for k, s in scores.items()},
             "tiers": tier_rates(test, scores["model"]),
@@ -402,20 +415,62 @@ def backtest(table, set_name, model_name, years=BACKTEST_YEARS):
     return out
 
 
+def assign_tiers(df, score_col, date_col="cutoff"):
+    """Add share_scored_higher and risk_level, ranking cars within each date.
+
+    share_scored_higher = the share of cars on that date with a higher score
+    (0 for the riskiest car). Scores are compared after rounding to
+    SCORE_DECIMALS; cars with equal rounded scores share a rank, so they
+    always land in the same tier.
+    """
+    rounded = pl.col(score_col).round(SCORE_DECIMALS)
+    higher = (rounded.rank("min", descending=True) - 1) / pl.len()
+    level = pl.lit(TIERS[-1][0])
+    for name, share in reversed(TIERS[:-1]):
+        level = pl.when(pl.col("share_scored_higher") < share).then(pl.lit(name)).otherwise(level)
+    return df.with_columns(higher.over(date_col).round(4).alias("share_scored_higher")).with_columns(
+        level.alias("risk_level")
+    )
+
+
 def tier_rates(rows, scores):
     """Actual recall rate of each tier, with tiers set within each date."""
-    ranked = rows.with_columns(pl.Series("s", scores)).with_columns(
-        ((pl.col("s").rank("ordinal", descending=True) - 1) / pl.len()).over("cutoff").alias("share_higher")
-    )
-    tier = (
-        pl.when(pl.col("share_higher") < TOP_SHARE).then(pl.lit("High"))
-        .when(pl.col("share_higher") < 0.5).then(pl.lit("Medium"))
-        .otherwise(pl.lit("Low"))
-    )
-    rates = ranked.with_columns(tier.alias("tier")).group_by("tier").agg(
+    ranked = assign_tiers(rows.with_columns(pl.Series("s", scores)), "s")
+    rates = ranked.group_by("risk_level").agg(
         pl.len().alias("rows"), pl.col(LABEL).mean().round(4).alias("recall_rate")
     )
     return {t: {"rows": int(n), "recall_rate": float(r)} for t, n, r in rates.iter_rows()}
+
+
+def tier_summary(record):
+    """What each tier has meant across the backtest years: the lowest,
+    highest and average share of its cars recalled within 12 months.
+
+    This is what the dashboard shows next to a tier instead of a percentage:
+    the model's probabilities drift with each year's overall recall rate,
+    but the tiers' order held.
+    """
+    def spread(values):
+        return {
+            "lowest": round(min(values), 4),
+            "highest": round(max(values), 4),
+            "average": round(float(np.mean(values)), 4),
+        }
+
+    names = [name for name, _ in TIERS]
+    out = {"years": [b["year"] for b in record]}
+    for name in names:
+        out[name] = spread([b["tiers"][name]["recall_rate"] for b in record])
+    out["All cars"] = spread([b["base_rate"] for b in record])
+    gaps = [
+        (b["tiers"][hi]["recall_rate"] - b["tiers"][lo]["recall_rate"], f"{hi} vs {lo}", b["year"])
+        for b in record
+        for hi, lo in zip(names, names[1:])
+    ]
+    out["in_order_every_year"] = all(gap > 0 for gap, _, _ in gaps)
+    gap, pair, year = min(gaps)
+    out["closest_call"] = {"tiers": pair, "year": year, "gap": round(gap, 4)}
+    return out
 
 
 def exam(table, chosen):
@@ -528,11 +583,9 @@ def find_examples(test, score_col, recall_parts, n=5):
     Rated High = in the top 15% of scores on that date. The recall shown is
     the first one in the next 12 months that involves the top complaint part.
     """
-    ranked = test.with_columns(
-        ((pl.col(score_col).rank("ordinal", descending=True) - 1) / pl.len()).over("cutoff").alias("share_higher")
-    )
+    ranked = assign_tiers(test, score_col)
     candidates = ranked.filter(
-        (pl.col("share_higher") < TOP_SHARE)
+        (pl.col("risk_level") == "High")
         & (pl.col(LABEL) == 1)
         & (pl.col("complaints_6m") >= 10)
         & pl.col("top_component_12m").is_not_null()
@@ -618,19 +671,40 @@ def write_results(doc, path=RESULTS_FILE):
         "",
         "Each year's model is trained only on cutoffs whose 12-month answers end before that year starts.",
         "",
-        "| Year | Rows | Recalled | Model ROC AUC | Best rule ROC AUC | Model top 15% | High | Medium | Low |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "\"Recalled\" is the share of cars that really had a recall within 12 months; "
+        "\"Average score\" is what the model's scores averaged. When they differ, a score is not a "
+        "trustworthy percentage, which is why the dashboard shows tiers and their track record.",
+        "",
+        "| Year | Rows | Recalled | Average score | Model ROC AUC | Best rule ROC AUC | Model top 15% | High | Medium | Low |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for b in doc["backtest"]:
         rules = {k: v for k, v in b["results"].items() if k != "model"}
         best_rule = max(rules.values(), key=lambda m: m["roc_auc"])
         t = b["tiers"]
         lines.append(
-            f"| {b['year']} | {b['rows']} | {_pct(b['base_rate'])} | {b['results']['model']['roc_auc']:.3f} | "
+            f"| {b['year']} | {b['rows']} | {_pct(b['base_rate'])} | {_pct(b['average_score'])} | "
+            f"{b['results']['model']['roc_auc']:.3f} | "
             f"{best_rule['roc_auc']:.3f} | {_pct(b['results']['model']['precision_top15_per_date'])} | "
             f"{_pct(t['High']['recall_rate'])} | {_pct(t['Medium']['recall_rate'])} | {_pct(t['Low']['recall_rate'])} |"
         )
 
+    ts = doc["tier_summary"]
+    lines += [
+        "",
+        "## What each tier has meant (share of its cars recalled within 12 months, "
+        f"{ts['years'][0]}\u2013{ts['years'][-1]})",
+        "",
+        "Shown on the dashboard instead of a percentage. Tiers in the right order every year: "
+        f"**{'yes' if ts['in_order_every_year'] else 'no'}**. Closest call: {ts['closest_call']['tiers']} in "
+        f"{ts['closest_call']['year']}, {ts['closest_call']['gap'] * 100:.1f} percentage points apart.",
+        "",
+        "| Tier | Lowest year | Highest year | Average |",
+        "|---|---|---|---|",
+    ]
+    for name in [n for n, _ in TIERS] + ["All cars"]:
+        t = ts[name]
+        lines.append(f"| {name} | {_pct(t['lowest'])} | {_pct(t['highest'])} | {_pct(t['average'])} |")
     lines += [
         "",
         f"## 2025 exam ({ex['rows']} car-quarters, {ex['base_rate']:.0%} had a recall within 12 months)",
@@ -770,6 +844,7 @@ def main():
     model, columns, categories, trained_through = train_final(table, final_set, final_name)
     version = f"{final_set.split('_')[0]}-{final_name}-data{meta['data_end'].replace('-', '')}"
     tier_track_record = {b["year"]: b["tiers"] for b in record}
+    tiers_summary = tier_summary(record)
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(
@@ -784,6 +859,7 @@ def main():
             "trained_through_cutoff": str(trained_through),
             "top_share": TOP_SHARE,
             "tier_track_record": tier_track_record,
+            "tier_summary": tiers_summary,
         },
         MODEL_FILE,
     )
@@ -810,6 +886,7 @@ def main():
         "part_match": parts_check,
         "final_model": {"feature_set": final_set, "model": final_name, "trained_through_cutoff": str(trained_through)},
         "tier_track_record": tier_track_record,
+        "tier_summary": tiers_summary,
         "examples": [{k: _plain(v) for k, v in row.items()} for row in examples.to_dicts()],
     }
     METRICS_FILE.write_text(json.dumps(doc, indent=2, default=str))
@@ -828,6 +905,16 @@ def main():
         print(f"  {b['year']}: model {b['results']['model']['roc_auc']:.3f}  rule {best_rule:.3f}   "
               f"High {t['High']['recall_rate']:.0%}  Medium {t['Medium']['recall_rate']:.0%}  Low {t['Low']['recall_rate']:.0%}")
     d = comparisons["v2_timing_with_complaints vs v2_timing (do complaints help?)"]
+    print("\nScores as percentages? (share really recalled vs the model's average score)")
+    for b in record:
+        print(f"  {b['year']}: recalled {b['base_rate']:.0%}, average score {b['average_score']:.0%}")
+    print("\nWhat each tier has meant, 2021-2025 (share recalled within 12 months):")
+    for name in [n for n, _ in TIERS] + ["All cars"]:
+        t = tiers_summary[name]
+        print(f"  {name:8} {t['lowest']:.0%} to {t['highest']:.0%} (average {t['average']:.0%})")
+    close = tiers_summary["closest_call"]
+    print(f"  In the right order every year: {'yes' if tiers_summary['in_order_every_year'] else 'no'} "
+          f"(closest call: {close['tiers']} in {close['year']}, {close['gap'] * 100:.1f} points apart)")
     print(f"\nComplaints effect (2025): ROC AUC {d['roc_auc_diff']:+.3f} "
           f"(95% interval {d['roc_auc_diff_95ci'][0]:+.3f} to {d['roc_auc_diff_95ci'][1]:+.3f})")
     print(f"Final model: version {version}")

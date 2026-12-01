@@ -39,13 +39,26 @@ Chosen: **v2_timing:logistic_C1**, average precision 0.661, ROC AUC 0.687. Best 
 
 Each year's model is trained only on cutoffs whose 12-month answers end before that year starts.
 
-| Year | Rows | Recalled | Model ROC AUC | Best rule ROC AUC | Model top 15% | High | Medium | Low |
-|---|---|---|---|---|---|---|---|---|
-| 2021 | 956 | 52.2% | 0.695 | 0.660 | 75.8% | 77.4% | 63.2% | 36.8% |
-| 2022 | 1332 | 45.4% | 0.713 | 0.641 | 75.0% | 73.3% | 56.2% | 29.2% |
-| 2023 | 1696 | 47.6% | 0.654 | 0.657 | 66.5% | 66.4% | 53.7% | 37.6% |
-| 2024 | 2056 | 32.0% | 0.733 | 0.702 | 65.2% | 64.8% | 38.3% | 17.5% |
-| 2025 | 2236 | 45.1% | 0.682 | 0.682 | 60.7% | 60.7% | 58.9% | 30.6% |
+"Recalled" is the share of cars that really had a recall within 12 months; "Average score" is what the model's scores averaged. When they differ, a score is not a trustworthy percentage, which is why the dashboard shows tiers and their track record.
+
+| Year | Rows | Recalled | Average score | Model ROC AUC | Best rule ROC AUC | Model top 15% | High | Medium | Low |
+|---|---|---|---|---|---|---|---|---|---|
+| 2021 | 956 | 52.2% | 73.7% | 0.695 | 0.660 | 75.8% | 77.8% | 62.6% | 35.5% |
+| 2022 | 1332 | 45.4% | 72.9% | 0.713 | 0.641 | 75.0% | 73.0% | 56.1% | 29.2% |
+| 2023 | 1696 | 47.6% | 50.0% | 0.654 | 0.657 | 66.5% | 66.9% | 53.2% | 37.6% |
+| 2024 | 2056 | 32.0% | 46.5% | 0.733 | 0.702 | 65.2% | 64.6% | 38.1% | 17.5% |
+| 2025 | 2236 | 45.1% | 40.1% | 0.682 | 0.682 | 60.7% | 61.1% | 58.8% | 30.6% |
+
+## What each tier has meant (share of its cars recalled within 12 months, 2021–2025)
+
+Shown on the dashboard instead of a percentage. Tiers in the right order every year: **yes**. Closest call: High vs Medium in 2025, 2.3 percentage points apart.
+
+| Tier | Lowest year | Highest year | Average |
+|---|---|---|---|
+| High | 61.1% | 77.8% | 68.7% |
+| Medium | 38.1% | 62.6% | 53.8% |
+| Low | 17.5% | 37.6% | 30.1% |
+| All cars | 32.0% | 52.2% | 44.4% |
 
 ## 2025 exam (2236 car-quarters, 45% had a recall within 12 months)
 

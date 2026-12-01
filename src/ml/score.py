@@ -16,6 +16,21 @@ Risk levels compare cars with each other on the same date:
     Medium  the next 35%
     Low     the remaining 50%
 
+What to show users: the tier and its track record, not the score.
+risk_score is the model's raw output. It is used only to put cars in order
+(and it is what the database stores). It should not be shown as "a 67%
+chance of a recall": in the 2021-2025 backtests the share of cars recalled
+within 12 months moved between about 32% and 52% from year to year, so the
+same score meant different things in different years. What held every year
+was the order: High tiers had more recalls than Medium, and Medium more than
+Low. So each car gets its tier's track record instead:
+
+    tier_recalled_low / _high / _avg   the lowest, highest and average share
+    of that tier's cars that had a recall within 12 months, across the
+    backtest years (from the saved model, written by src.ml.train).
+
+The same numbers for every tier are saved in data/ml/tier_track_record.csv.
+
 The CSV also carries the complaint signals the dashboard shows as "what to
 watch" (the top complaint part and whether complaints are rising). The model
 score itself comes only from the features the saved model was trained on.
@@ -28,11 +43,33 @@ import polars as pl
 
 from src.ml.data import ML_DIR, ROOT, load_inputs
 from src.ml.features import build_features, scoring_grid
-from src.ml.train import MODEL_FILE, encode
+from src.ml.train import MODEL_FILE, SCORE_DECIMALS, TIERS, assign_tiers, encode
 
 SCORES_FILE = ML_DIR / "recall_risk_scores.csv"
+TRACK_RECORD_FILE = ML_DIR / "tier_track_record.csv"
 FLOW_NAME = "recall_radar_score"
-LEVELS = (("High", 0.15), ("Medium", 0.50))  # cumulative share from the top
+
+# The dashboard reads scores from PostgreSQL. This query gives each stored
+# score the same share_scored_higher and risk_level as the CSV: cars are
+# compared only with cars scored on the same date by the same model, and
+# rank() gives equal scores the same rank, like rank("min") in assign_tiers.
+# (Only cars that exist in autoatlas.vehicles are stored, so if any were
+# skipped the shares can differ very slightly from the CSV.)
+TIERS_SQL = f"""
+SELECT vehicle_id, as_of_date, model_version, risk_score,
+       share_scored_higher,
+       CASE WHEN share_scored_higher < {TIERS[0][1]} THEN '{TIERS[0][0]}'
+            WHEN share_scored_higher < {TIERS[1][1]} THEN '{TIERS[1][0]}'
+            ELSE '{TIERS[2][0]}' END AS risk_level
+FROM (
+    SELECT vehicle_id, as_of_date, model_version, risk_score,
+           round((rank() OVER (PARTITION BY as_of_date, model_version ORDER BY risk_score DESC) - 1)::numeric
+                 / count(*) OVER (PARTITION BY as_of_date, model_version), 4) AS share_scored_higher
+    FROM autoatlas.recall_risk_scores
+) ranked
+"""
+
+TRACK_RECORD_COLUMNS = {"lowest": "tier_recalled_low", "highest": "tier_recalled_high", "average": "tier_recalled_avg"}
 
 SIGNALS = [
     "recalls_total",
@@ -47,6 +84,27 @@ SIGNALS = [
 ]
 
 
+def track_record(bundle):
+    """One row per tier (plus "All cars"): the share of its cars recalled
+    within 12 months in the backtest years, as saved by src.ml.train."""
+    summary = bundle.get("tier_summary")
+    if summary is None:
+        raise SystemExit("The saved model has no tier track record. Run: python -m src.ml.train")
+    years = summary["years"]
+    names = [name for name, _ in TIERS] + ["All cars"]
+    return pl.DataFrame(
+        [
+            {
+                "risk_level": name,
+                **{column: summary[name][key] for key, column in TRACK_RECORD_COLUMNS.items()},
+                "backtest_years": f"{years[0]}-{years[-1]}",
+                "in_order_every_year": summary["in_order_every_year"],
+            }
+            for name in names
+        ]
+    )
+
+
 def score_cars(bundle, inputs, as_of=None):
     """One row per car on sale on `as_of` (default: the data end date)."""
     as_of = as_of or inputs["data_end"]
@@ -55,28 +113,24 @@ def score_cars(bundle, inputs, as_of=None):
     X, _ = encode(table, bundle["features"], bundle["categories"])
     probabilities = bundle["model"].predict_proba(X)[:, 1]
 
-    scored = table.with_columns(pl.Series("risk_score", probabilities).round(3))
-    # Share of cars with a higher score: 0 for the riskiest car, near 1 for the safest.
-    higher = (pl.col("risk_score").rank("min", descending=True) - 1) / pl.len()
+    scored = table.with_columns(pl.Series("risk_score", probabilities).round(SCORE_DECIMALS))
+    # The same tier rule the track record was measured with (src.ml.train.assign_tiers).
+    scored = assign_tiers(scored, "risk_score")
+    record = track_record(bundle).select("risk_level", *TRACK_RECORD_COLUMNS.values())
     return (
-        scored.with_columns(higher.round(4).alias("share_scored_higher"))
-        .with_columns(
-            pl.when(pl.col("share_scored_higher") < LEVELS[0][1]).then(pl.lit("High"))
-            .when(pl.col("share_scored_higher") < LEVELS[1][1]).then(pl.lit("Medium"))
-            .otherwise(pl.lit("Low"))
-            .alias("risk_level"),
-            pl.lit(bundle["model_version"]).alias("model_version"),
-        )
+        scored.join(record, on="risk_level", how="left")
+        .with_columns(pl.lit(bundle["model_version"]).alias("model_version"))
         .select(
             pl.col("car_id").alias("vehicle_id"),
             pl.col("cutoff").alias("as_of_date"),
-            "risk_score",
             "risk_level",
+            *TRACK_RECORD_COLUMNS.values(),
             "share_scored_higher",
+            "risk_score",
             "model_version",
             *SIGNALS,
         )
-        .sort("risk_score", descending=True)
+        .sort(["share_scored_higher", "vehicle_id"])
     )
 
 
@@ -121,16 +175,25 @@ def main():
     bundle = joblib.load(MODEL_FILE)
     inputs = load_inputs()
     scores = score_cars(bundle, inputs)
+    record = track_record(bundle)
     SCORES_FILE.parent.mkdir(parents=True, exist_ok=True)
     scores.write_csv(SCORES_FILE)
+    record.write_csv(TRACK_RECORD_FILE)
 
     print("RECALL RADAR SCORES")
     print(f"Model version:  {bundle['model_version']}")
     print(f"Scored as of:   {inputs['data_end']} ({scores.height} cars on sale)")
-    print(scores.group_by("risk_level").len().sort("risk_level"))
-    print(f"Saved:          {SCORES_FILE.relative_to(ROOT)}")
-    print("\nHighest scores:")
-    print(scores.head(5).select("vehicle_id", "risk_score", "risk_level", "recalls_12m", "top_component_12m"))
+    counts = dict(scores.group_by("risk_level").len().iter_rows())
+    years = record["backtest_years"][0]
+    print(f"\nTiers today, and what each tier meant in {years} (share of its cars recalled within 12 months):")
+    for row in record.iter_rows(named=True):
+        n = counts.get(row["risk_level"], scores.height if row["risk_level"] == "All cars" else 0)
+        print(f"  {row['risk_level']:8} {n:4} cars   {row['tier_recalled_low']:.0%} to "
+              f"{row['tier_recalled_high']:.0%} (average {row['tier_recalled_avg']:.0%})")
+    print(f"\nSaved:          {SCORES_FILE.relative_to(ROOT)}")
+    print(f"                {TRACK_RECORD_FILE.relative_to(ROOT)}")
+    print("\nFirst five High-tier cars:")
+    print(scores.head(5).select("vehicle_id", "risk_level", "risk_score", "recalls_12m", "top_component_12m"))
 
     if args.to_db:
         written, skipped = write_to_db(scores)

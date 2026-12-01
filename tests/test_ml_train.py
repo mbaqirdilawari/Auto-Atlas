@@ -23,7 +23,9 @@ from src.ml.train import (
     part_match,
     per_date_top_precision,
     predict,
+    assign_tiers,
     tier_rates,
+    tier_summary,
     top_k_mask,
 )
 
@@ -200,6 +202,58 @@ def test_tier_rates_rank_within_each_date():
     assert rates["High"]["rows"] == 3 and rates["High"]["recall_rate"] == 1.0
     assert rates["Medium"]["rows"] == 7
     assert rates["Low"]["rows"] == 10 and rates["Low"]["recall_rate"] == 0.0
+
+
+def test_assign_tiers_ranks_each_date_separately_and_keeps_ties_together():
+    # 20 cars on each of two dates; the second date's scores are all lower,
+    # but its riskiest cars must still be High on their own date.
+    first = np.linspace(0.9, 0.5, 20)
+    second = first - 0.4
+    second[1] = second[0]  # a tie at the very top
+    df = pl.DataFrame(
+        {
+            "cutoff": [D(2025, 1, 1)] * 20 + [D(2025, 4, 1)] * 20,
+            "score": np.concatenate([first, second]),
+        }
+    )
+    out = assign_tiers(df, "score")
+    for date in (D(2025, 1, 1), D(2025, 4, 1)):
+        levels = out.filter(pl.col("cutoff") == date)["risk_level"].value_counts()
+        assert dict(levels.iter_rows()) == {"High": 3, "Medium": 7, "Low": 10}
+    tied = out.filter(pl.col("cutoff") == D(2025, 4, 1)).head(2)
+    assert tied["share_scored_higher"].to_list() == [0.0, 0.0]
+    assert tied["risk_level"].to_list() == ["High", "High"]
+
+
+def test_assign_tiers_treats_scores_equal_to_3_decimals_as_a_tie():
+    # The database keeps 3 decimals, so 0.6501 and 0.6504 are the same score
+    # there; the tiers must treat them the same way here.
+    df = pl.DataFrame({"cutoff": [D(2025, 1, 1)] * 4, "score": [0.9, 0.6504, 0.6501, 0.1]})
+    out = assign_tiers(df, "score")
+    assert out["share_scored_higher"].to_list() == [0.0, 0.25, 0.25, 0.75]
+
+
+def _year(year, high, medium, low, base):
+    tiers = {"High": high, "Medium": medium, "Low": low}
+    return {"year": year, "base_rate": base,
+            "tiers": {k: {"rows": 10, "recall_rate": v} for k, v in tiers.items()}}
+
+
+def test_tier_summary_reports_each_tiers_range_across_years():
+    record = [_year(2021, 0.8, 0.6, 0.3, 0.5), _year(2022, 0.6, 0.5, 0.2, 0.4)]
+    out = tier_summary(record)
+    assert out["years"] == [2021, 2022]
+    assert out["High"] == {"lowest": 0.6, "highest": 0.8, "average": 0.7}
+    assert out["All cars"] == {"lowest": 0.4, "highest": 0.5, "average": 0.45}
+    assert out["in_order_every_year"] is True
+    assert out["closest_call"] == {"tiers": "High vs Medium", "year": 2022, "gap": 0.1}
+
+
+def test_tier_summary_notices_a_year_where_the_order_broke():
+    record = [_year(2021, 0.8, 0.6, 0.3, 0.5), _year(2022, 0.5, 0.55, 0.2, 0.4)]
+    out = tier_summary(record)
+    assert out["in_order_every_year"] is False
+    assert out["closest_call"]["year"] == 2022 and out["closest_call"]["gap"] < 0
 
 
 def test_resampling_groups_put_every_model_year_together():

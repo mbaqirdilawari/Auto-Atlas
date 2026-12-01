@@ -400,6 +400,7 @@
       "year": 2021,
       "rows": 956,
       "base_rate": 0.522,
+      "average_score": 0.7365,
       "train_rows": 300,
       "results": {
         "model": {
@@ -445,16 +446,16 @@
       },
       "tiers": {
         "Low": {
-          "rows": 476,
-          "recall_rate": 0.3676
+          "rows": 453,
+          "recall_rate": 0.3554
         },
         "Medium": {
-          "rows": 334,
-          "recall_rate": 0.6317
+          "rows": 350,
+          "recall_rate": 0.6257
         },
         "High": {
-          "rows": 146,
-          "recall_rate": 0.774
+          "rows": 153,
+          "recall_rate": 0.7778
         }
       }
     },
@@ -462,6 +463,7 @@
       "year": 2022,
       "rows": 1332,
       "base_rate": 0.4535,
+      "average_score": 0.7292,
       "train_rows": 973,
       "results": {
         "model": {
@@ -506,17 +508,17 @@
         }
       },
       "tiers": {
+        "High": {
+          "rows": 204,
+          "recall_rate": 0.7304
+        },
         "Medium": {
-          "rows": 466,
-          "recall_rate": 0.5622
+          "rows": 467,
+          "recall_rate": 0.561
         },
         "Low": {
-          "rows": 664,
-          "recall_rate": 0.2922
-        },
-        "High": {
-          "rows": 202,
-          "recall_rate": 0.7327
+          "rows": 661,
+          "recall_rate": 0.292
         }
       }
     },
@@ -524,6 +526,7 @@
       "year": 2023,
       "rows": 1696,
       "base_rate": 0.4758,
+      "average_score": 0.5001,
       "train_rows": 2025,
       "results": {
         "model": {
@@ -568,17 +571,17 @@
         }
       },
       "tiers": {
-        "Low": {
-          "rows": 846,
-          "recall_rate": 0.3759
-        },
         "Medium": {
-          "rows": 594,
-          "recall_rate": 0.537
+          "rows": 592,
+          "recall_rate": 0.5321
+        },
+        "Low": {
+          "rows": 841,
+          "recall_rate": 0.3757
         },
         "High": {
-          "rows": 256,
-          "recall_rate": 0.6641
+          "rows": 263,
+          "recall_rate": 0.6692
         }
       }
     },
@@ -586,6 +589,7 @@
       "year": 2024,
       "rows": 2056,
       "base_rate": 0.3196,
+      "average_score": 0.4654,
       "train_rows": 3449,
       "results": {
         "model": {
@@ -630,17 +634,17 @@
         }
       },
       "tiers": {
-        "High": {
-          "rows": 310,
-          "recall_rate": 0.6484
-        },
         "Low": {
-          "rows": 1026,
-          "recall_rate": 0.1754
+          "rows": 1021,
+          "recall_rate": 0.1753
+        },
+        "High": {
+          "rows": 314,
+          "recall_rate": 0.6465
         },
         "Medium": {
-          "rows": 720,
-          "recall_rate": 0.3833
+          "rows": 721,
+          "recall_rate": 0.3814
         }
       }
     },
@@ -648,6 +652,7 @@
       "year": 2025,
       "rows": 2236,
       "base_rate": 0.4508,
+      "average_score": 0.4005,
       "train_rows": 5235,
       "results": {
         "model": {
@@ -692,17 +697,17 @@
         }
       },
       "tiers": {
-        "Low": {
-          "rows": 1116,
-          "recall_rate": 0.3065
-        },
         "High": {
-          "rows": 336,
-          "recall_rate": 0.6071
+          "rows": 342,
+          "recall_rate": 0.6111
+        },
+        "Low": {
+          "rows": 1115,
+          "recall_rate": 0.3058
         },
         "Medium": {
-          "rows": 784,
-          "recall_rate": 0.5893
+          "rows": 779,
+          "recall_rate": 0.5879
         }
       }
     }
@@ -1001,73 +1006,108 @@
   "tier_track_record": {
     "2021": {
       "Low": {
-        "rows": 476,
-        "recall_rate": 0.3676
+        "rows": 453,
+        "recall_rate": 0.3554
       },
       "Medium": {
-        "rows": 334,
-        "recall_rate": 0.6317
+        "rows": 350,
+        "recall_rate": 0.6257
       },
       "High": {
-        "rows": 146,
-        "recall_rate": 0.774
+        "rows": 153,
+        "recall_rate": 0.7778
       }
     },
     "2022": {
+      "High": {
+        "rows": 204,
+        "recall_rate": 0.7304
+      },
       "Medium": {
-        "rows": 466,
-        "recall_rate": 0.5622
+        "rows": 467,
+        "recall_rate": 0.561
       },
       "Low": {
-        "rows": 664,
-        "recall_rate": 0.2922
-      },
-      "High": {
-        "rows": 202,
-        "recall_rate": 0.7327
+        "rows": 661,
+        "recall_rate": 0.292
       }
     },
     "2023": {
-      "Low": {
-        "rows": 846,
-        "recall_rate": 0.3759
-      },
       "Medium": {
-        "rows": 594,
-        "recall_rate": 0.537
+        "rows": 592,
+        "recall_rate": 0.5321
+      },
+      "Low": {
+        "rows": 841,
+        "recall_rate": 0.3757
       },
       "High": {
-        "rows": 256,
-        "recall_rate": 0.6641
+        "rows": 263,
+        "recall_rate": 0.6692
       }
     },
     "2024": {
-      "High": {
-        "rows": 310,
-        "recall_rate": 0.6484
-      },
       "Low": {
-        "rows": 1026,
-        "recall_rate": 0.1754
+        "rows": 1021,
+        "recall_rate": 0.1753
+      },
+      "High": {
+        "rows": 314,
+        "recall_rate": 0.6465
       },
       "Medium": {
-        "rows": 720,
-        "recall_rate": 0.3833
+        "rows": 721,
+        "recall_rate": 0.3814
       }
     },
     "2025": {
-      "Low": {
-        "rows": 1116,
-        "recall_rate": 0.3065
-      },
       "High": {
-        "rows": 336,
-        "recall_rate": 0.6071
+        "rows": 342,
+        "recall_rate": 0.6111
+      },
+      "Low": {
+        "rows": 1115,
+        "recall_rate": 0.3058
       },
       "Medium": {
-        "rows": 784,
-        "recall_rate": 0.5893
+        "rows": 779,
+        "recall_rate": 0.5879
       }
+    }
+  },
+  "tier_summary": {
+    "years": [
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "High": {
+      "lowest": 0.6111,
+      "highest": 0.7778,
+      "average": 0.687
+    },
+    "Medium": {
+      "lowest": 0.3814,
+      "highest": 0.6257,
+      "average": 0.5376
+    },
+    "Low": {
+      "lowest": 0.1753,
+      "highest": 0.3757,
+      "average": 0.3008
+    },
+    "All cars": {
+      "lowest": 0.3196,
+      "highest": 0.522,
+      "average": 0.4443
+    },
+    "in_order_every_year": true,
+    "closest_call": {
+      "tiers": "High vs Medium",
+      "year": 2025,
+      "gap": 0.0232
     }
   },
   "examples": [
