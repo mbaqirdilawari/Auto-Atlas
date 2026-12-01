@@ -2,7 +2,8 @@
 -- AutoAtlas — real-data validation checks (read-only)
 -- Run after `make load` to re-check the loaded data:
 --   psql "$DATABASE_URL" -f sql/validation_checks.sql
--- Results from the Nov 29, 2026 load are written up in sql/VALIDATION.md.
+-- Results (first run Nov 29, 2026; updated Dec 1 for the full recall file and
+-- complaints) are written up in sql/VALIDATION.md.
 -- =====================================================================
 
 \echo '== 1. EPA fuel type / powertrain combinations, and whether each has an EIA price'
@@ -26,17 +27,44 @@ FROM   autoatlas.fuel_cost_by_variant() GROUP BY 1 ORDER BY 2 DESC;
 
 \echo '== 4. Matching and coverage'
 SELECT * FROM autoatlas.v_match_method_distribution ORDER BY 1, 2;
+SELECT * FROM autoatlas.v_match_rate ORDER BY 1;
 SELECT * FROM autoatlas.v_source_coverage;
 SELECT count(*) FILTER (WHERE in_epa)     AS epa_cars,
        count(*) FILTER (WHERE NOT in_epa) AS nhtsa_only_cars,
        count(*) FILTER (WHERE in_nhtsa)   AS recall_lookup_run
 FROM   autoatlas.vehicles;
 
-\echo '== 5. Recalls: date range and fields the recall CSV does not provide'
+\echo '== 5. Recalls: date range, campaign size filled, and who started them'
 SELECT count(*) AS campaigns, count(vehicles_affected) AS with_potaff,
        count(influenced_by) AS with_influenced_by,
        min(report_date), max(report_date)
 FROM   autoatlas.recalls;
+SELECT influenced_by, count(*) FROM autoatlas.recalls GROUP BY 1 ORDER BY 2 DESC;
+SELECT count(*) FILTER (WHERE recall_count > 0) AS cars_with_recalls,
+       count(*) FILTER (WHERE recall_count = 0) AS cars_without,
+       max(recall_count)                       AS max_recalls
+FROM   autoatlas.v_recall_summary;
+
+\echo '== 5b. Complaints: rows sharing an ODI number must agree (both "disagrees" columns should be 0)'
+WITH g AS (
+    SELECT vehicle_id, odi_number, count(*) AS n,
+           count(DISTINCT injuries) AS di, count(DISTINCT deaths) AS dd,
+           count(DISTINCT crash)    AS dc, count(DISTINCT fire)   AS df,
+           count(DISTINCT received_date) AS dr
+    FROM   autoatlas.complaints GROUP BY 1, 2)
+SELECT count(*)                                              AS complaints,
+       count(*) FILTER (WHERE n > 1)                         AS multi_row,
+       max(n)                                                AS max_rows,
+       count(*) FILTER (WHERE di > 1 OR dd > 1 OR dc > 1 OR df > 1) AS severity_disagrees,
+       count(*) FILTER (WHERE dr > 1)                        AS date_disagrees
+FROM   g;
+SELECT count(DISTINCT vehicle_id) AS cars_with_complaints,
+       min(received_date), max(received_date)
+FROM   autoatlas.complaints;
+
+\echo '== 5c. Rejected names by source (out-of-scope models: motorcycles, EVs, vans)'
+SELECT source, reason, count(DISTINCT raw_record ->> 'source_model') AS names
+FROM   autoatlas.quarantine_rows GROUP BY 1, 2 ORDER BY 1, 2;
 
 \echo '== 6. Gas prices: coverage by fuel grade'
 SELECT product_code, count(DISTINCT region_code) AS regions,
