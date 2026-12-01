@@ -121,11 +121,29 @@ def test_ml_steps_run_after_the_load_in_the_agreed_order():
     after_load = modules(steps)[position(steps, "src.load_postgres") + 1:]
     assert after_load == [
         "src.load_complaints",
-        "src.ingest_nhtsa_recalls_flat",
         "src.ml.features",
         "src.ml.train",
         "src.ml.score",
     ]
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_recall_file_is_fetched_before_it_is_checked_and_loaded(mode):
+    """The loader and the model must read the same recalls_flat.csv, so the
+    file is fetched before the load, never after it."""
+    steps = plan_steps(mode, with_ml=True)
+    flat_at = position(steps, "src.ingest_nhtsa_recalls_flat")
+    assert flat_at < position(steps, "src.validate_handoff")
+    assert modules(steps).count("src.ingest_nhtsa_recalls_flat") == 1
+
+
+@pytest.mark.parametrize("mode", ["weekly", "full"])
+def test_recall_file_is_downloaded_fresh_when_the_mode_downloads(mode):
+    flat = [
+        s for s in plan_steps(mode, with_ml=True)
+        if s["module"] == "src.ingest_nhtsa_recalls_flat"
+    ][0]
+    assert "--refresh" in flat["args"]
 
 
 def test_ml_scores_are_saved_to_the_database_and_checked():

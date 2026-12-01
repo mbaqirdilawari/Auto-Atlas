@@ -28,8 +28,11 @@ The modes:
             as src/pipeline.py, so it is slow: it calls the NHTSA website
             many times.
 
-with_ml=True adds the Recall Radar steps after the load: complaints, the
-complete NHTSA recall file, then the model's features, training and scores.
+with_ml=True adds the Recall Radar steps. The complete NHTSA recall file
+(recalls_flat.csv) is fetched first, before the files are checked and
+loaded, because the loader's recall tables are built from it too; that way
+the database and the model always read the same copy. After the load come
+complaints, then the model's features, training and scores.
 """
 
 from pathlib import Path
@@ -110,24 +113,31 @@ WEEKLY_INGEST_STEPS = [
 ]
 
 
-def ml_steps(download):
-    """The Recall Radar steps, in the order Shahad gave for the flow.
+def recall_file_step(download):
+    """Fetch NHTSA's complete recall file (recalls_flat.csv).
 
-    download=False reuses the NHTSA recall file saved last time, so the
-    local mode never needs the internet.
+    It runs before the load: src.build_db_tables builds the recall tables
+    from this file, and the model reads the same file, so every car's recall
+    count in the database equals the model's. download=False reuses the
+    NHTSA recall file saved last time, so the local mode never needs the
+    internet.
     """
-    recall_args = ["--refresh"] if download else []
+    return step(
+        "ingest-nhtsa-recalls-flat",
+        "src.ingest_nhtsa_recalls_flat",
+        args=["--refresh"] if download else [],
+        retries=WEB_RETRIES,
+    )
+
+
+def ml_steps():
+    """The Recall Radar steps that run after the load, in the order Shahad
+    gave for the flow (the recall file itself is fetched before the load)."""
     return [
         step(
             "load-complaints",
             "src.load_complaints",
             logs_as="load_complaints",
-        ),
-        step(
-            "ingest-nhtsa-recalls-flat",
-            "src.ingest_nhtsa_recalls_flat",
-            args=recall_args,
-            retries=WEB_RETRIES,
         ),
         step("build-ml-features", "src.ml.features"),
         step("train-recall-radar", "src.ml.train"),
@@ -152,9 +162,12 @@ def plan_steps(mode="local", with_ml=False):
     else:
         steps = []
 
+    if with_ml:
+        steps.append(recall_file_step(download=(mode != "local")))
+
     steps += [VALIDATE, LOAD]
 
     if with_ml:
-        steps += ml_steps(download=(mode != "local"))
+        steps += ml_steps()
 
     return steps
