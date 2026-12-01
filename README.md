@@ -30,6 +30,7 @@ This repository contains a modular Python data pipeline that ingests, transforms
 - Polars
 - Requests
 - PostgreSQL 16 (psycopg driver)
+- Prefect (orchestration)
 - Pytest
 - GitHub Actions (continuous integration)
 - Git/GitHub
@@ -169,6 +170,30 @@ The loader groups the 2,390 EPA configurations into 559 cars (make, base model, 
     SELECT * FROM autoatlas.compare_vehicles(
         ARRAY['TOYOTA|RAV4|2021', 'HONDA|CR-V|2021'], 'NUS', 12000);
 
+## Orchestration (Prefect)
+
+The whole pipeline runs as one Prefect flow, defined in `src/flow.py`. The order of the steps is kept in `src/flow_steps.py`. A diagram of the system and of the flow is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+Each step (download, clean, check, load) is a Prefect task. The flow adds four things on top of running the scripts by hand:
+
+- **Order:** steps always run in the right order, and the flow stops at the first step that fails, so a broken file is never loaded.
+- **Retries:** steps that call a government website are tried again automatically, up to 3 times, one minute apart.
+- **Checks:** after the load, the flow reads `autoatlas.pipeline_runs` and stops if the load did not succeed. The flow also records itself there as `prefect_flow`, so every run is logged.
+- **Schedule:** gas prices are the only data that changes every week, and EIA collects them on Monday but publishes them on Tuesday at about 10 am Eastern time (Wednesday after a Monday holiday), so the weekly mode runs every Tuesday at 22:00 UTC (5 pm Eastern) instead of Monday, when it would only download last week's prices again. A delayed holiday week is picked up by the next run, because the price history is never deleted.
+
+Run it (Docker running, `make db-up` done):
+
+    make flow           # local: check and load the existing files, no downloads
+    make flow-weekly    # newest gas prices, then check and load
+    make flow-full      # download and clean everything again, then load (asks first)
+    make flow-serve     # stay running and do the weekly run every Tuesday
+
+Without `make`, set `DATABASE_URL` and run `python -m src.flow --mode local` (or `weekly`, `full`). Add `--with-ml` to also run the Recall Radar steps after the load.
+
+To watch runs in the Prefect dashboard, run `prefect server start` in a second terminal and open http://127.0.0.1:4200.
+
+The flow never runs `sql/00_reset.sql`, which deletes all data.
+
 ## Data Quality and Limitations
 
 The pipeline includes:
@@ -221,6 +246,7 @@ Fuel expenses are estimates based on vehicle MPG, gasoline grade, regional price
 - **Ingestion and cleaning** (`tests/test_transform.py`, 6 tests): vehicle specifications, recall records, gasoline prices, model normalization, candidate links, and unmatched-vehicle coverage.
 - **Database loader** (`tests/test_load.py`, 11 tests): trim grouping, NHTSA name matching, recall splitting, EIA codes, key uniqueness and foreign keys on the real files, and one end-to-end run from the CSV files through PostgreSQL to `compare_vehicles`. The end-to-end test runs when `TEST_DATABASE_URL` is set.
 - **Database** (`tests/test_db.sql`, 35 assertions): constraints, views and functions, run by `tests/run_tests.sh`.
+- **Orchestration** (`tests/test_flow.py`, 21 tests): the order of the steps in every mode, retries on web steps, fresh gas price downloads, no step that resets the database, and one end-to-end run of the flow against PostgreSQL (when `TEST_DATABASE_URL` is set).
 
 GitHub Actions (`.github/workflows/ci.yml`) runs all of these against a PostgreSQL 16 container on every pull request and every push to `main`.
 
@@ -228,4 +254,4 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of these against a PostgreS
 
 This ingestion and transformation pipeline is designed for integration into the shared AutoAtlas project repository.
 
-PostgreSQL storage, SQL analytics, automated tests and continuous integration are in place. Subsequent development includes orchestration, dashboard development, Docker, and deployment.
+PostgreSQL storage, SQL analytics, automated tests and continuous integration are in place. Orchestration with Prefect is in place. Subsequent development includes the dashboard, Docker, and deployment.
