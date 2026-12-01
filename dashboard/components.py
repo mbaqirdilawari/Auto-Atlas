@@ -301,6 +301,53 @@ def explore_rows(cars, outlook, complaints_checked, shortlist):
     return df
 
 
+# Sort options for Explore: column -> (label, low-to-high wording, high-to-low wording).
+SORT_OPTIONS = {
+    COL_CAR: ("Car", "A to Z", "Z to A"),
+    COL_MPG: ("Best MPG", "Lowest first", "Highest first"),
+    COL_COST_LOW: ("Fuel $/yr, low", "Cheapest first", "Most expensive first"),
+    COL_COST_HIGH: ("Fuel $/yr, high", "Cheapest first", "Most expensive first"),
+    COL_RECALLS: ("Recalls", "Fewest first", "Most first"),
+    COL_COMPLAINTS: ("Complaints 12 mo", "Fewest first", "Most first"),
+    COL_OUTLOOK: ("Recall outlook", "Lower first", "Higher first"),
+}
+_TIER_ORDER = {"Low": 0, "Medium": 1, "High": 2}
+
+
+def sort_cars(df, column, descending=False):
+    """Sort Explore rows. Unknown values (NaN, or "Not checked" for the
+    outlook) always go last, whichever direction; ties fall back to the car name."""
+    if column == COL_CAR:
+        return df.sort_values(COL_CAR, ascending=not descending, kind="stable")
+    if column == COL_OUTLOOK:
+        rank = {TIERS[k][1]: v for k, v in _TIER_ORDER.items()}
+        key = df[COL_OUTLOOK].str.replace(NOTE_MARK, "", regex=False).str.split(" ", n=1).str[-1].map(rank)
+    else:
+        key = df[column]
+    order = (pd.DataFrame({"key": pd.to_numeric(key, errors="coerce"), "car": df[COL_CAR]}, index=df.index)
+             .sort_values(["key", "car"], ascending=[not descending, True], na_position="last", kind="stable"))
+    return df.loc[order.index]
+
+
+UNKNOWN_TEXT = {"No EPA data", "No estimate", NOT_CHECKED}
+
+
+def explore_display(df):
+    """The Explore table as text, so unknowns read "Not checked" / "No estimate"
+    / "No EPA data" (never 0, never "None"). Sorting is done by sort_cars."""
+    out = df[EXPLORE_COLUMNS].copy()
+
+    def fmt(col, pattern, unknown):
+        out[col] = df[col].map(lambda v: unknown if is_missing(v) else pattern.format(v))
+
+    fmt(COL_MPG, "{:g}", "No EPA data")
+    fmt(COL_COST_LOW, "${:,.0f}", "No estimate")
+    fmt(COL_COST_HIGH, "${:,.0f}", "No estimate")
+    fmt(COL_RECALLS, "{:,.0f}", NOT_CHECKED)
+    fmt(COL_COMPLAINTS, "{:,.0f}", NOT_CHECKED)
+    return out
+
+
 def filter_cars(df, makes=(), years=(), bodies=(), hybrid_only=False, fuel=FUEL_ANY):
     """Empty filter lists mean "all"."""
     keep = pd.Series(True, index=df.index)

@@ -116,6 +116,23 @@ if shown.empty:
     st.button("Clear the filters", on_click=reset_filters)
     st.stop()
 
+# --- sorting -----------------------------------------------------------------
+# Streamlit's own header sort puts missing values first when sorting low to
+# high, which made unknown costs look cheapest and unchecked cars look like
+# they had the fewest recalls. So the header sort is off (see selection_mode
+# below) and this control sorts instead, always with unknowns last.
+ss.setdefault("keep_explore_sort", ui.COL_CAR)
+ss.setdefault("keep_explore_order", "asc")
+sort_by, sort_order, _ = st.columns([1.6, 1.8, 3], vertical_alignment="bottom")
+with sort_by:
+    st.selectbox("Sort by", list(ui.SORT_OPTIONS), key="keep_explore_sort",
+                 format_func=lambda c: ui.SORT_OPTIONS[c][0])
+sort_column = ss.keep_explore_sort
+with sort_order:
+    st.segmented_control("Order", ["asc", "desc"], key="keep_explore_order",
+                         format_func=lambda o: ui.SORT_OPTIONS[sort_column][1 if o == "asc" else 2])
+shown = ui.sort_cars(shown, sort_column, descending=ss.keep_explore_order == "desc")
+
 ss.setdefault("_explore_table_version", 0)
 table_key = f"explore_table_{ss._explore_table_version}"
 ss._explore_ids = list(shown.index)  # row positions -> vehicle_id for the callback
@@ -134,35 +151,23 @@ def pick_rows():
     ss._explore_table_version += 1
 
 
-# st.dataframe draws a missing cell as "None" and ignores the Styler's text for
-# it, but it does show the Styler's text for any other value. So unknowns are
-# stored as UNKNOWN (below every real value, so they sort together at one end)
-# and shown as "Not checked" / "No estimate". They are never shown as 0.
-UNKNOWN = -1.0
+# The table shows text, so unknowns read exactly "Not checked" / "No estimate"
+# (st.dataframe would draw a missing number as "None"). Order comes from sort_cars.
 NUMERIC = [ui.COL_MPG, ui.COL_COST_LOW, ui.COL_COST_HIGH, ui.COL_RECALLS, ui.COL_COMPLAINTS]
-
-
-def shown_as(fmt, unknown_text):
-    return lambda v: unknown_text if v == UNKNOWN else fmt.format(v)
-
-
-view = shown[ui.EXPLORE_COLUMNS].copy()
-view[NUMERIC] = view[NUMERIC].fillna(UNKNOWN)
+view = ui.explore_display(shown)
 # The profile link carries the whole state, since it opens in a new tab.
 link_state = {"region": region, "miles": miles, "car": list(ss.shortlist)}
 view.insert(2, "Profile", [f"car?{urlencode(link_state | {'profile': v}, doseq=True)}" for v in view.index])
 styler = (
     view.style
-    .format(shown_as("{:g}", "No EPA data"), subset=[ui.COL_MPG])
-    .format(shown_as("${:,.0f}", "No estimate"), subset=[ui.COL_COST_LOW, ui.COL_COST_HIGH])
-    .format(shown_as("{:,.0f}", ui.NOT_CHECKED), subset=[ui.COL_RECALLS, ui.COL_COMPLAINTS])
-    .map(lambda v: f"color: {ui.INK_2}" if v == UNKNOWN else "", subset=NUMERIC)
+    .map(lambda v: f"color: {ui.INK_2}" if v in ui.UNKNOWN_TEXT else "", subset=NUMERIC)
 )
 st.dataframe(
     styler,
     key=table_key,
     on_select=pick_rows,
-    selection_mode="multi-row",
+    # Allowing column selection is how Streamlit turns header sorting off.
+    selection_mode=["multi-row", "single-column"],
     hide_index=True,
     use_container_width=True,
     height=36 * min(len(shown), 18) + 40,
@@ -172,22 +177,22 @@ st.dataframe(
         "Profile": st.column_config.LinkColumn(width=56, display_text="Open ↗",
                                                help="Open this car's profile in a new tab"),
         ui.COL_BODY: st.column_config.TextColumn(width=110, help="EPA vehicle class"),
-        ui.COL_MPG: st.column_config.Column(
-            width=85, help="Observed · EPA combined MPG of the most efficient trim"),
-        ui.COL_COST_LOW: st.column_config.Column(
-            width=95, help="Estimated · cheapest trim to fuel, at your region's latest gas price and your miles"),
-        ui.COL_COST_HIGH: st.column_config.Column(
-            width=95, help="Estimated · most expensive trim to fuel, at your region's latest gas price and your miles"),
-        ui.COL_RECALLS: st.column_config.Column(
-            width=90, help="Observed · NHTSA recall campaigns. Not checked = this car was never looked up, not zero"),
-        ui.COL_COMPLAINTS: st.column_config.Column(
-            width=110, help="Observed · NHTSA owner complaints in the last 12 months of data. Reports, not failure rates"),
+        ui.COL_MPG: st.column_config.TextColumn(
+            alignment="right", width=85, help="Observed · EPA combined MPG of the most efficient trim"),
+        ui.COL_COST_LOW: st.column_config.TextColumn(
+            alignment="right", width=95, help="Estimated · cheapest trim to fuel, at your region's latest gas price and your miles"),
+        ui.COL_COST_HIGH: st.column_config.TextColumn(
+            alignment="right", width=95, help="Estimated · most expensive trim to fuel, at your region's latest gas price and your miles"),
+        ui.COL_RECALLS: st.column_config.TextColumn(
+            alignment="right", width=90, help="Observed · NHTSA recall campaigns. Not checked = this car was never looked up, not zero"),
+        ui.COL_COMPLAINTS: st.column_config.TextColumn(
+            alignment="right", width=110, help="Observed · NHTSA owner complaints in the last 12 months of data. Reports, not failure rates"),
         ui.COL_OUTLOOK: st.column_config.Column(
             width=130, help="Model · how a new recall soon compares with other cars. Not a safety rating"),
     },
 )
 st.caption("Tick a row to add that car to your shortlist, or to take it off if it's already there. "
-           "Click a column name to sort.")
+           "Use Sort by to change the order: cars with unknown values always come last.")
 
 # --- notes -------------------------------------------------------------------
 footnotes = []

@@ -426,3 +426,52 @@ def test_score_notes_tell_no_reasons_from_reasons_never_saved(tmp_path):
     old.mkdir()
     (old / "recall_risk_scores.csv").write_text(f"{base}\nA,true,in_order,\n")
     assert queries.score_notes.__wrapped__(old).top_reasons.isna().all()
+
+
+# --- Explore sorting: unknowns always last ---------------------------------------
+def sortable_rows():
+    cars = pd.concat([explore_cars(), pd.DataFrame({
+        "vehicle_id": ["TOYOTA|PRIUS|2021"], "make": ["TOYOTA"], "model": ["PRIUS"], "model_year": [2021],
+        "vehicle_class": ["Midsize Cars"], "best_combined_mpg": [56.0], "min_annual_fuel_cost": [976.0],
+        "max_annual_fuel_cost": [1004.0], "recall_count": [0], "recalls_checked": [True],
+        "complaints_12m": [5], "has_hybrid": [True], "has_premium": [False]})], ignore_index=True)
+    outlook = pd.DataFrame({"vehicle_id": ["TOYOTA|RAV4|2021", "HONDA|CR-V|2021", "TOYOTA|PRIUS|2021"],
+                            "risk_level": ["Low", "Medium", "High"], "make_tier_note": [None, "Honda note", None]})
+    checked = {"TOYOTA|RAV4|2021": True, "HONDA|CR-V|2021": True, "TOYOTA|PRIUS|2021": True}
+    return ui.explore_rows(cars, outlook, checked, [])
+
+
+@pytest.mark.parametrize("column, unknown", [
+    (ui.COL_COST_LOW, "AUDI|A3|2021"),      # no EPA data: no estimate
+    (ui.COL_COST_HIGH, "AUDI|A3|2021"),
+    (ui.COL_MPG, "AUDI|A3|2021"),
+    (ui.COL_RECALLS, "HONDA|CR-V|2021"),    # recalls not checked
+    (ui.COL_COMPLAINTS, "AUDI|A3|2021"),    # complaints not downloaded
+    (ui.COL_OUTLOOK, "AUDI|A3|2021"),       # no tier
+])
+@pytest.mark.parametrize("descending", [False, True])
+def test_unknowns_sort_last_in_both_directions(column, unknown, descending):
+    order = list(ui.sort_cars(sortable_rows(), column, descending).index)
+    assert order[-1] == unknown
+
+
+def test_the_cheapest_car_comes_first_not_the_one_without_an_estimate():
+    order = list(ui.sort_cars(sortable_rows(), ui.COL_COST_LOW).index)
+    assert order[0] == "TOYOTA|PRIUS|2021"
+    order = list(ui.sort_cars(sortable_rows(), ui.COL_RECALLS).index)
+    assert order[:2] == ["AUDI|A3|2021", "TOYOTA|PRIUS|2021"]  # checked zeros (A to Z); then 1; Not checked last
+    assert order[-1] == "HONDA|CR-V|2021"
+
+
+def test_outlook_sorts_by_tier_not_by_its_text():
+    assert list(ui.sort_cars(sortable_rows(), ui.COL_OUTLOOK).index)[:3] == [
+        "TOYOTA|RAV4|2021", "HONDA|CR-V|2021", "TOYOTA|PRIUS|2021"]  # Lower, Middle (with †), Higher
+    assert list(ui.sort_cars(sortable_rows(), ui.COL_OUTLOOK, descending=True).index)[0] == "TOYOTA|PRIUS|2021"
+
+
+def test_explore_display_writes_unknowns_as_words():
+    shown = ui.explore_display(sortable_rows()).loc["AUDI|A3|2021"]
+    assert (shown[ui.COL_COST_LOW], shown[ui.COL_MPG], shown[ui.COL_COMPLAINTS]) == (
+        "No estimate", "No EPA data", "Not checked")
+    assert ui.explore_display(sortable_rows()).loc["HONDA|CR-V|2021", ui.COL_RECALLS] == "Not checked"
+    assert ui.explore_display(sortable_rows()).loc["TOYOTA|PRIUS|2021", ui.COL_COST_LOW] == "$976"
