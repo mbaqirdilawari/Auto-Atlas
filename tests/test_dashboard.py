@@ -759,26 +759,36 @@ def test_export_numbers_round_like_the_screen():
 
 
 # --- Recall campaign size (recalls.vehicles_affected) -------------------------------------
-@pytest.mark.parametrize("value, text", [
-    (1_234_567, "affected about 1.2 million vehicles"),
-    (2_000_000, "affected about 2 million vehicles"),
-    (300_000, "affected about 300,000 vehicles"),
-    (45_210, "affected about 45,000 vehicles"),
-    (1_234, "affected about 1,200 vehicles"),
-    (456, "affected about 460 vehicles"),
-    (37, "affected 37 vehicles"),
-    (1, "affected 1 vehicle"),
+@pytest.mark.parametrize("value, vehicles", [
+    (1_234_567, "about 1.2 million vehicles"),
+    (2_000_000, "about 2 million vehicles"),
+    (300_000, "about 300,000 vehicles"),
+    (45_210, "about 45,000 vehicles"),
+    (1_234, "about 1,200 vehicles"),
+    (456, "about 460 vehicles"),
+    (37, "37 vehicles"),
+    (1, "1 vehicle"),
     (None, ""),                 # empty: show nothing, never 0
     (float("nan"), ""),
     (0, ""),
 ])
-def test_campaign_size_text(value, text):
-    assert ui.campaign_size_text(value) == text
+def test_campaign_vehicles(value, vehicles):
+    assert ui.campaign_vehicles(value) == vehicles
+
+
+def test_campaign_size_says_it_covers_the_whole_campaign():
+    assert ui.campaign_size_text(1_234_567) == "Campaign covers about 1.2 million vehicles across all models"
+    assert ui.campaign_size_tooltip(1_234_567) == "Campaign size: about 1.2 million vehicles (all models)"
+    assert ui.campaign_size_text(37) == "Campaign covers 37 vehicles across all models"
+    for empty in (None, float("nan"), 0):
+        assert ui.campaign_size_text(empty) == "" and ui.campaign_size_tooltip(empty) == ""
 
 
 def test_campaign_line_shows_the_size_only_when_known():
-    assert ui.campaign_line("23V865000", 1_200_000) == "23V865000 · affected about 1.2 million vehicles"
+    assert ui.campaign_line("23V865000", 1_200_000) == (
+        "23V865000 · Campaign size: about 1.2 million vehicles (all models)")
     assert ui.campaign_line("23V865000", None) == "23V865000"
+    assert ui.campaign_line("23V865000", 0) == "23V865000"
 
 
 def _timeline_campaigns(history):
@@ -794,7 +804,8 @@ def test_timeline_tooltip_works_with_and_without_campaign_sizes():
                             "components": ["SEAT BELTS", "AIR BAGS"], "influenced_by": ["MFR", "MFR"],
                             "summary": ["s", "s"], "remedy": ["r", "r"],
                             "campaign_units_affected": [1_234_567, None]})
-    assert _timeline_campaigns(history) == ["20V100000 · affected about 1.2 million vehicles", "21V200000"]
+    assert _timeline_campaigns(history) == [
+        "20V100000 · Campaign size: about 1.2 million vehicles (all models)", "21V200000"]
     # Before the loader switch the column is empty for every campaign; older data may not have it at all.
     assert _timeline_campaigns(history.assign(campaign_units_affected=None)) == ["20V100000", "21V200000"]
     assert _timeline_campaigns(history.drop(columns="campaign_units_affected")) == ["20V100000", "21V200000"]
@@ -804,4 +815,5 @@ def test_timeline_tooltip_works_with_and_without_campaign_sizes():
 def test_recall_history_carries_the_campaign_size(sample_db):
     history = queries.load_recall_history(sample_db, "HONDA|CR-V|2019").set_index("campaign_number")
     assert history.at["19V500000", "campaign_units_affected"] == 120000
-    assert ui.campaign_size_text(history.at["20V100000", "campaign_units_affected"]) == "affected about 45,000 vehicles"
+    assert ui.campaign_size_text(history.at["20V100000", "campaign_units_affected"]) == (
+        "Campaign covers about 45,000 vehicles across all models")

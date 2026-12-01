@@ -913,10 +913,9 @@ def outlook_sentence(make, risk_level, share, status, backtest_years):
             f"within 12 months ({years}).")
 
 
-def campaign_size_text(vehicles_affected):
-    """'affected about 1.2 million vehicles' for a recall campaign, or '' when
-    the size is unknown (empty, or 0). This is the campaign's total across every
-    model it covers (NHTSA's POTAFF), not a count for one car."""
+def campaign_vehicles(vehicles_affected):
+    """'about 1.2 million vehicles' (two significant figures), or '' when the
+    campaign's size is unknown (empty, or 0). Never '0 vehicles'."""
     if is_missing(vehicles_affected):
         return ""
     n = int(vehicles_affected)
@@ -924,16 +923,30 @@ def campaign_size_text(vehicles_affected):
         return ""
     if n >= 1_000_000:
         millions = f"{n / 1_000_000:.1f}".rstrip("0").rstrip(".")
-        return f"affected about {millions} million vehicles"
+        return f"about {millions} million vehicles"
     if n < 100:
-        return f"affected {n} vehicle{'s' if n != 1 else ''}"
+        return f"{n} vehicle{'s' if n != 1 else ''}"
     rounded = int(round(n, 2 - len(str(n))))  # two significant figures: 1,234 -> 1,200
-    return f"affected about {rounded:,} vehicles"
+    return f"about {rounded:,} vehicles"
+
+
+# NHTSA's POTAFF is the campaign's total across every model it covers, not a
+# count for one car, so both wordings say so.
+def campaign_size_text(vehicles_affected):
+    """For the recall list: 'Campaign covers about 1.2 million vehicles across all models', or ''."""
+    vehicles = campaign_vehicles(vehicles_affected)
+    return f"Campaign covers {vehicles} across all models" if vehicles else ""
+
+
+def campaign_size_tooltip(vehicles_affected):
+    """For the timeline tooltip: 'Campaign size: about 1.2 million vehicles (all models)', or ''."""
+    vehicles = campaign_vehicles(vehicles_affected)
+    return f"Campaign size: {vehicles} (all models)" if vehicles else ""
 
 
 def campaign_line(campaign_number, vehicles_affected):
-    """'23V865000 · affected about 1.2 million vehicles', or just the number."""
-    size = campaign_size_text(vehicles_affected)
+    """The tooltip's campaign line: the number, then the size when it is known."""
+    size = campaign_size_tooltip(vehicles_affected)
     return f"{campaign_number} · {size}" if size else str(campaign_number)
 
 
