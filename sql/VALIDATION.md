@@ -1,45 +1,59 @@
 # Real-data validation: database layer
 
-Owner: Annemarie · Run on Nov 29, 2026 against the cleaned CSVs in `data/processed/`, loaded with `src/load_postgres.py` (PR #3) into PostgreSQL 16.
-To re-run: `make load`, then `psql "$DATABASE_URL" -f sql/validation_checks.sql`.
+Owner: Annemarie · First run Nov 29, 2026; **updated Dec 1, 2026 for PR #9** (full NHTSA recall file, complaints, Recall Radar scores).
+Run against a fresh PostgreSQL 16 database loaded from `data/processed/` with `src.load_postgres --init`, `src.load_complaints` and the Recall Radar steps (the same steps as `python -m src.flow --with-ml`).
+To re-run: load the database, then `psql "$DATABASE_URL" -f sql/validation_checks.sql`.
 
 ## Summary
-The real data loads cleanly with **0 rejected rows**. Every EPA configuration gets a fuel cost, re-loading changes nothing, and the dashboard query takes about 6 ms. The main limits come from scope and from the data sources, not from the database: recall coverage is partial, there are no complaints yet, and the recall data has no campaign size.
+The full dataset loads cleanly and re-loading changes nothing. Every one of the 559 cars now has its recalls checked, campaign size is filled for all 544 campaigns, and 38,857 complaint rows are linked to 489 cars. The two checks that weren't possible on Nov 29 now pass: campaign size is identical on every row of a campaign, and complaint rows that share an ODI number repeat the same injuries and crash/fire flags, which confirms the de-duplication. Rows rejected during loading are recall and complaint names outside the project's scope (motorcycles, electric cars, vans), kept in `quarantine_rows`.
 
 ## Results
 
-| # | Check | Result | Verdict |
+| # | Check | Result (Dec 1) | Verdict |
 |---|---|---|---|
-| 1 | All tests on PR #3 | 35 SQL assertions + 17 Python tests pass, including the end-to-end CSV → PostgreSQL → `compare_vehicles` test | Pass |
-| 2 | Load | 560 cars, 2,390 EPA variants, 214 recall campaigns, 528 recall–car–component links, 20,157 gas prices, 0 rejected | Pass |
-| 3 | Re-running the load | Row counts identical before and after; both runs logged as `success` in `pipeline_runs` | Pass |
-| 4 | EPA fuel types | Only 4 combinations: Regular or Premium Gasoline, with or without a conventional hybrid. All map to an EIA price. No EV, plug-in hybrid or flex-fuel variants are in scope (gasoline-only filter), so those code paths are covered only by the sample-data tests. | Pass |
-| 5 | Missing / zero values | 0 missing MPG, engine size or drive. MPG ranges from 11 to 57. The secondary fuel fields (`combA08`, `combE`, `combinedUF`) aren't loaded, which is expected for gasoline-only vehicles. | Pass |
-| 6 | Fuel costs | All 2,390 variants priced. Extremes are plausible: Toyota Prius at $767/yr, Mercedes G-Class at up to $5,121/yr (U.S. average, 12,000 mi). | Pass |
-| 7 | EIA codes and dates | Regular (`EPMR`) and Premium (`EPMP`) in all 28 regions, weekly from Jan 6, 2020 to Nov 23, 2026. Codes confirmed from the EIA workbook (see PR #3). | Pass |
-| 8 | Name matching | NHTSA recall names: 412 matched (137 exact, 275 after cleaning). 245 of 246 looked-up cars also have EPA data (99.6%). The one NHTSA-only car is `AUDI\|A3\|2021`. | Pass, see note A |
-| 9 | Recall coverage | 245 of 559 EPA cars have had a recall lookup (`recalls_checked`). 144 cars have at least one recall, with a maximum of 16. | Partial, see note B |
-| 10 | Recall campaign fields | `vehicles_affected` (POTAFF) and `influenced_by` are empty for all 214 campaigns, because `recalls_clean.csv` has no such columns. (The ingestion keeps selected fields from the NHTSA API response; whether the API offers campaign size wasn't checked.) The POTAFF consistency check is therefore not applicable. | Limited, see note C |
-| 11 | Complaints | The table is empty (not part of the ingestion scope yet). The CMPLID / ODINO checks are not applicable until complaints are loaded. | Not yet, see note D |
-| 12 | Date coverage | Recalls are dated Jun 12, 2019 to Oct 16, 2026. EPA covers model years 2020–2025. Gas prices run Jan 2020 to Nov 2026. The sources line up. | Pass |
-| 13 | Broad groupings | EPA's `baseModel` groups some families: `PORSCHE\|911` has up to 38 trims (15–21 MPG), and `BMW\|M` has 37 (16–25 MPG). The cost range covers the whole family. | Known limit |
-| 14 | Performance | `compare_vehicles` for 4 cars runs in about 6 ms (`EXPLAIN ANALYZE`), and `fuel_cost_by_vehicle` across all 559 cars in about 5 ms. No extra indexes needed at this size. | Pass |
+| 1 | All tests on PR #9 | 35 SQL assertions + re-run check, and 167 Python tests, all pass | Pass |
+| 2 | Load | 559 cars, 2,390 EPA variants, 544 recall campaigns, 2,736 recall–car–component links, 20,157 gas prices, 38,857 complaint rows, 559 risk scores | Pass |
+| 3 | Rows rejected while loading | Recalls: 1,593 rows under 526 names; complaints: 5,125 rows under 305 names. All in `quarantine_rows` with reason `no_matching_vehicle`, never dropped silently | Pass, see note A |
+| 4 | Re-running the load | Row counts in every table identical after loading again; each run logged as `success` in `pipeline_runs` | Pass |
+| 5 | EPA fuel types | 4 combinations: Regular or Premium Gasoline, with or without a conventional hybrid. All map to an EIA price | Pass |
+| 6 | Missing / zero values | 0 missing MPG, engine size or drive; MPG 11 to 57 | Pass |
+| 7 | Fuel costs | All 2,390 variants priced; Toyota Prius from $767/yr to Mercedes G-Class up to $5,121/yr (U.S. average, 12,000 mi) | Pass |
+| 8 | EIA codes and dates | Regular (`EPMR`) and Premium (`EPMP`) in all 28 regions, weekly from Jan 6, 2020 to Nov 23, 2026 | Pass |
+| 9 | Name matching: recalls | 941 NHTSA names matched (exact 320, after cleaning 596, alias 25); 526 unmatched; match rate 64.1% | Pass, see note A |
+| 10 | Name matching: complaints | 853 matched (exact 344, after cleaning 487, alias 22); 305 unmatched; match rate 73.7% | Pass, see note A |
+| 11 | Recall coverage | All 559 cars checked (`recalls_checked` true); 473 have at least one recall, 86 have none; maximum 36 (2020 Mercedes-Benz GLE-Class). No NHTSA-only cars | Pass |
+| 12 | Campaign size (POTAFF) | Filled for all 544 campaigns, and identical on every row of all 748 campaigns in `recalls_flat.csv`, so storing it once per campaign is correct. Who started the recall: manufacturer 525, NHTSA (ODI) 17, OVSC 2 | Pass, see note C |
+| 13 | Complaints de-duplication | 27,145 complaints (vehicle + ODI number); 8,599 of them span 2 or 3 rows, and in every one the rows agree on injuries, deaths, crash, fire and date. Example: the 2021 Honda CR-V has 18 injuries counted once per complaint; summing raw rows would give 27 | Pass |
+| 14 | Complaint coverage | 489 of 559 cars have complaints; 70 have none in the data. 19 ODI numbers are filed against two cars and count once for each | Pass, see note D |
+| 15 | Date coverage | Recalls Mar 27, 2019 to Nov 12, 2026; complaints Jun 30, 2019 to Nov 24, 2026; EPA model years 2020–2025; gas prices Jan 2020 to Nov 2026 | Pass |
+| 16 | Broad groupings | EPA's `baseModel` still groups some families (`PORSCHE\|911` has 33 trims in 2022; BMW M2, M3 and M5 share `M`). The cost range covers the whole family | Known limit |
+| 17 | Performance | `compare_vehicles` for 4 cars about 40 ms (was 6 ms with no complaints); `fuel_cost_by_vehicle` for all 559 cars about 5–10 ms; the complaint summary is most of the 40 ms. Fast enough for the dashboard; no index changes needed | Pass, see note E |
 
-The comparison query returns the same values reported in the database/CI handoff. For example, RAV4 2021: 7 trims, $1,093–$1,561 a year, 1 recall, checked.
+**The comparison on the real data** (`compare_vehicles`, U.S. average, 12,000 mi; regular $3.642, premium $4.694, week of Nov 23, 2026). Fuel costs are unchanged; recall counts now come from the full file:
+
+| Car | Yearly fuel cost | Recalls (Nov 29 → Dec 1) | Complaints, last 12 months | Recalls checked |
+|---|---|---|---|---|
+| Toyota RAV4 2021 | $1,093–$1,561 | 1 → 1 (23V865000; 4 other recalls are RAV4 Prime only) | 67 | Yes |
+| Honda CR-V 2021 | $1,150–$1,507 | unknown → 5 | 127 | Yes (was No) |
+| BMW X5 2021 | $2,449–$3,755 | 0 → 12 | 41 | Yes |
+| Porsche 911 2022 | $2,682–$3,521 | 4 → 8 | 3 | Yes |
+
+The BMW X5 shows why the full file matters: the earlier per-car API lookup was marked as checked but returned none of its 12 recalls.
 
 ## Notes for the team
-- **A. `v_match_rate` shows 100%, but that's because of how the loader works.** NHTSA names that fit no EPA car become their own car (`in_epa = false`) instead of going to `quarantine_rows`, so no names count as unmatched. For the report, use `v_source_coverage` (99.6%) and the recall lookup coverage (245 of 559 EPA cars) as the real coverage numbers.
-- **B. Recall counts of 0 are only meaningful when `recalls_checked` is true.** The dashboard should show "unknown" otherwise (already in the handoff). Extending the NHTSA lookups to the other 314 cars is the biggest data improvement left.
-- **C. Keep `associated_campaign_units` and `nhtsa_influenced_count` off the dashboard.** They are always empty or 0 with the current recall data. Filling them would mean either keeping more fields from the NHTSA API (if it provides them) or using the NHTSA bulk recall file (`FLAT_RCL`), which has POTAFF and INFLUENCED_BY. This is optional.
-- **D. Complaints are empty, so the complaint columns in `compare_vehicles` return 0 or empty.** Recall Radar (the planned ML model) depends on complaint data. Either complaints get added to ingestion, or the ML part needs a different input. This is a team decision.
+- **A. Rejected names are out of scope, not errors.** The largest groups are motorcycles (BMW K 1600, R 1250, S 1000; Honda Rebel, Gold Wing), electric cars (Porsche Taycan, Audi e-tron) and vans (Mercedes-Benz Sprinter), none of which are in the EPA gasoline data. The match rate is now meaningful because unmatched names go to quarantine instead of becoming a car of their own. `quarantine_rows` keeps every run's rejections (each with its `run_id`), so it grows with each load; the match-rate view counts distinct names and isn't affected.
+- **B. "0 recalls" now means none found in NHTSA's full recall file** for every car, not "unknown".
+- **C. `associated_campaign_units` is now filled but is still a campaign-wide total** across every model the campaign covers. If the dashboard shows it, label it "vehicles in the campaign (all models)", not "vehicles of this model affected".
+- **D. 70 cars have no complaint rows.** Show "no complaints in the data" for them rather than implying a clean record.
+- **E. If the comparison ever feels slow**, the complaint summary could be limited to the selected cars. Not needed at this size.
 
 ## Checklist status (from `sql/README.md`)
 - [x] EIA product and region codes
-- [x] EPA fuel types: only 4 combinations, all mapped
+- [x] EPA fuel types: 4 combinations, all mapped
 - [x] Missing / unknown / zero values
-- [x] Match rate and coverage (see note A)
+- [x] Match rate and coverage
 - [x] Date range per source
-- [x] Re-runs don't duplicate (upserts, verified)
+- [x] Re-runs don't duplicate
 - [x] `EXPLAIN ANALYZE` on `compare_vehicles`
-- [ ] ~~POTAFF consistency~~ Not applicable: no POTAFF column in the recall data (note C)
-- [ ] ~~CMPLID / ODINO checks~~ Not applicable until complaints are loaded (note D)
+- [x] POTAFF consistency within each campaign (all 748 consistent)
+- [x] CMPLID unique (primary key) and ODINO repetition (8,599 complaints span several rows, all consistent)
