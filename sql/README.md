@@ -1,6 +1,6 @@
 # AutoAtlas database (PostgreSQL)
 
-Owners: Annemarie + Luel · v0.3 · due Sun Nov 29
+Owners: Annemarie + Luel · v0.4 · updated Dec 1, 2026
 
 ## Files
 | File | What it does |
@@ -36,15 +36,16 @@ GitHub Actions (`.github/workflows/ci.yml`) runs both test commands against a Po
 |---|---|---|
 | `vehicles` | `vehicles_clean.csv` | One car per make + EPA `baseModel` + year, so "RAV4 AWD LE" and "RAV4 Hybrid AWD" are both `TOYOTA|RAV4|2021`. 2,390 EPA configurations become 559 cars. |
 | `epa_variants` | `vehicles_clean.csv` | One row per EPA configuration, pointing at its car. `epa_id` is the EPA `id`. |
-| `vehicle_name_map` | all sources | How each source spelled a car. An NHTSA name is matched to a car by its base model (`3 SERIES`), or by the start of exactly one car's trim names (`330I` → "330i xDrive" → 3 Series, confidence 0.9). Whole words are compared, so `M3` never matches `M340i`. |
-| `recalls` | `recalls_clean.csv` | One row per campaign. |
-| `recall_vehicles` | `recalls_clean.csv` | One row per campaign, car and component. |
+| `vehicle_name_map` | all sources | How each source spelled a car. NHTSA recall and complaint names are linked with the same function Recall Radar uses (`link_names` in `src/ml/data.py`): a clean-up step, the reviewed alias file `data/reference/model_aliases.csv`, then matching by base model (`3 SERIES`) or by the start of exactly one car's trim names (`330I` → "330i xDrive" → 3 Series). Whole words are compared, so `M3` never matches `M340i`. Plug-in and electric versions ("RAV4 PRIME", "Q8 E-TRON") are not linked to the gasoline car. Names that fit no car go to `quarantine_rows`. |
+| `recalls` | `recalls_flat.csv` | One row per campaign, from NHTSA's bulk recall file, including campaign size (`vehicles_affected`) and who started it (`influenced_by`). |
+| `recall_vehicles` | `recalls_flat.csv` | One row per campaign, car and component. |
+| `complaints` | `complaints_clean.csv` | Loaded by `src/load_complaints.py`: one row per complaint record, linked with the same name matching. |
+| `recall_risk_scores` | Recall Radar | Written by `src/ml/score.py --to-db`. |
 | `gas_prices` | `gas_prices_clean.csv` | Region names and grades become EIA codes (`U.S.` → `NUS`, `Regular` → `EPMR`). The codes were read from the series keys in the EIA workbook. |
 
-- **`in_nhtsa` means "the recall lookup was run for this car"**, whether or not it returned anything. `compare_vehicles` returns it as `recalls_checked`. When it is FALSE, a `recall_count` of 0 means "unknown", not "no recalls". Currently 245 of the 559 EPA cars have been looked up.
+- **`in_nhtsa` means "the recall lookup was run for this car"**, whether or not it returned anything. `compare_vehicles` returns it as `recalls_checked`. When it is FALSE, a `recall_count` of 0 means "unknown", not "no recalls". Since the switch to the bulk recall file, all 559 cars are checked.
 - **The load is one transaction and is safe to re-run.** Rows are upserted on their primary keys. `epa_variants`, `vehicle_name_map` and `recall_vehicles` are full snapshots, so rows that are no longer in the CSVs are removed. `vehicles` and `gas_prices` are only added to or updated.
-- **Every run is logged** in `pipeline_runs`. Price rows with a region or grade that has no EIA code go to `quarantine_rows` and are never dropped silently.
-- **Not loaded yet:** `complaints` and `recall_risk_scores` (no data), and `recalls.vehicles_affected` / `influenced_by` (not in the recall CSV).
+- **Every run is logged** in `pipeline_runs`. Price rows with a region or grade that has no EIA code, and recall or complaint names that fit no car, go to `quarantine_rows` and are never dropped silently.
 - **Known limit:** EPA's `baseModel` is sometimes broad. BMW M2, M3 and M5 share the base model `M`, and Audi RS 3 to RS 7 share `RS`.
 
 ## Load order (for the Prefect flow)
@@ -89,31 +90,32 @@ All objects carry the `autoatlas.` prefix, so they work from any connection with
 7. **The risk score is deterministic:** it takes the latest `as_of_date` for the requested model version. If no version is requested and two versions scored the same date, the most recently written one (`created_at`) wins, so version names don't need to sort correctly (`v10` vs `v9`).
 8. **Separate reset script:** `01_schema.sql` never deletes anything, and schema changes after the first install should be `ALTER TABLE` scripts.
 
-## Open team decisions
-- [ ] **`recall_features` (Recall Radar training table):** store it in Postgres or as Parquet? This is for the ML owner to decide, so it isn't created here yet.
-- [ ] Nada: will recalls and complaints come from the bulk flat files or the per-car API? The flat files are needed for history.
+## Team decisions (resolved)
+- [x] **`recall_features` (Recall Radar training table):** stored as Parquet (`data/ml/recall_features.parquet`), not in Postgres. Only the scores go into the database.
+- [x] **Recall and complaint source:** recalls first came from the per-car API (245 cars); since PR #9 they come from NHTSA's bulk recall file, covering all 559 cars. Complaints come from the NHTSA complaints download (PR #5).
 
-## Real-data validation (done Nov 29, 2026)
+## Real-data validation (Nov 29, updated Dec 1, 2026)
 Results are in [`VALIDATION.md`](VALIDATION.md). Re-run them any time with `psql "$DATABASE_URL" -f sql/validation_checks.sql`.
 - [x] EIA product and region codes (confirmed from the EIA workbook)
 - [x] EPA fuel types: only Regular/Premium gasoline and conventional hybrids in scope, all mapped
 - [x] Missing / unknown / zero values
-- [x] Match rate and cross-source coverage (`v_match_rate` is 100% by construction; use `v_source_coverage`)
+- [x] Match rate and cross-source coverage (recalls 64.1%, complaints 73.7%; unmatched names are out-of-scope motorcycles, EVs and vans)
 - [x] Date range per source
 - [x] Re-running the load creates no duplicates
-- [x] `EXPLAIN ANALYZE` on `compare_vehicles` (about 6 ms)
-- Not applicable with the current data: POTAFF consistency (the recall data has no POTAFF column) and the CMPLID / ODINO checks (complaints aren't loaded yet)
+- [x] `EXPLAIN ANALYZE` on `compare_vehicles` (about 40 ms with complaints loaded)
+- [x] POTAFF is the same on every row of a campaign (all 748 campaigns)
+- [x] Rows sharing an ODI number agree on injuries, deaths, crash, fire and date (8,599 multi-row complaints, 0 disagreements)
 
 ## Undercurrents: examples from the database layer
 For the team's "Undercurrents of Data Engineering" README section. **Implemented** means it exists and is tested in this folder. **Planned** depends on a teammate's component; move it to Implemented once it actually works.
 
 | Principle | Implemented (database layer) | Planned / depends on integration |
 |---|---|---|
-| **Scalability** | Indexes on every foreign key and on the date and latest-price lookups. The text `vehicle_id` needs no shared counter, so loaders can build IDs on their own, in parallel. | Heavy cleaning and matching in Polars before loading, incremental loads (`INSERT ... ON CONFLICT`, only new rows) in the Prefect flow, and `EXPLAIN ANALYZE` on the full NHTSA history |
-| **Modularity** | Schema, queries and tests live in separate files. The functions give the dashboard a defined interface, so it doesn't need to touch tables directly. | The Streamlit dashboard actually calling those functions; ingestion, orchestration and dashboard in their own folders |
-| **Reusability** | Parameterized functions (region, miles, vehicles). One de-duplicated complaints view serves every consumer. | ML features built from `v_complaints_dedup` |
-| **Observability** | `v_match_rate`, `v_source_coverage` and data-date columns in `compare_vehicles` | Prefect writing to `pipeline_runs`, and a data-health page in Streamlit |
-| **Data governance** | Canonical `vehicle_id`, `vehicle_name_map` with match method and confidence, and `quarantine_rows` with reasons. Constraints enforce the ID format. | `aliases.csv` reviewed through pull requests |
-| **Reliability** | Primary keys, foreign keys and CHECK constraints. Setup scripts are safe to re-run and run as transactions, and reset is a separate step. 35 automated assertions plus a re-run check. | Tests running in GitHub Actions on every push |
-| **Efficiency** | Indexes on hot paths. Recalls and complaints are aggregated once per campaign or complaint before joining. | `EXPLAIN ANALYZE` evidence on real data |
+| **Scalability** | Indexes on every foreign key and on the date and latest-price lookups. The text `vehicle_id` needs no shared counter, so loaders can build IDs on their own, in parallel. Cleaning and matching run in Polars before loading; loads upsert, so re-runs update rows in place. `compare_vehicles` takes about 40 ms with all 38,857 complaint rows loaded. | Limit the complaint summary to the selected cars if the data grows much larger |
+| **Modularity** | Schema, queries and tests live in separate files. The functions give the dashboard a defined interface, so it doesn't need to touch tables directly. | The Streamlit dashboard actually calling those functions |
+| **Reusability** | Parameterized functions (region, miles, vehicles). One set of complaint de-duplication rules (`v_complaints_dedup`), which Recall Radar applies the same way, and one name-matching function shared by recalls, complaints and the model. | — |
+| **Observability** | `v_match_rate`, `v_source_coverage` and data-date columns in `compare_vehicles`. Every load and the Prefect flow itself are logged in `pipeline_runs`, and the flow checks each load there. | A data-health page in Streamlit |
+| **Data governance** | Canonical `vehicle_id`, `vehicle_name_map` with match method and confidence, and `quarantine_rows` with reasons. Constraints enforce the ID format. Name fixes live in a version-controlled alias file (`data/reference/model_aliases.csv`). | — |
+| **Reliability** | Primary keys, foreign keys and CHECK constraints. Setup scripts are safe to re-run and run as transactions, and reset is a separate step. 35 automated assertions plus a re-run check, run in GitHub Actions on every pull request and push to `main`. | — |
+| **Efficiency** | Indexes on hot paths. Recalls and complaints are aggregated once per campaign or complaint before joining. `EXPLAIN ANALYZE` on the real data is in `VALIDATION.md`. | — |
 | **Security** | No credentials in the SQL; the connection comes from `DATABASE_URL` | EIA API key and database password in `.env` / GitHub Secrets, and a read-only role for the dashboard |
