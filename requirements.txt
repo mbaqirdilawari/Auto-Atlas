@@ -6,6 +6,7 @@ packaging==26.4
 pluggy==1.7.0
 polars==2.2.0
 polars-runtime-32==2.2.0
+prefect>=3.4,<4
 psycopg==3.3.9
 psycopg-binary==3.3.9
 Pygments==2.21.0
