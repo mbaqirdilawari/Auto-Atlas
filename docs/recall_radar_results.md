@@ -3,7 +3,7 @@
 Written by `python -m src.ml.train` from `models/recall_radar/metrics.json`. Do not edit by hand.
 
 Question: will a car (make + model + model year) get a new recall in the next 12 months?
-Model: **v2-logistic_C1-data20261112** (v2_timing / logistic_C1). Data end: 2026-11-12.
+Model: **v2.1-logistic_C1-data20261112** (v2_timing / logistic_C1). Data end: 2026-11-12.
 
 ## Model choice (tuning years 2021, 2022 and 2023 only)
 

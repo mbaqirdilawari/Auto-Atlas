@@ -1,6 +1,6 @@
 # Recall Radar: model card
 
-Owner: Shahad. Model version `v2-logistic_C1-data20261112`. Every number below comes from
+Owner: Shahad. Model version `v2.1-logistic_C1-data20261112`. Every number below comes from
 `models/recall_radar/metrics.json` and `docs/recall_radar_stress_tests.md`. The full tables are in
 `docs/recall_radar_results.md`; `python -m src.ml.train` and `python -m src.ml.stress_tests` rewrite
 both reports on every run.
@@ -397,6 +397,13 @@ writes the answers to `docs/recall_radar_stress_tests.md`.
     from 0.666 to 0.655 and the 2025 exam from 0.592 to 0.584 (ROC AUC 0.668 to 0.667).
     In 2025, High no longer beats Medium (point 4), and Audi's High tier fell below its
     Medium tier (point 5).
+  - **New model version `v2.1-logistic_C1-data20261112`.** The fixed model would
+    otherwise have shared `v2-logistic_C1-data20261112` with the old one, because the
+    version only names the design, the model and the data end date. The revision now
+    goes up when the model changes without a new design (`DESIGN_REVISIONS` in
+    `src/ml/train.py`). A database that still holds the old version's scores shows only
+    the newest scoring run: `TIERS_SQL` reads just that run, and
+    `autoatlas.compare_vehicles` already took each car's newest score.
 
 **About the 2025 exam.** The audit looked at every year's results, including the 2025
 exam, before version 2 was designed. Version 2's settings were chosen on 2021–2023 only.
@@ -423,6 +430,9 @@ pattern across all five years, not any single number.
   plug-in hybrids aren't in the EPA data used here, and their recalls and complaints are
   left out even when NHTSA files them under a gasoline model's name. A plug-in name
   without a marker word (for example BMW's "X5 HYBRID", the X5 xDrive45e) still links.
+  "HYBRID" can't be a marker word: EPA lists ordinary hybrids under trim names without
+  it ("ES 300h", "Sienna AWD"), so it would wrongly unlink 59 names, from the Lexus ES
+  Hybrid to the Toyota Tundra Hybrid. EPA even marks the 2021 X5 xDrive40i as a hybrid.
 - **Broad campaigns.** One campaign can cover dozens of models at once (for example,
   software recalls across a whole brand). Car-level signals can't anticipate those.
 - **Complaint coverage for "what to watch."** 68 of the 559 cars never had their
@@ -475,7 +485,9 @@ database.
   position, use `share_scored_higher` (e.g. "riskier than 97% of cars on this date").
 - **Reading from the database:**
   - `TIERS_SQL` in `src/ml/score.py` turns stored scores into `share_scored_higher` and
-    `risk_level`. It uses the same rule the track record was measured with.
+    `risk_level`. It uses the same rule the track record was measured with, and returns
+    only the latest scoring run (newest `as_of_date`, then the version written last), so
+    older versions' rows never give a car a second outlook.
   - Use the latest `as_of_date` for the model version.
   - Join the all-car record from `data/ml/tier_track_record.csv` on `risk_level`, and the
     make's record from `data/ml/tier_track_record_by_make.csv` on `make` and `risk_level`.
