@@ -1,0 +1,1206 @@
+make,model,year,records_returned,lookup_status,from_cache
+Audi,A3,2020,17,returned_records,true
+Audi,A3,2024,2,returned_records,true
+Audi,A3,2025,8,returned_records,true
+Audi,A3 CABRIOLET,2020,17,returned_records,true
+Audi,A3 ETRON,2020,1,returned_records,true
+Audi,A4,2020,128,returned_records,false
+Audi,A4,2021,11,returned_records,false
+Audi,A4,2024,2,returned_records,false
+Audi,A4,2025,1,returned_records,false
+Audi,A4 ALLROAD,2020,158,returned_records,false
+Audi,A4 ALLROAD,2021,2,returned_records,false
+Audi,A4 ALLROAD,2023,1,returned_records,false
+Audi,A4 ALLROAD,2024,5,returned_records,false
+Audi,A5,2020,60,returned_records,false
+Audi,A5,2021,9,returned_records,false
+Audi,A5 CABRIOLET,2021,9,returned_records,false
+Audi,A5 COUPE,2024,9,returned_records,false
+Audi,A5 SEDAN,2025,9,returned_records,false
+Audi,A5 SPORTBACK,2020,60,returned_records,false
+Audi,A5 SPORTBACK,2021,9,returned_records,false
+Audi,A5 SPORTBACK,2025,1,returned_records,false
+Audi,A6,2020,27,returned_records,false
+Audi,A6,2021,20,returned_records,false
+Audi,A6,2023,4,returned_records,false
+Audi,A6 (WITH REAR SEAT SABS),2020,27,returned_records,false
+Audi,A6 (WITH REAR SEAT SABS),2021,5,returned_records,false
+Audi,A6 ALLROAD,2020,8,returned_records,false
+Audi,A6 ALLROAD,2021,29,returned_records,false
+Audi,A6 ALLROAD,2025,1,returned_records,false
+Audi,A6 E-TRON,2025,2,returned_records,false
+Audi,A6 SEDAN,2024,3,returned_records,false
+Audi,A6 SEDAN,2025,7,returned_records,false
+Audi,A7,2020,2,returned_records,false
+Audi,A7,2021,6,returned_records,false
+Audi,A7,2025,1,returned_records,false
+Audi,A7 (WITH REAR SEAT SABS),2020,2,returned_records,false
+Audi,A7 (WITH REAR SEAT SABS),2021,6,returned_records,false
+Audi,A7 PHEV,2020,2,returned_records,false
+Audi,A7 PHEV,2021,2,returned_records,false
+Audi,A8L,2020,3,returned_records,false
+Audi,A8L,2021,5,returned_records,false
+Audi,A8L PHEV,2021,1,returned_records,false
+Audi,ALL-NEW Q5,2025,12,returned_records,false
+Audi,ALL-NEW SQ5,2025,4,returned_records,false
+Audi,AUDI A3,2022,10,returned_records,false
+Audi,AUDI A3,2023,7,returned_records,false
+Audi,AUDI A4,2022,7,returned_records,false
+Audi,AUDI A4,2023,7,returned_records,false
+Audi,AUDI A4 ALLROAD,2022,2,returned_records,false
+Audi,AUDI A4 ALLROAD,2023,4,returned_records,false
+Audi,AUDI A5,2022,7,returned_records,false
+Audi,AUDI A5 COUPE,2023,8,returned_records,false
+Audi,AUDI A5 SPORTBACK,2022,7,returned_records,false
+Audi,AUDI A6,2022,2,returned_records,false
+Audi,AUDI A6 ALLROAD,2022,2,returned_records,false
+Audi,AUDI A6 ALLROAD,2023,1,returned_records,false
+Audi,AUDI E-TRON,2022,32,returned_records,false
+Audi,AUDI E-TRON,2023,7,returned_records,false
+Audi,AUDI E-TRON GT,2022,9,returned_records,false
+Audi,AUDI E-TRON GT,2023,13,returned_records,false
+Audi,AUDI E-TRON S,2022,14,returned_records,false
+Audi,AUDI E-TRON S SPORTBACK,2022,14,returned_records,false
+Audi,AUDI E-TRON SPORTBACK,2022,32,returned_records,false
+Audi,AUDI Q3,2022,34,returned_records,false
+Audi,AUDI Q3,2023,1,returned_records,false
+Audi,AUDI Q4 E-TRON,2022,4,returned_records,false
+Audi,AUDI Q4 E-TRON,2023,17,returned_records,false
+Audi,AUDI Q4 SPORTBACK E-TRON,2022,5,returned_records,false
+Audi,AUDI Q4 SPORTBACK E-TRON,2023,30,returned_records,false
+Audi,AUDI Q5,2022,46,returned_records,false
+Audi,AUDI Q5,2023,6,returned_records,false
+Audi,AUDI Q5 PHEV,2022,1,returned_records,false
+Audi,AUDI Q5 SPORTBACK,2022,46,returned_records,false
+Audi,AUDI Q5 SPORTBACK,2023,6,returned_records,false
+Audi,AUDI Q7,2022,20,returned_records,false
+Audi,AUDI Q7,2023,16,returned_records,false
+Audi,AUDI Q8,2022,2,returned_records,false
+Audi,AUDI Q8,2023,2,returned_records,false
+Audi,AUDI RS 6 AVANT,2022,1,returned_records,false
+Audi,AUDI RS E-TRON GT,2022,4,returned_records,false
+Audi,AUDI RS E-TRON GT,2023,2,returned_records,false
+Audi,AUDI RS Q8,2022,4,returned_records,false
+Audi,AUDI S3,2022,2,returned_records,false
+Audi,AUDI S4,2022,1,returned_records,false
+Audi,AUDI S5,2022,1,returned_records,false
+Audi,AUDI S5 COUPE,2023,3,returned_records,false
+Audi,AUDI S6,2022,4,returned_records,false
+Audi,AUDI SQ5,2022,6,returned_records,false
+Audi,AUDI SQ5,2023,3,returned_records,false
+Audi,AUDI SQ7,2022,6,returned_records,false
+Audi,AUDI SQ8,2022,4,returned_records,false
+Audi,AUDI SQ8,2023,2,returned_records,false
+Audi,E-TRON,2020,1,returned_records,false
+Audi,E-TRON,2021,36,returned_records,false
+Audi,E-TRON GT,2024,1,returned_records,false
+Audi,E-TRON SPORTBACK,2020,4,returned_records,false
+Audi,E-TRON SPORTBACK,2021,41,returned_records,false
+Audi,Q3,2020,67,returned_records,false
+Audi,Q3,2021,15,returned_records,false
+Audi,Q3,2023,1,returned_records,false
+Audi,Q3,2024,18,returned_records,false
+Audi,Q3,2025,4,returned_records,false
+Audi,Q4 E-TRON,2024,22,returned_records,false
+Audi,Q4 E-TRON,2025,5,returned_records,false
+Audi,Q4 SPORTBACK E-TRON,2024,5,returned_records,false
+Audi,Q4 SPORTBACK E-TRON,2025,5,returned_records,false
+Audi,Q5,2020,25,returned_records,false
+Audi,Q5,2021,76,returned_records,false
+Audi,Q5,2023,39,returned_records,false
+Audi,Q5,2024,20,returned_records,false
+Audi,Q5,2025,49,returned_records,false
+Audi,Q5 E,2020,12,returned_records,false
+Audi,Q5 E,2021,30,returned_records,false
+Audi,Q5 E,2023,7,returned_records,false
+Audi,Q5 PHEV,2021,76,returned_records,false
+Audi,Q5 PHEV,2024,15,returned_records,false
+Audi,Q5 PHEV,2025,2,returned_records,false
+Audi,Q5 SPORTBACK,2021,76,returned_records,false
+Audi,Q6 E-TRON,2025,37,returned_records,false
+Audi,Q6 SPORTBACK E-TRON,2025,45,returned_records,false
+Audi,Q7,2020,29,returned_records,false
+Audi,Q7,2021,76,returned_records,false
+Audi,Q7,2024,2,returned_records,false
+Audi,Q7,2025,17,returned_records,false
+Audi,Q8,2020,28,returned_records,false
+Audi,Q8,2021,30,returned_records,false
+Audi,Q8,2023,1,returned_records,false
+Audi,Q8,2024,26,returned_records,false
+Audi,Q8,2025,4,returned_records,false
+Audi,Q8 E-TRON,2024,1,returned_records,false
+Audi,R8,2020,1,returned_records,false
+Audi,RS 3,2020,1,returned_records,false
+Audi,RS 3,2025,1,returned_records,false
+Audi,RS 5,2021,2,returned_records,false
+Audi,RS 5 SPORTBACK,2021,2,returned_records,false
+Audi,RS 6 AVANT,2021,4,returned_records,false
+Audi,RS 6 AVANT,2024,2,returned_records,false
+Audi,RS 6 AVANT PERFORMANCE,2025,1,returned_records,false
+Audi,RS 7,2021,4,returned_records,false
+Audi,RS E-TRON GT,2024,1,returned_records,false
+Audi,RS Q8,2021,3,returned_records,false
+Audi,S3,2020,1,returned_records,false
+Audi,S3,2024,2,returned_records,false
+Audi,S4,2020,17,returned_records,false
+Audi,S4,2021,2,returned_records,false
+Audi,S5,2020,25,returned_records,false
+Audi,S5,2021,1,returned_records,false
+Audi,S5 COUPE,2024,2,returned_records,false
+Audi,S5 SEDAN,2025,12,returned_records,false
+Audi,S5 SPORTBACK,2020,25,returned_records,false
+Audi,S5 SPORTBACK,2021,1,returned_records,false
+Audi,S6,2020,2,returned_records,false
+Audi,S6 SEDAN,2025,3,returned_records,false
+Audi,S6 SPORTBACK E-TRON,2025,1,returned_records,false
+Audi,S7,2020,3,returned_records,false
+Audi,S7,2021,3,returned_records,false
+Audi,S8,2021,1,returned_records,false
+Audi,SQ5,2020,8,returned_records,false
+Audi,SQ5,2021,14,returned_records,false
+Audi,SQ5,2024,7,returned_records,false
+Audi,SQ5,2025,8,returned_records,false
+Audi,SQ5 SPORTBACK,2021,14,returned_records,false
+Audi,SQ6 E-TRON,2025,5,returned_records,false
+Audi,SQ7,2020,2,returned_records,false
+Audi,SQ7,2021,6,returned_records,false
+Audi,SQ7,2024,1,returned_records,false
+Audi,SQ7,2025,2,returned_records,false
+Audi,SQ8,2020,1,returned_records,false
+Audi,SQ8,2021,3,returned_records,false
+Audi,SQ8,2024,2,returned_records,false
+BMW,2 SERIES,2020,4,returned_records,false
+BMW,2 SERIES,2021,9,returned_records,false
+BMW,2 SERIES COUPE,2022,7,returned_records,false
+BMW,2 SERIES COUPE,2023,7,returned_records,false
+BMW,2 SERIES COUPE,2024,4,returned_records,false
+BMW,2 SERIES GRAN,2020,4,returned_records,false
+BMW,2 SERIES GRAN,2021,9,returned_records,false
+BMW,2 SERIES GRAN COUPE,2022,7,returned_records,false
+BMW,2 SERIES GRAN COUPE,2023,7,returned_records,false
+BMW,2 SERIES GRAN COUPE,2024,4,returned_records,false
+BMW,2 SERIES GRAN COUPE,2025,3,returned_records,false
+BMW,3 SERIES,2020,54,returned_records,false
+BMW,3 SERIES,2021,34,returned_records,false
+BMW,3 SERIES,2022,8,returned_records,false
+BMW,3 SERIES HYBRID SEDAN,2023,14,returned_records,false
+BMW,3 SERIES HYBRID SEDAN,2024,13,returned_records,false
+BMW,3 SERIES SEDAN,2023,14,returned_records,false
+BMW,3 SERIES SEDAN,2024,13,returned_records,false
+BMW,3 SERIES SEDAN,2025,6,returned_records,false
+BMW,330E,2021,4,returned_records,false
+BMW,330E,2022,2,returned_records,false
+BMW,4 SERIES,2020,3,returned_records,false
+BMW,4 SERIES,2021,15,returned_records,false
+BMW,4 SERIES,2022,9,returned_records,false
+BMW,4 SERIES CONVERTIBLE,2023,6,returned_records,false
+BMW,4 SERIES CONVERTIBLE,2024,2,returned_records,false
+BMW,4 SERIES COUPE,2023,6,returned_records,false
+BMW,4 SERIES COUPE,2024,2,returned_records,false
+BMW,4 SERIES GRAN,2020,3,returned_records,false
+BMW,4 SERIES GRAN COUPE,2022,9,returned_records,false
+BMW,4 SERIES GRAN COUPE,2023,6,returned_records,false
+BMW,4 SERIES GRAN COUPE,2024,2,returned_records,false
+BMW,430I,2025,6,returned_records,false
+BMW,430I XDRIVE,2025,1,returned_records,false
+BMW,5 SERIES,2020,16,returned_records,false
+BMW,5 SERIES,2021,28,returned_records,false
+BMW,5 SERIES,2022,20,returned_records,false
+BMW,5 SERIES HYBRID SEDAN,2023,11,returned_records,false
+BMW,5 SERIES HYBRID SEDAN,2025,2,returned_records,false
+BMW,5 SERIES SEDAN,2023,11,returned_records,false
+BMW,530E,2020,3,returned_records,false
+BMW,530E,2021,1,returned_records,false
+BMW,530I,2024,13,returned_records,false
+BMW,540I,2024,5,returned_records,false
+BMW,7 SERIES,2020,5,returned_records,false
+BMW,7 SERIES,2021,3,returned_records,false
+BMW,7 SERIES,2022,5,returned_records,false
+BMW,7 SERIES HYBRID SEDAN,2025,4,returned_records,false
+BMW,7 SERIES SEDAN,2023,23,returned_records,false
+BMW,7 SERIES SEDAN,2024,8,returned_records,false
+BMW,750I,2021,2,returned_records,false
+BMW,8 SERIES,2020,4,returned_records,false
+BMW,8 SERIES,2022,7,returned_records,false
+BMW,8 SERIES CONVERTIBLE,2024,2,returned_records,false
+BMW,8 SERIES COUPE,2024,2,returned_records,false
+BMW,8 SERIES GRAN,2020,1,returned_records,false
+BMW,8 SERIES GRAN COUPE,2022,7,returned_records,false
+BMW,8 SERIES GRAN COUPE,2024,2,returned_records,false
+BMW,840I,2025,1,returned_records,false
+BMW,C650 GT MAXI-SCOOTER,2020,2,returned_records,false
+BMW,CE 04,2023,2,returned_records,false
+BMW,F 750 GS,2023,1,returned_records,false
+BMW,F 850 GS,2021,1,returned_records,false
+BMW,F 850 GS,2023,2,returned_records,false
+BMW,G310R,2020,1,returned_records,false
+BMW,I3 BEV,2021,1,returned_records,false
+BMW,I3 REX,2021,1,returned_records,false
+BMW,I4,2022,10,returned_records,false
+BMW,I4 EDRIVE40,2025,6,returned_records,false
+BMW,I4 GRAN COUPE,2023,47,returned_records,false
+BMW,I4 GRAN COUPE,2024,26,returned_records,false
+BMW,I4 XDRIVE40,2025,6,returned_records,false
+BMW,I5,2024,22,returned_records,false
+BMW,I5,2025,8,returned_records,false
+BMW,I7,2025,2,returned_records,false
+BMW,I7 SEDAN,2023,9,returned_records,false
+BMW,I7 SEDAN,2024,16,returned_records,false
+BMW,I8,2020,1,returned_records,false
+BMW,I8 ROADSTER,2020,1,returned_records,false
+BMW,IX,2022,33,returned_records,false
+BMW,IX,2023,38,returned_records,false
+BMW,IX,2024,34,returned_records,false
+BMW,IX,2025,13,returned_records,false
+BMW,K 1600 B,2020,1,returned_records,false
+BMW,K 1600 B,2022,3,returned_records,false
+BMW,K 1600 B,2023,2,returned_records,false
+BMW,K 1600 B,2024,1,returned_records,false
+BMW,K 1600 B,2025,1,returned_records,false
+BMW,K 1600 GT,2022,1,returned_records,false
+BMW,K 1600 GTL,2021,1,returned_records,false
+BMW,K 1600 GTL,2022,1,returned_records,false
+BMW,M 1000 XR,2025,1,returned_records,false
+BMW,M2,2023,1,returned_records,false
+BMW,M2 COMPETITION,2020,2,returned_records,false
+BMW,M2 COMPETITION,2021,1,returned_records,false
+BMW,M2 COUPE,2024,1,returned_records,false
+BMW,M235I,2022,1,returned_records,false
+BMW,M240I,2022,4,returned_records,false
+BMW,M240I,2024,1,returned_records,false
+BMW,M240I,2025,2,returned_records,false
+BMW,M3,2021,3,returned_records,false
+BMW,M3,2022,1,returned_records,false
+BMW,M3,2025,2,returned_records,false
+BMW,M3 SEDAN,2023,2,returned_records,false
+BMW,M340I,2020,57,returned_records,false
+BMW,M340I,2021,12,returned_records,false
+BMW,M340I,2022,7,returned_records,false
+BMW,M4,2020,1,returned_records,false
+BMW,M4,2021,1,returned_records,false
+BMW,M4,2022,2,returned_records,false
+BMW,M4 CONVERTIBLE,2022,2,returned_records,false
+BMW,M4 CONVERTIBLE,2024,2,returned_records,false
+BMW,M4 COUPE,2024,2,returned_records,false
+BMW,M440I,2021,6,returned_records,false
+BMW,M440I,2025,1,returned_records,false
+BMW,M5,2020,2,returned_records,false
+BMW,M5,2021,3,returned_records,false
+BMW,M5,2022,1,returned_records,false
+BMW,M5 HYBRID SEDAN,2025,1,returned_records,false
+BMW,M5 HYBRID WAGON,2025,1,returned_records,false
+BMW,M5 SEDAN,2023,1,returned_records,false
+BMW,M550I,2020,2,returned_records,false
+BMW,M550I,2021,1,returned_records,false
+BMW,M550I,2022,2,returned_records,false
+BMW,M8,2020,6,returned_records,false
+BMW,M8 CONVERTIBLE,2020,6,returned_records,false
+BMW,M8 GRAN,2020,6,returned_records,false
+BMW,R 1250 GS,2020,8,returned_records,false
+BMW,R 1250 GS,2021,1,returned_records,false
+BMW,R 1250 GS,2022,3,returned_records,false
+BMW,R 1250 GS,2023,2,returned_records,false
+BMW,R 1250 R,2020,1,returned_records,false
+BMW,R 1250 R,2022,1,returned_records,false
+BMW,R 1250 RS,2021,1,returned_records,false
+BMW,R 1250 RT,2020,6,returned_records,false
+BMW,R 1250 RT,2021,4,returned_records,false
+BMW,R 1250 RT,2022,1,returned_records,false
+BMW,R 1250 RT,2023,1,returned_records,false
+BMW,R 1250 RT,2024,2,returned_records,false
+BMW,R 1300 GS,2024,2,returned_records,false
+BMW,R 1300 GS ADVENTURE,2025,2,returned_records,false
+BMW,R 18,2021,1,returned_records,false
+BMW,R 18,2022,9,returned_records,false
+BMW,R 18 CLASSIC,2021,3,returned_records,false
+BMW,S 1000 RR,2020,7,returned_records,false
+BMW,S 1000 RR,2021,1,returned_records,false
+BMW,S 1000 RR,2022,4,returned_records,false
+BMW,S 1000 RR,2023,2,returned_records,false
+BMW,S 1000 RR,2024,4,returned_records,false
+BMW,S 1000 RR,2025,1,returned_records,false
+BMW,S 1000 XR,2020,2,returned_records,false
+BMW,S 1000 XR,2021,2,returned_records,false
+BMW,S 1000 XR,2022,1,returned_records,false
+BMW,S1000 RR,2020,3,returned_records,false
+BMW,X1,2020,13,returned_records,false
+BMW,X1,2021,11,returned_records,false
+BMW,X1,2022,1,returned_records,false
+BMW,X1,2023,71,returned_records,false
+BMW,X1,2024,30,returned_records,false
+BMW,X1,2025,17,returned_records,false
+BMW,X2,2020,2,returned_records,false
+BMW,X2,2022,2,returned_records,false
+BMW,X2,2023,1,returned_records,false
+BMW,X2,2024,2,returned_records,false
+BMW,X2,2025,1,returned_records,false
+BMW,X3,2020,111,returned_records,false
+BMW,X3,2021,119,returned_records,false
+BMW,X3,2022,89,returned_records,false
+BMW,X3,2023,18,returned_records,false
+BMW,X3,2024,46,returned_records,false
+BMW,X3,2025,38,returned_records,false
+BMW,X3 30E XDRIVE,2020,111,returned_records,false
+BMW,X3 30E XDRIVE,2021,119,returned_records,false
+BMW,X3 M,2020,111,returned_records,false
+BMW,X3 M,2021,119,returned_records,false
+BMW,X3 M,2022,89,returned_records,false
+BMW,X3 M,2023,18,returned_records,false
+BMW,X3 M,2024,16,returned_records,false
+BMW,X4,2020,15,returned_records,false
+BMW,X4,2021,7,returned_records,false
+BMW,X4,2022,4,returned_records,false
+BMW,X4,2023,8,returned_records,false
+BMW,X4,2024,4,returned_records,false
+BMW,X4,2025,4,returned_records,false
+BMW,X4 M,2020,15,returned_records,false
+BMW,X4 M,2021,7,returned_records,false
+BMW,X4 M,2022,4,returned_records,false
+BMW,X4 M,2023,8,returned_records,false
+BMW,X4 M,2024,1,returned_records,false
+BMW,X5,2020,117,returned_records,false
+BMW,X5,2021,115,returned_records,false
+BMW,X5,2022,75,returned_records,false
+BMW,X5,2023,36,returned_records,false
+BMW,X5,2024,147,returned_records,false
+BMW,X5,2025,63,returned_records,false
+BMW,X5 HYBRID,2021,1,returned_records,false
+BMW,X5 HYBRID,2022,3,returned_records,false
+BMW,X5 M,2020,14,returned_records,false
+BMW,X5 M,2021,115,returned_records,false
+BMW,X5 M,2022,75,returned_records,false
+BMW,X5 M,2023,6,returned_records,false
+BMW,X5 M,2024,7,returned_records,false
+BMW,X6,2020,9,returned_records,false
+BMW,X6,2021,7,returned_records,false
+BMW,X6,2022,5,returned_records,false
+BMW,X6,2023,2,returned_records,false
+BMW,X6,2024,9,returned_records,false
+BMW,X6,2025,1,returned_records,false
+BMW,X6 M,2021,7,returned_records,false
+BMW,X6 M,2022,2,returned_records,false
+BMW,X6 M,2023,1,returned_records,false
+BMW,X7,2020,57,returned_records,false
+BMW,X7,2022,20,returned_records,false
+BMW,X7,2023,44,returned_records,false
+BMW,X7,2024,52,returned_records,false
+BMW,X7,2025,30,returned_records,false
+BMW,XM,2023,4,returned_records,false
+BMW,XM,2025,2,returned_records,false
+BMW,Z4,2020,5,returned_records,false
+BMW,Z4,2022,1,returned_records,false
+BMW,Z4,2025,2,returned_records,false
+Honda,ACCORD,2020,373,returned_records,false
+Honda,ACCORD,2021,249,returned_records,false
+Honda,ACCORD,2022,271,returned_records,false
+Honda,ACCORD HYBRID,2020,39,returned_records,false
+Honda,ACCORD HYBRID,2021,48,returned_records,false
+Honda,ACCORD HYBRID,2022,55,returned_records,false
+Honda,ACCORD HYBRID,2023,144,returned_records,false
+Honda,ACCORD HYBRID,2024,79,returned_records,false
+Honda,ACCORD HYBRID,2025,24,returned_records,false
+Honda,ACCORD SEDAN,2023,95,returned_records,false
+Honda,ACCORD SEDAN,2024,162,returned_records,false
+Honda,ACCORD SEDAN,2025,109,returned_records,false
+Honda,ADV150,2022,1,returned_records,false
+Honda,ADV160,2024,6,returned_records,false
+Honda,ADV160,2025,7,returned_records,false
+Honda,CB1000SP HORNET,2025,3,returned_records,false
+Honda,CB750 HORNET,2025,1,returned_records,false
+Honda,CBF300,2020,2,returned_records,false
+Honda,CBR1000RR,2025,1,returned_records,false
+Honda,CBR600RR,2025,2,returned_records,false
+Honda,CBR650R,2023,1,returned_records,false
+Honda,CBR650R,2024,1,returned_records,false
+Honda,CIVIC,2020,241,returned_records,false
+Honda,CIVIC,2021,149,returned_records,false
+Honda,CIVIC,2022,888,returned_records,false
+Honda,CIVIC HATCH,2020,241,returned_records,false
+Honda,CIVIC HATCH,2021,152,returned_records,false
+Honda,CIVIC HATCH TYPE-R,2020,242,returned_records,false
+Honda,CIVIC HATCH TYPE-R,2021,164,returned_records,false
+Honda,CIVIC HATCHBACK,2020,2,returned_records,false
+Honda,CIVIC HATCHBACK,2022,891,returned_records,false
+Honda,CIVIC HATCHBACK,2023,267,returned_records,false
+Honda,CIVIC HATCHBACK,2024,138,returned_records,false
+Honda,CIVIC HATCHBACK,2025,0,empty_or_unmatched,false
+Honda,CIVIC HATCHBACK HYBRID,2025,6,returned_records,false
+Honda,CIVIC HATCHBACK TYPE R,2023,14,returned_records,false
+Honda,CIVIC HATCHBACK TYPE R,2024,10,returned_records,false
+Honda,CIVIC HATCHBACK TYPE R,2025,4,returned_records,false
+Honda,CIVIC SEDAN,2023,263,returned_records,false
+Honda,CIVIC SEDAN,2024,129,returned_records,false
+Honda,CIVIC SEDAN,2025,83,returned_records,false
+Honda,CIVIC SEDAN HYBRID,2025,9,returned_records,false
+Honda,CIVIC SEDAN SI,2022,74,returned_records,false
+Honda,CIVIC SEDAN SI,2023,66,returned_records,false
+Honda,CIVIC SEDAN SI,2024,8,returned_records,false
+Honda,CIVIC SEDAN SI,2025,7,returned_records,false
+Honda,CIVIC SI,2020,244,returned_records,false
+Honda,CLARITY ELECTRIC,2020,3,returned_records,false
+Honda,CLARITY FUEL CELL,2021,3,returned_records,false
+Honda,CLARITY PLUG-IN HYBRID,2020,8,returned_records,false
+Honda,CLARITY PLUG-IN HYBRID,2021,4,returned_records,false
+Honda,CR-V,2020,365,returned_records,false
+Honda,CR-V,2021,347,returned_records,false
+Honda,CR-V,2022,275,returned_records,false
+Honda,CR-V,2023,523,returned_records,false
+Honda,CR-V,2024,402,returned_records,false
+Honda,CR-V,2025,282,returned_records,false
+Honda,CR-V HYBRID,2020,90,returned_records,false
+Honda,CR-V HYBRID,2021,453,returned_records,false
+Honda,CR-V HYBRID,2022,83,returned_records,false
+Honda,CR-V HYBRID,2023,116,returned_records,false
+Honda,CR-V HYBRID,2024,90,returned_records,false
+Honda,CR-V HYBRID,2025,30,returned_records,false
+Honda,CRF1100 AFRICA TWIN,2020,24,returned_records,false
+Honda,CRF1100 AFRICA TWIN,2021,5,returned_records,false
+Honda,CRF1100 AFRICA TWIN,2022,6,returned_records,false
+Honda,CRF1100 AFRICA TWIN,2025,4,returned_records,false
+Honda,CRF300L,2021,1,returned_records,false
+Honda,CRF300L,2023,1,returned_records,false
+Honda,CRF450L,2021,1,returned_records,false
+Honda,CRF450L,2022,1,returned_records,false
+Honda,FIT,2020,40,returned_records,false
+Honda,GOLD WING TOUR,2020,1,returned_records,false
+Honda,GOLD WING TOUR,2021,7,returned_records,false
+Honda,GOLD WING TOUR,2022,1,returned_records,false
+Honda,GOLD WING TOUR,2023,2,returned_records,false
+Honda,GOLD WING TOUR,2024,3,returned_records,false
+Honda,GROM125,2022,2,returned_records,false
+Honda,GROM125,2023,1,returned_records,false
+Honda,GROM125,2025,2,returned_records,false
+Honda,HR-V,2020,89,returned_records,false
+Honda,HR-V,2021,66,returned_records,false
+Honda,HR-V,2022,92,returned_records,false
+Honda,HR-V,2023,690,returned_records,false
+Honda,HR-V,2024,112,returned_records,false
+Honda,HR-V,2025,51,returned_records,false
+Honda,INSIGHT,2020,31,returned_records,false
+Honda,INSIGHT,2021,25,returned_records,false
+Honda,INSIGHT,2022,33,returned_records,false
+Honda,MONKEY125,2023,2,returned_records,false
+Honda,NAVI,2024,1,returned_records,false
+Honda,NX500,2024,1,returned_records,false
+Honda,ODYSSEY,2020,505,returned_records,false
+Honda,ODYSSEY,2021,150,returned_records,false
+Honda,ODYSSEY,2022,147,returned_records,false
+Honda,ODYSSEY,2023,111,returned_records,false
+Honda,ODYSSEY,2024,148,returned_records,false
+Honda,ODYSSEY,2025,506,returned_records,false
+Honda,PASSPORT,2020,105,returned_records,false
+Honda,PASSPORT,2021,147,returned_records,false
+Honda,PASSPORT,2022,67,returned_records,false
+Honda,PASSPORT,2023,40,returned_records,false
+Honda,PASSPORT,2024,24,returned_records,false
+Honda,PASSPORT,2025,63,returned_records,false
+Honda,PILOT,2020,502,returned_records,false
+Honda,PILOT,2021,471,returned_records,false
+Honda,PILOT,2022,190,returned_records,false
+Honda,PILOT,2023,161,returned_records,false
+Honda,PILOT,2024,124,returned_records,false
+Honda,PILOT,2025,228,returned_records,false
+Honda,PROLOGUE EV,2024,880,returned_records,false
+Honda,PROLOGUE EV,2025,155,returned_records,false
+Honda,REBEL 1100,2021,3,returned_records,false
+Honda,REBEL 1100,2022,3,returned_records,false
+Honda,REBEL 1100,2023,2,returned_records,false
+Honda,REBEL 1100,2024,1,returned_records,false
+Honda,REBEL 1100,2025,1,returned_records,false
+Honda,REBEL 300,2023,1,returned_records,false
+Honda,REBEL 500,2021,1,returned_records,false
+Honda,REBEL 500,2022,1,returned_records,false
+Honda,REBEL 500,2023,1,returned_records,false
+Honda,RIDGELINE,2020,174,returned_records,false
+Honda,RIDGELINE,2021,105,returned_records,false
+Honda,RIDGELINE,2022,122,returned_records,false
+Honda,RIDGELINE,2023,135,returned_records,false
+Honda,RIDGELINE,2024,85,returned_records,false
+Honda,RIDGELINE,2025,118,returned_records,false
+Honda,SHADOW PHANTOM,2025,1,returned_records,false
+Honda,SXS1000,2020,5,returned_records,false
+Honda,TRAIL125,2021,2,returned_records,false
+Honda,TRAIL125,2022,1,returned_records,false
+Honda,TRAIL125,2024,1,returned_records,false
+Honda,TRANSALP,2024,2,returned_records,false
+Honda,XR150L,2025,1,returned_records,false
+Honda,redundant CB300,2021,1,returned_records,false
+Honda,redundant NAVI,2022,2,returned_records,false
+Lexus,ES,2020,18,returned_records,false
+Lexus,ES,2021,28,returned_records,false
+Lexus,ES 250,2022,11,returned_records,false
+Lexus,ES 250,2023,11,returned_records,false
+Lexus,ES 250,2025,6,returned_records,false
+Lexus,ES 300H,2020,1,returned_records,false
+Lexus,ES 300H,2021,2,returned_records,false
+Lexus,ES 300H,2022,3,returned_records,false
+Lexus,ES 300H,2025,6,returned_records,false
+Lexus,ES 350,2020,5,returned_records,false
+Lexus,ES 350,2021,5,returned_records,false
+Lexus,ES 350,2022,13,returned_records,false
+Lexus,ES 350,2023,11,returned_records,false
+Lexus,ES 350,2024,10,returned_records,false
+Lexus,ES 350,2025,6,returned_records,false
+Lexus,GX 460,2020,5,returned_records,false
+Lexus,GX 460,2021,4,returned_records,false
+Lexus,GX 460,2022,7,returned_records,false
+Lexus,GX 460,2023,6,returned_records,false
+Lexus,GX 550,2024,20,returned_records,false
+Lexus,GX 550,2025,13,returned_records,false
+Lexus,GX!,2024,1,returned_records,false
+Lexus,IS,2020,7,returned_records,false
+Lexus,IS,2021,2,returned_records,false
+Lexus,IS 300,2020,2,returned_records,false
+Lexus,IS 300,2021,1,returned_records,false
+Lexus,IS 300,2022,5,returned_records,false
+Lexus,IS 300,2023,5,returned_records,false
+Lexus,IS 300,2024,1,returned_records,false
+Lexus,IS 300,2025,1,returned_records,false
+Lexus,IS 350,2020,1,returned_records,false
+Lexus,IS 350,2022,4,returned_records,false
+Lexus,IS 350,2023,5,returned_records,false
+Lexus,IS 350,2024,1,returned_records,false
+Lexus,IS 350,2025,1,returned_records,false
+Lexus,IS 500,2022,4,returned_records,false
+Lexus,IS 500,2023,5,returned_records,false
+Lexus,IS 500,2024,1,returned_records,false
+Lexus,IS 500,2025,1,returned_records,false
+Lexus,LC,2021,2,returned_records,false
+Lexus,LC 500,2020,1,returned_records,false
+Lexus,LC 500,2021,1,returned_records,false
+Lexus,LC 500,2024,3,returned_records,false
+Lexus,LC 500 CONVERTIBLE,2021,1,returned_records,false
+Lexus,LC 500 CONVERTIBLE,2024,3,returned_records,false
+Lexus,LS,2021,5,returned_records,false
+Lexus,LS 500,2021,1,returned_records,false
+Lexus,LS 500,2023,1,returned_records,false
+Lexus,LS 500,2025,1,returned_records,false
+Lexus,LX 570,2020,1,returned_records,false
+Lexus,LX 600,2022,5,returned_records,false
+Lexus,LX 600,2023,14,returned_records,false
+Lexus,LX 600,2024,4,returned_records,false
+Lexus,LX 600,2025,3,returned_records,false
+Lexus,NX,2022,16,returned_records,false
+Lexus,NX 250,2022,12,returned_records,false
+Lexus,NX 250,2023,18,returned_records,false
+Lexus,NX 250,2024,47,returned_records,false
+Lexus,NX 250,2025,19,returned_records,false
+Lexus,NX 300,2021,18,returned_records,false
+Lexus,NX 300H,2021,18,returned_records,false
+Lexus,NX 350,2022,12,returned_records,false
+Lexus,NX 350,2023,19,returned_records,false
+Lexus,NX 350,2024,46,returned_records,false
+Lexus,NX 350,2025,19,returned_records,false
+Lexus,NX 350H,2022,2,returned_records,false
+Lexus,NX 350H,2024,46,returned_records,false
+Lexus,NX 450H+,2022,3,returned_records,false
+Lexus,NX 450H+,2024,46,returned_records,false
+Lexus,NX HYBRID,2024,2,returned_records,false
+Lexus,NX300,2020,28,returned_records,false
+Lexus,NX300H,2020,6,returned_records,false
+Lexus,RC,2020,1,returned_records,false
+Lexus,RC 300,2022,1,returned_records,false
+Lexus,RC 300,2025,1,returned_records,false
+Lexus,RC 350,2020,1,returned_records,false
+Lexus,RC 350,2022,1,returned_records,false
+Lexus,RC 350,2025,1,returned_records,false
+Lexus,RX 350,2020,55,returned_records,false
+Lexus,RX 350,2021,73,returned_records,false
+Lexus,RX 350,2022,39,returned_records,false
+Lexus,RX 350,2023,67,returned_records,false
+Lexus,RX 350,2024,63,returned_records,false
+Lexus,RX 350,2025,24,returned_records,false
+Lexus,RX 350H,2024,1,returned_records,false
+Lexus,RX 350H,2025,1,returned_records,false
+Lexus,RX 350L,2020,7,returned_records,false
+Lexus,RX 350L,2021,72,returned_records,false
+Lexus,RX 350L,2022,3,returned_records,false
+Lexus,RX 450H,2020,50,returned_records,false
+Lexus,RX 450H,2021,72,returned_records,false
+Lexus,RX 450H+,2025,2,returned_records,false
+Lexus,RX 450HL,2020,48,returned_records,false
+Lexus,RX 450HL,2021,72,returned_records,false
+Lexus,RX 500H,2024,1,returned_records,false
+Lexus,RX 500H,2025,1,returned_records,false
+Lexus,RX450H,2023,1,returned_records,false
+Lexus,RZ 300E,2024,5,returned_records,false
+Lexus,RZ 300E,2025,2,returned_records,false
+Lexus,RZ 450E,2023,11,returned_records,false
+Lexus,RZ 450E,2024,5,returned_records,false
+Lexus,RZ 450E,2025,2,returned_records,false
+Lexus,TX 350,2024,48,returned_records,false
+Lexus,TX 350,2025,32,returned_records,false
+Lexus,TX 350 LATER RELEASE,2025,6,returned_records,false
+Lexus,TX 500H,2024,48,returned_records,false
+Lexus,TX 550H+,2024,48,returned_records,false
+Lexus,TX HYBRID,2024,1,returned_records,false
+Lexus,UX,2020,5,returned_records,false
+Lexus,UX,2021,4,returned_records,false
+Lexus,UX 200,2021,2,returned_records,false
+Lexus,UX 200,2022,1,returned_records,false
+Lexus,UX 250H,2020,2,returned_records,false
+Lexus,UX 250H,2021,2,returned_records,false
+Lexus,UX 250H,2022,1,returned_records,false
+Lexus,UX 250H,2023,1,returned_records,false
+Lexus,UX 250H,2024,1,returned_records,false
+Lexus,UX 300H,2025,2,returned_records,false
+Mercedes-Benz,A 220 4MATIC,2022,1,returned_records,false
+Mercedes-Benz,A-CLASS,2020,23,returned_records,false
+Mercedes-Benz,A-CLASS,2021,11,returned_records,false
+Mercedes-Benz,A-CLASS,2022,3,returned_records,false
+Mercedes-Benz,AMG A35,2021,1,returned_records,false
+Mercedes-Benz,AMG C43,2021,1,returned_records,false
+Mercedes-Benz,AMG C63 S,2021,1,returned_records,false
+Mercedes-Benz,AMG CLA35,2021,1,returned_records,false
+Mercedes-Benz,AMG CLA45,2021,1,returned_records,false
+Mercedes-Benz,AMG CLE53 4MATIC+,2025,2,returned_records,false
+Mercedes-Benz,AMG CLS53,2021,1,returned_records,false
+Mercedes-Benz,AMG E 53 4MATIC+ WAGON,2025,4,returned_records,false
+Mercedes-Benz,AMG E53,2021,5,returned_records,false
+Mercedes-Benz,AMG G63,2021,2,returned_records,false
+Mercedes-Benz,AMG G63,2025,3,returned_records,false
+Mercedes-Benz,AMG GLA 35,2025,1,returned_records,false
+Mercedes-Benz,AMG GLB35,2021,5,returned_records,false
+Mercedes-Benz,AMG GLC43,2021,6,returned_records,false
+Mercedes-Benz,AMG GLC43,2025,2,returned_records,false
+Mercedes-Benz,AMG GLC43 4MATIC COUPE,2025,2,returned_records,false
+Mercedes-Benz,AMG GLC63,2021,2,returned_records,false
+Mercedes-Benz,AMG GLE53 4MATIC+,2025,2,returned_records,false
+Mercedes-Benz,AMG GT-CLASS,2021,3,returned_records,false
+Mercedes-Benz,AMG GT-CLASS 4 DOOR,2021,3,returned_records,false
+Mercedes-Benz,AMG GT-CLASS ROADSTER,2021,3,returned_records,false
+Mercedes-Benz,AMG GT55,2025,1,returned_records,false
+Mercedes-Benz,AMG S 63 E 4MATIC+,2025,1,returned_records,false
+Mercedes-Benz,C 300,2025,5,returned_records,false
+Mercedes-Benz,C-CLASS,2020,47,returned_records,false
+Mercedes-Benz,C-CLASS,2021,16,returned_records,false
+Mercedes-Benz,C-CLASS,2022,26,returned_records,false
+Mercedes-Benz,C-CLASS,2023,26,returned_records,false
+Mercedes-Benz,C-CLASS,2024,15,returned_records,false
+Mercedes-Benz,C-CLASS CABRIOLET,2020,47,returned_records,false
+Mercedes-Benz,C-CLASS CABRIOLET,2021,15,returned_records,false
+Mercedes-Benz,C-CLASS CABRIOLET,2022,25,returned_records,false
+Mercedes-Benz,C-CLASS CABRIOLET,2023,25,returned_records,false
+Mercedes-Benz,C-CLASS COUPE,2022,25,returned_records,false
+Mercedes-Benz,C-CLASS COUPE,2023,25,returned_records,false
+Mercedes-Benz,C-CLASS PHEV,2024,7,returned_records,false
+Mercedes-Benz,CLA,2024,4,returned_records,false
+Mercedes-Benz,CLA 250,2025,1,returned_records,false
+Mercedes-Benz,CLA 250 4MATIC,2022,1,returned_records,false
+Mercedes-Benz,CLA-CLASS,2020,26,returned_records,false
+Mercedes-Benz,CLA-CLASS,2021,7,returned_records,false
+Mercedes-Benz,CLA-CLASS,2022,4,returned_records,false
+Mercedes-Benz,CLA-CLASS,2023,6,returned_records,false
+Mercedes-Benz,CLE,2024,7,returned_records,false
+Mercedes-Benz,CLE 300 4MATIC,2025,1,returned_records,false
+Mercedes-Benz,CLE CABRIOLET,2024,5,returned_records,false
+Mercedes-Benz,CLS-CLASS,2020,6,returned_records,false
+Mercedes-Benz,CLS-CLASS,2021,2,returned_records,false
+Mercedes-Benz,CLS-CLASS,2022,3,returned_records,false
+Mercedes-Benz,CLS-CLASS,2023,3,returned_records,false
+Mercedes-Benz,E 350,2025,3,returned_records,false
+Mercedes-Benz,E 350 4MATIC,2025,3,returned_records,false
+Mercedes-Benz,E 450 4MATIC,2020,4,returned_records,false
+Mercedes-Benz,E 450 4MATIC,2025,2,returned_records,false
+Mercedes-Benz,E-CLASS,2020,22,returned_records,false
+Mercedes-Benz,E-CLASS,2021,20,returned_records,false
+Mercedes-Benz,E-CLASS,2022,24,returned_records,false
+Mercedes-Benz,E-CLASS,2023,24,returned_records,false
+Mercedes-Benz,E-CLASS,2024,28,returned_records,false
+Mercedes-Benz,E-CLASS CABRIOLET,2020,22,returned_records,false
+Mercedes-Benz,E-CLASS CABRIOLET,2021,20,returned_records,false
+Mercedes-Benz,E-CLASS CABRIOLET,2022,24,returned_records,false
+Mercedes-Benz,E-CLASS CABRIOLET,2023,24,returned_records,false
+Mercedes-Benz,E-CLASS COUPE,2022,24,returned_records,false
+Mercedes-Benz,E-CLASS COUPE,2023,24,returned_records,false
+Mercedes-Benz,E-CLASS STATION WAGON,2020,19,returned_records,false
+Mercedes-Benz,E-CLASS STATION WAGON,2022,24,returned_records,false
+Mercedes-Benz,E-CLASS STATION WAGON,2023,24,returned_records,false
+Mercedes-Benz,E-CLASS WAGON,2024,7,returned_records,false
+Mercedes-Benz,EQB,2023,101,returned_records,false
+Mercedes-Benz,EQB,2024,14,returned_records,false
+Mercedes-Benz,EQB 300 4MATIC,2022,11,returned_records,false
+Mercedes-Benz,EQB 300 4MATIC,2025,2,returned_records,false
+Mercedes-Benz,EQB 350 4MATIC,2022,13,returned_records,false
+Mercedes-Benz,EQE,2023,43,returned_records,false
+Mercedes-Benz,EQE,2024,21,returned_records,false
+Mercedes-Benz,EQE 350 4MATIC,2025,3,returned_records,false
+Mercedes-Benz,EQE 350+,2025,2,returned_records,false
+Mercedes-Benz,EQE SUV,2024,18,returned_records,false
+Mercedes-Benz,EQE SUV 350 4MATIC,2025,1,returned_records,false
+Mercedes-Benz,EQS,2022,50,returned_records,false
+Mercedes-Benz,EQS,2023,73,returned_records,false
+Mercedes-Benz,EQS,2024,16,returned_records,false
+Mercedes-Benz,EQS SUV,2024,11,returned_records,false
+Mercedes-Benz,EQS SUV 580 4MATIC,2025,1,returned_records,false
+Mercedes-Benz,G 580 EV,2025,2,returned_records,false
+Mercedes-Benz,G-CLASS,2020,2,returned_records,false
+Mercedes-Benz,G-CLASS,2021,7,returned_records,false
+Mercedes-Benz,G-CLASS,2022,4,returned_records,false
+Mercedes-Benz,G-CLASS,2023,6,returned_records,false
+Mercedes-Benz,GLA,2024,3,returned_records,false
+Mercedes-Benz,GLA 250,2025,3,returned_records,false
+Mercedes-Benz,GLA 250 4MATIC,2022,1,returned_records,false
+Mercedes-Benz,GLA-CLASS,2020,11,returned_records,false
+Mercedes-Benz,GLA-CLASS,2021,26,returned_records,false
+Mercedes-Benz,GLA-CLASS,2022,4,returned_records,false
+Mercedes-Benz,GLA-CLASS,2023,8,returned_records,false
+Mercedes-Benz,GLB,2024,6,returned_records,false
+Mercedes-Benz,GLB 250,2025,2,returned_records,false
+Mercedes-Benz,GLB 250 4MATIC,2022,2,returned_records,false
+Mercedes-Benz,GLB 250 4MATIC,2023,1,returned_records,false
+Mercedes-Benz,GLB 250 4MATIC,2024,1,returned_records,false
+Mercedes-Benz,GLB 250 4MATIC,2025,1,returned_records,false
+Mercedes-Benz,GLB-CLASS,2020,65,returned_records,false
+Mercedes-Benz,GLB-CLASS,2021,2,returned_records,false
+Mercedes-Benz,GLB-CLASS,2022,15,returned_records,false
+Mercedes-Benz,GLB-CLASS,2023,14,returned_records,false
+Mercedes-Benz,GLC,2021,73,returned_records,false
+Mercedes-Benz,GLC,2024,33,returned_records,false
+Mercedes-Benz,GLC 300,2025,17,returned_records,false
+Mercedes-Benz,GLC 300 4MATIC,2025,10,returned_records,false
+Mercedes-Benz,GLC 350 E 4MATIC,2025,19,returned_records,false
+Mercedes-Benz,GLC COUPE,2024,23,returned_records,false
+Mercedes-Benz,GLC-CLASS,2020,82,returned_records,false
+Mercedes-Benz,GLC-CLASS,2022,66,returned_records,false
+Mercedes-Benz,GLC-CLASS,2023,66,returned_records,false
+Mercedes-Benz,GLC-CLASS COUPE,2020,79,returned_records,false
+Mercedes-Benz,GLC-CLASS COUPE,2021,73,returned_records,false
+Mercedes-Benz,GLC-CLASS COUPE,2022,66,returned_records,false
+Mercedes-Benz,GLC-CLASS COUPE,2023,56,returned_records,false
+Mercedes-Benz,GLC-CLASS HYBRID,2020,76,returned_records,false
+Mercedes-Benz,GLE,2024,53,returned_records,false
+Mercedes-Benz,GLE 350 4MATIC,2021,8,returned_records,false
+Mercedes-Benz,GLE 350 4MATIC,2022,7,returned_records,false
+Mercedes-Benz,GLE 350 4MATIC,2023,1,returned_records,false
+Mercedes-Benz,GLE 350 4MATIC,2025,11,returned_records,false
+Mercedes-Benz,GLE 450 4MATIC,2022,1,returned_records,false
+Mercedes-Benz,GLE 450 4MATIC,2023,1,returned_records,false
+Mercedes-Benz,GLE 450 4MATIC,2024,1,returned_records,false
+Mercedes-Benz,GLE 450 4MATIC,2025,8,returned_records,false
+Mercedes-Benz,GLE 450E 4MATIC,2025,15,returned_records,false
+Mercedes-Benz,GLE 580 4MATIC,2025,1,returned_records,false
+Mercedes-Benz,GLE CLASS,2021,84,returned_records,false
+Mercedes-Benz,GLE COUPE,2024,38,returned_records,false
+Mercedes-Benz,GLE PHEV,2024,31,returned_records,false
+Mercedes-Benz,GLE-CLASS,2020,126,returned_records,false
+Mercedes-Benz,GLE-CLASS,2022,63,returned_records,false
+Mercedes-Benz,GLE-CLASS,2023,31,returned_records,false
+Mercedes-Benz,GLE-CLASS COUPE,2021,85,returned_records,false
+Mercedes-Benz,GLE-CLASS COUPE,2022,63,returned_records,false
+Mercedes-Benz,GLE-CLASS COUPE,2023,31,returned_records,false
+Mercedes-Benz,GLS,2024,22,returned_records,false
+Mercedes-Benz,GLS 450 4MATIC,2025,7,returned_records,false
+Mercedes-Benz,GLS 580 4MATIC,2025,3,returned_records,false
+Mercedes-Benz,GLS-CLASS,2020,41,returned_records,false
+Mercedes-Benz,GLS-CLASS,2021,38,returned_records,false
+Mercedes-Benz,GLS-CLASS,2022,18,returned_records,false
+Mercedes-Benz,GLS-CLASS,2023,10,returned_records,false
+Mercedes-Benz,GT 4-DOOR COUPE,2024,1,returned_records,false
+Mercedes-Benz,GT CLASS,2020,5,returned_records,false
+Mercedes-Benz,GT CLASS,2023,3,returned_records,false
+Mercedes-Benz,GT CLASS 4DR,2020,5,returned_records,false
+Mercedes-Benz,GT CLASS 4DR,2022,2,returned_records,false
+Mercedes-Benz,GT CLASS CABRIOLET,2020,5,returned_records,false
+Mercedes-Benz,GT COUPE,2024,1,returned_records,false
+Mercedes-Benz,MERCEDES-BENZ ESPRINTER (HO),2024,2,returned_records,false
+Mercedes-Benz,MERCEDES-BENZ ESPRINTER (SO),2024,2,returned_records,false
+Mercedes-Benz,MERCEDES-MAYBACH S-CLASS,2022,47,returned_records,false
+Mercedes-Benz,MERCEDES-MAYBACH S-CLASS,2023,11,returned_records,false
+Mercedes-Benz,METRIS CARGO,2020,7,returned_records,false
+Mercedes-Benz,METRIS CARGO,2021,1,returned_records,false
+Mercedes-Benz,METRIS CARGO,2022,9,returned_records,false
+Mercedes-Benz,METRIS CARGO VAN,2023,2,returned_records,false
+Mercedes-Benz,METRIS PASSENGER,2020,7,returned_records,false
+Mercedes-Benz,METRIS PASSENGER,2021,1,returned_records,false
+Mercedes-Benz,METRIS PASSENGER,2022,9,returned_records,false
+Mercedes-Benz,METRIS PASSENGER VAN,2023,2,returned_records,false
+Mercedes-Benz,S 560 4MATIC,2020,2,returned_records,false
+Mercedes-Benz,S 580 4MATIC,2025,1,returned_records,false
+Mercedes-Benz,S 580 E 4MATIC,2025,1,returned_records,false
+Mercedes-Benz,S-CLASS,2020,7,returned_records,false
+Mercedes-Benz,S-CLASS,2021,36,returned_records,false
+Mercedes-Benz,S-CLASS,2022,48,returned_records,false
+Mercedes-Benz,S-CLASS,2023,12,returned_records,false
+Mercedes-Benz,S-CLASS,2024,7,returned_records,false
+Mercedes-Benz,S-CLASS CABRIOLET,2020,7,returned_records,false
+Mercedes-Benz,S-CLASS CABRIOLET,2021,36,returned_records,false
+Mercedes-Benz,S-CLASS HYBRID,2020,5,returned_records,false
+Mercedes-Benz,S-CLASS HYBRID,2023,3,returned_records,false
+Mercedes-Benz,S-CLASS PHEV,2024,7,returned_records,false
+Mercedes-Benz,SL-CLASS,2020,2,returned_records,false
+Mercedes-Benz,SL-CLASS,2022,9,returned_records,false
+Mercedes-Benz,SL-CLASS,2023,1,returned_records,false
+Mercedes-Benz,SLC-CLASS,2020,2,returned_records,false
+Mercedes-Benz,SPRINTER (VS30),2020,4,returned_records,false
+Mercedes-Benz,SPRINTER 1500,2024,1,returned_records,false
+Mercedes-Benz,SPRINTER 1500 12 PASSENGER,2020,5,returned_records,false
+Mercedes-Benz,SPRINTER 1500 CARGO,2020,5,returned_records,false
+Mercedes-Benz,SPRINTER 1500 CARGO,2021,9,returned_records,false
+Mercedes-Benz,SPRINTER 1500 CARGO VAN,2022,1,returned_records,false
+Mercedes-Benz,SPRINTER 1500 CARGO VAN,2023,2,returned_records,false
+Mercedes-Benz,SPRINTER 1500 PASSENGER,2021,9,returned_records,false
+Mercedes-Benz,SPRINTER 1500 PASSENGER VAN,2022,1,returned_records,false
+Mercedes-Benz,SPRINTER 1500 PASSENGER VAN,2023,2,returned_records,false
+Mercedes-Benz,SPRINTER 2500 12 PASSENGER,2020,81,returned_records,false
+Mercedes-Benz,SPRINTER 2500 12 PASSENGER,2021,45,returned_records,false
+Mercedes-Benz,SPRINTER 2500 12 PASSENGER VAN,2022,41,returned_records,false
+Mercedes-Benz,SPRINTER 2500 12 PASSENGER VAN,2023,20,returned_records,false
+Mercedes-Benz,SPRINTER 2500 12 PASSENGER VAN,2024,12,returned_records,false
+Mercedes-Benz,SPRINTER 2500 15 PASSENGER,2020,81,returned_records,false
+Mercedes-Benz,SPRINTER 2500 15 PASSENGER,2021,45,returned_records,false
+Mercedes-Benz,SPRINTER 2500 15 PASSENGER VAN,2022,41,returned_records,false
+Mercedes-Benz,SPRINTER 2500 15 PASSENGER VAN,2023,20,returned_records,false
+Mercedes-Benz,SPRINTER 2500 15 PASSENGER VAN,2024,12,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CARGO,2020,81,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CARGO DIESEL,2020,81,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CARGO VAN,2024,12,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CARGO VAN (LWB),2021,45,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CARGO VAN (LWB),2022,41,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CARGO VAN (LWB),2023,20,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CARGO VAN (LWB),2024,12,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CARGO VAN (SWB),2021,45,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CARGO VAN (SWB),2022,41,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CARGO VAN (SWB),2023,20,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CARGO VAN (SWB),2024,12,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CREW,2020,81,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CREW DIESEL,2020,81,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CREW VAN (LWB),2021,45,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CREW VAN (LWB),2022,41,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CREW VAN (LWB),2023,20,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CREW VAN (LWB),2024,12,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CREW VAN (SWB),2021,45,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CREW VAN (SWB),2022,41,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CREW VAN (SWB),2023,20,returned_records,false
+Mercedes-Benz,SPRINTER 2500 CREW VAN (SWB),2024,12,returned_records,false
+Mercedes-Benz,SPRINTER 2500 PASSENGER VAN,2024,12,returned_records,false
+Mercedes-Benz,SPRINTER 3500,2020,13,returned_records,false
+Mercedes-Benz,SPRINTER 3500 CARGO VAN,2021,8,returned_records,false
+Mercedes-Benz,SPRINTER 3500 CARGO VAN,2022,8,returned_records,false
+Mercedes-Benz,SPRINTER 3500 CARGO VAN,2023,17,returned_records,false
+Mercedes-Benz,SPRINTER 3500 CREW VAN,2021,8,returned_records,false
+Mercedes-Benz,SPRINTER 3500 CREW VAN,2022,8,returned_records,false
+Mercedes-Benz,SPRINTER 3500 CREW VAN,2023,17,returned_records,false
+Mercedes-Benz,SPRINTER 3500 CREW VAN,2024,3,returned_records,false
+Mercedes-Benz,SPRINTER 3500XD CARGO VAN,2024,3,returned_records,false
+Mercedes-Benz,SPRINTER 3500XD CREW VAN,2024,3,returned_records,false
+Mercedes-Benz,SPRINTER 4500,2020,1,returned_records,false
+Porsche,718 BOXSTER,2023,1,returned_records,false
+Porsche,718 BOXSTER 25 YEAR EDITION,2021,2,returned_records,false
+Porsche,718 BOXSTER GTS 4.0,2024,1,returned_records,false
+Porsche,718 BOXSTER VALUE EDITION,2023,1,returned_records,false
+Porsche,718 CAYMAN,2023,1,returned_records,false
+Porsche,718 CAYMAN GTS 4.0,2021,2,returned_records,false
+Porsche,718 CAYMAN T,2022,1,returned_records,false
+Porsche,718 CAYMAN VALUE EDITION,2023,1,returned_records,false
+Porsche,911 50 YEAR PORSCHE DESIGN EDITION,2023,3,returned_records,false
+Porsche,911 50 YEARS PORSCHE DESIGN EDITION,2024,6,returned_records,false
+Porsche,911 CARRERA,2020,6,returned_records,false
+Porsche,911 CARRERA,2021,5,returned_records,false
+Porsche,911 CARRERA,2022,11,returned_records,false
+Porsche,911 CARRERA,2023,3,returned_records,false
+Porsche,911 CARRERA 4,2020,6,returned_records,false
+Porsche,911 CARRERA 4,2021,5,returned_records,false
+Porsche,911 CARRERA 4,2022,11,returned_records,false
+Porsche,911 CARRERA 4,2023,3,returned_records,false
+Porsche,911 CARRERA 4 CABRIOLET,2020,6,returned_records,false
+Porsche,911 CARRERA 4 CABRIOLET,2021,5,returned_records,false
+Porsche,911 CARRERA 4 CABRIOLET,2022,11,returned_records,false
+Porsche,911 CARRERA 4 CABRIOLET,2023,3,returned_records,false
+Porsche,911 CARRERA 4 GTS,2022,11,returned_records,false
+Porsche,911 CARRERA 4 GTS,2023,3,returned_records,false
+Porsche,911 CARRERA 4 GTS CABRIOLET,2022,11,returned_records,false
+Porsche,911 CARRERA 4 GTS CABRIOLET,2023,3,returned_records,false
+Porsche,911 CARRERA 4S,2020,6,returned_records,false
+Porsche,911 CARRERA 4S,2021,5,returned_records,false
+Porsche,911 CARRERA 4S,2022,11,returned_records,false
+Porsche,911 CARRERA 4S,2023,3,returned_records,false
+Porsche,911 CARRERA 4S CABRIOLET,2020,6,returned_records,false
+Porsche,911 CARRERA 4S CABRIOLET,2021,5,returned_records,false
+Porsche,911 CARRERA 4S CABRIOLET,2022,11,returned_records,false
+Porsche,911 CARRERA 4S CABRIOLET,2023,3,returned_records,false
+Porsche,911 CARRERA CABRIOLET,2020,6,returned_records,false
+Porsche,911 CARRERA CABRIOLET,2021,5,returned_records,false
+Porsche,911 CARRERA CABRIOLET,2022,11,returned_records,false
+Porsche,911 CARRERA CABRIOLET,2023,3,returned_records,false
+Porsche,911 CARRERA GTS,2022,11,returned_records,false
+Porsche,911 CARRERA GTS,2023,3,returned_records,false
+Porsche,911 CARRERA GTS,2024,1,returned_records,false
+Porsche,911 CARRERA GTS CABRIOLET,2022,11,returned_records,false
+Porsche,911 CARRERA GTS CABRIOLET,2023,3,returned_records,false
+Porsche,911 CARRERA GTS CABRIOLET,2024,1,returned_records,false
+Porsche,911 CARRERA S,2020,6,returned_records,false
+Porsche,911 CARRERA S,2021,6,returned_records,false
+Porsche,911 CARRERA S,2022,11,returned_records,false
+Porsche,911 CARRERA S,2023,3,returned_records,false
+Porsche,911 CARRERA S CABRIOLET,2020,6,returned_records,false
+Porsche,911 CARRERA S CABRIOLET,2021,6,returned_records,false
+Porsche,911 CARRERA S CABRIOLET,2022,11,returned_records,false
+Porsche,911 CARRERA S CABRIOLET,2023,3,returned_records,false
+Porsche,911 CARRERA T,2023,3,returned_records,false
+Porsche,911 DAKAR,2023,3,returned_records,false
+Porsche,911 GT3,2022,11,returned_records,false
+Porsche,911 GT3,2023,3,returned_records,false
+Porsche,911 GT3 RS,2023,3,returned_records,false
+Porsche,911 GT3 TOURING,2022,11,returned_records,false
+Porsche,911 GT3 TOURING PACKAGE,2023,3,returned_records,false
+Porsche,911 S/T,2024,2,returned_records,false
+Porsche,911 SPORT CLASSIC,2024,2,returned_records,false
+Porsche,911 SPORT CLASSIC II,2023,3,returned_records,false
+Porsche,911 TARGA 4,2020,5,returned_records,false
+Porsche,911 TARGA 4,2021,5,returned_records,false
+Porsche,911 TARGA 4,2022,11,returned_records,false
+Porsche,911 TARGA 4,2023,3,returned_records,false
+Porsche,911 TARGA 4,2024,2,returned_records,false
+Porsche,911 TARGA 4 GTS,2022,11,returned_records,false
+Porsche,911 TARGA 4 GTS,2023,3,returned_records,false
+Porsche,911 TARGA 4S,2020,5,returned_records,false
+Porsche,911 TARGA 4S,2021,5,returned_records,false
+Porsche,911 TARGA 4S,2022,11,returned_records,false
+Porsche,911 TARGA 4S,2023,3,returned_records,false
+Porsche,911 TARGA 4S,2024,2,returned_records,false
+Porsche,911 TARGA 4S HERITAGE EDITION,2021,5,returned_records,false
+Porsche,911 TURBO,2022,11,returned_records,false
+Porsche,911 TURBO,2023,3,returned_records,false
+Porsche,911 TURBO CABRIOLET,2022,11,returned_records,false
+Porsche,911 TURBO CABRIOLET,2023,3,returned_records,false
+Porsche,911 TURBO S,2020,5,returned_records,false
+Porsche,911 TURBO S,2021,5,returned_records,false
+Porsche,911 TURBO S,2022,11,returned_records,false
+Porsche,911 TURBO S,2023,3,returned_records,false
+Porsche,911 TURBO S CABRIOLET,2020,5,returned_records,false
+Porsche,911 TURBO S CABRIOLET,2021,5,returned_records,false
+Porsche,911 TURBO S CABRIOLET,2022,11,returned_records,false
+Porsche,911 TURBO S CABRIOLET,2023,3,returned_records,false
+Porsche,982 718 CAYMAN GTS 4.0,2025,1,returned_records,false
+Porsche,982 718 CAYMAN S,2025,1,returned_records,false
+Porsche,982 718 CAYMAN STYLE EDITION,2025,1,returned_records,false
+Porsche,982 718 GT4 RS,2025,1,returned_records,false
+Porsche,"992 911 ""50 YEARS"" TURBO",2025,2,returned_records,false
+Porsche,992 911 TURBO,2025,2,returned_records,false
+Porsche,992 911 TURBO CABRIOLET,2025,2,returned_records,false
+Porsche,992 911 TURBO S,2025,2,returned_records,false
+Porsche,992 911 TURBO S CABRIOLET,2025,2,returned_records,false
+Porsche,CAYENNE,2020,26,returned_records,false
+Porsche,CAYENNE,2021,22,returned_records,false
+Porsche,CAYENNE,2022,4,returned_records,false
+Porsche,CAYENNE,2023,5,returned_records,false
+Porsche,CAYENNE,2024,5,returned_records,false
+Porsche,CAYENNE COUPE,2020,26,returned_records,false
+Porsche,CAYENNE COUPE,2021,12,returned_records,false
+Porsche,CAYENNE COUPE,2022,4,returned_records,false
+Porsche,CAYENNE COUPE,2023,5,returned_records,false
+Porsche,CAYENNE COUPE PLATINUM EDITION,2023,5,returned_records,false
+Porsche,CAYENNE COUPE S,2020,27,returned_records,false
+Porsche,CAYENNE COUPE TURBO S E-HYBRID,2020,26,returned_records,false
+Porsche,CAYENNE E-HYBRID,2020,26,returned_records,false
+Porsche,CAYENNE E-HYBRID,2021,12,returned_records,false
+Porsche,CAYENNE E-HYBRID COUPE,2021,12,returned_records,false
+Porsche,CAYENNE GTS,2021,12,returned_records,false
+Porsche,CAYENNE GTS COUPE,2021,12,returned_records,false
+Porsche,CAYENNE PLATINUM EDITION,2023,5,returned_records,false
+Porsche,CAYENNE S,2020,27,returned_records,false
+Porsche,CAYENNE S,2021,12,returned_records,false
+Porsche,CAYENNE S COUPE,2021,12,returned_records,false
+Porsche,CAYENNE TURBO,2020,26,returned_records,false
+Porsche,CAYENNE TURBO,2021,12,returned_records,false
+Porsche,CAYENNE TURBO,2022,1,returned_records,false
+Porsche,CAYENNE TURBO COUPE,2021,12,returned_records,false
+Porsche,CAYENNE TURBO COUPE,2022,1,returned_records,false
+Porsche,CAYENNE TURBO S E-HYBRID,2020,26,returned_records,false
+Porsche,CAYENNE TURBO S E-HYBRID,2021,12,returned_records,false
+Porsche,CAYENNE TURBO S E-HYBRID COUPE,2021,12,returned_records,false
+Porsche,CAYMAN GT4,2021,1,returned_records,false
+Porsche,E3.2 CAYENNE,2025,5,returned_records,false
+Porsche,E3.2 CAYENNE E-HYBRID COUPÉ,2025,1,returned_records,false
+Porsche,G3 PANAMERA,2025,2,returned_records,false
+Porsche,H1.3 MACAN,2025,9,returned_records,false
+Porsche,H1.3 MACAN T,2025,1,returned_records,false
+Porsche,H2 MACAN,2025,9,returned_records,false
+Porsche,J1.2 TAYCAN,2025,2,returned_records,false
+Porsche,MACAN,2020,28,returned_records,false
+Porsche,MACAN,2021,12,returned_records,false
+Porsche,MACAN,2022,6,returned_records,false
+Porsche,MACAN,2023,6,returned_records,false
+Porsche,MACAN,2024,10,returned_records,false
+Porsche,MACAN GTS,2024,1,returned_records,false
+Porsche,MACAN S,2020,1,returned_records,false
+Porsche,MACAN T,2023,2,returned_records,false
+Porsche,PANAMERA,2020,5,returned_records,false
+Porsche,PANAMERA,2021,2,returned_records,false
+Porsche,PANAMERA,2022,1,returned_records,false
+Porsche,PANAMERA,2023,2,returned_records,false
+Porsche,PANAMERA,2024,2,returned_records,false
+Porsche,PANAMERA 4 E-HYBRID EXECUTIVE,2020,5,returned_records,false
+Porsche,PANAMERA 4 E-HYBRID SPORT TURISMO,2020,5,returned_records,false
+Porsche,PANAMERA 4S E-HYBRID,2021,2,returned_records,false
+Porsche,PANAMERA 4S E-HYBRID EXECUTIVE,2021,2,returned_records,false
+Porsche,PANAMERA 4S E-HYBRID SPORT TURISMO,2021,2,returned_records,false
+Porsche,PANAMERA GTS,2021,2,returned_records,false
+Porsche,PANAMERA GTS SPORT TURISMO,2021,2,returned_records,false
+Porsche,PANAMERA PLATINUM EDITION,2023,2,returned_records,false
+Porsche,PANAMERA TURBO S,2021,2,returned_records,false
+Porsche,PANAMERA TURBO S E-HYBRID EXECUTIVE,2020,5,returned_records,false
+Porsche,PANAMERA TURBO S E-HYBRID SPORT TURISMO,2020,5,returned_records,false
+Porsche,TAYCAN,2020,93,returned_records,false
+Porsche,TAYCAN,2021,72,returned_records,false
+Porsche,TAYCAN,2022,80,returned_records,false
+Porsche,TAYCAN,2023,21,returned_records,false
+Porsche,TAYCAN,2024,9,returned_records,false
+Porsche,TAYCAN 4S,2020,2,returned_records,false
+Porsche,TAYCAN 4S WITH PERFORMANCE PACK,2020,2,returned_records,false
+Porsche,TAYCAN TURBO S,2021,1,returned_records,false
+Toyota,4RUNNER,2020,33,returned_records,false
+Toyota,4RUNNER,2021,36,returned_records,false
+Toyota,4RUNNER,2022,39,returned_records,false
+Toyota,4RUNNER,2023,33,returned_records,false
+Toyota,4RUNNER,2024,10,returned_records,false
+Toyota,4RUNNER,2025,63,returned_records,false
+Toyota,4RUNNER HYBRID,2025,3,returned_records,false
+Toyota,86,2020,1,returned_records,false
+Toyota,AVALON,2020,12,returned_records,false
+Toyota,AVALON,2021,21,returned_records,false
+Toyota,AVALON,2022,8,returned_records,false
+Toyota,AVALON HYBRID,2020,1,returned_records,false
+Toyota,AVALON HYBRID,2021,6,returned_records,false
+Toyota,BZ4X,2023,7,returned_records,false
+Toyota,BZ4X,2024,25,returned_records,false
+Toyota,BZ4X,2025,5,returned_records,false
+Toyota,C-HR,2020,69,returned_records,false
+Toyota,C-HR,2021,39,returned_records,false
+Toyota,C-HR,2022,3,returned_records,false
+Toyota,CAMRY,2020,278,returned_records,false
+Toyota,CAMRY,2021,158,returned_records,false
+Toyota,CAMRY,2022,69,returned_records,false
+Toyota,CAMRY,2023,70,returned_records,false
+Toyota,CAMRY,2024,53,returned_records,false
+Toyota,CAMRY HYBRID,2020,9,returned_records,false
+Toyota,CAMRY HYBRID,2021,8,returned_records,false
+Toyota,CAMRY HYBRID,2022,2,returned_records,false
+Toyota,CAMRY HYBRID,2023,1,returned_records,false
+Toyota,CAMRY HYBRID,2025,183,returned_records,false
+Toyota,COROLLA,2020,319,returned_records,false
+Toyota,COROLLA,2021,189,returned_records,false
+Toyota,COROLLA,2022,104,returned_records,false
+Toyota,COROLLA,2023,75,returned_records,false
+Toyota,COROLLA,2024,66,returned_records,false
+Toyota,COROLLA,2025,35,returned_records,false
+Toyota,COROLLA CROSS,2022,50,returned_records,false
+Toyota,COROLLA CROSS,2023,177,returned_records,false
+Toyota,COROLLA CROSS,2024,47,returned_records,false
+Toyota,COROLLA CROSS,2025,21,returned_records,false
+Toyota,COROLLA CROSS HYBRID,2023,2,returned_records,false
+Toyota,COROLLA CROSS HYBRID,2024,6,returned_records,false
+Toyota,COROLLA HATCHBACK,2022,2,returned_records,false
+Toyota,COROLLA HATCHBACK,2025,1,returned_records,false
+Toyota,COROLLA HYBRID,2020,1,returned_records,false
+Toyota,COROLLA HYBRID,2022,1,returned_records,false
+Toyota,COROLLA HYBRID,2024,2,returned_records,false
+Toyota,COROLLA HYBRID,2025,1,returned_records,false
+Toyota,CROWN HYBRID,2023,20,returned_records,false
+Toyota,CROWN HYBRID,2024,19,returned_records,false
+Toyota,CROWN HYBRID,2025,5,returned_records,false
+Toyota,CROWN SIGNIA HYBRID,2025,15,returned_records,false
+Toyota,GR COROLLA,2023,11,returned_records,false
+Toyota,GR COROLLA,2024,6,returned_records,false
+Toyota,GR COROLLA,2025,9,returned_records,false
+Toyota,GR86,2022,21,returned_records,false
+Toyota,GR86,2023,19,returned_records,false
+Toyota,GR86,2024,3,returned_records,false
+Toyota,GR86,2025,4,returned_records,false
+Toyota,GRAND HIGHLANDER,2024,245,returned_records,false
+Toyota,GRAND HIGHLANDER,2025,86,returned_records,false
+Toyota,GRAND HIGHLANDER HYBRID,2024,7,returned_records,false
+Toyota,GRAND HIGHLANDER LATER RELEASE,2025,35,returned_records,false
+Toyota,HIGHLANDER,2020,328,returned_records,false
+Toyota,HIGHLANDER,2021,547,returned_records,false
+Toyota,HIGHLANDER,2022,274,returned_records,false
+Toyota,HIGHLANDER,2023,194,returned_records,false
+Toyota,HIGHLANDER,2024,43,returned_records,false
+Toyota,HIGHLANDER,2025,11,returned_records,false
+Toyota,HIGHLANDER HYBRID,2020,9,returned_records,false
+Toyota,HIGHLANDER HYBRID,2021,15,returned_records,false
+Toyota,HIGHLANDER HYBRID,2022,6,returned_records,false
+Toyota,HIGHLANDER HYBRID,2023,9,returned_records,false
+Toyota,LAND CRUISER,2021,1,returned_records,false
+Toyota,LAND CRUISER,2025,35,returned_records,false
+Toyota,LAND CRUISER HYBRID,2024,41,returned_records,false
+Toyota,MIRAI,2020,1,returned_records,false
+Toyota,MIRAI,2021,1,returned_records,false
+Toyota,MIRAI,2022,10,returned_records,false
+Toyota,MIRAI,2023,6,returned_records,false
+Toyota,PRIUS,2020,14,returned_records,false
+Toyota,PRIUS,2021,6,returned_records,false
+Toyota,PRIUS,2022,24,returned_records,false
+Toyota,PRIUS,2023,21,returned_records,false
+Toyota,PRIUS,2024,28,returned_records,false
+Toyota,PRIUS,2025,16,returned_records,false
+Toyota,PRIUS PHEV,2025,2,returned_records,false
+Toyota,PRIUS PRIME,2020,16,returned_records,false
+Toyota,PRIUS PRIME,2021,10,returned_records,false
+Toyota,PRIUS PRIME,2022,8,returned_records,false
+Toyota,PRIUS PRIME,2023,7,returned_records,false
+Toyota,PRIUS PRIME,2024,16,returned_records,false
+Toyota,RAV4,2020,646,returned_records,false
+Toyota,RAV4,2021,392,returned_records,false
+Toyota,RAV4,2022,152,returned_records,false
+Toyota,RAV4,2023,173,returned_records,false
+Toyota,RAV4,2024,177,returned_records,false
+Toyota,RAV4,2025,98,returned_records,false
+Toyota,RAV4 HYBRID,2020,13,returned_records,false
+Toyota,RAV4 HYBRID,2021,22,returned_records,false
+Toyota,RAV4 HYBRID,2022,5,returned_records,false
+Toyota,RAV4 HYBRID,2023,9,returned_records,false
+Toyota,RAV4 HYBRID,2024,1,returned_records,false
+Toyota,RAV4 HYBRID,2025,5,returned_records,false
+Toyota,RAV4 PHEV,2025,10,returned_records,false
+Toyota,RAV4 PRIME,2021,99,returned_records,false
+Toyota,RAV4 PRIME,2022,22,returned_records,false
+Toyota,RAV4 PRIME,2023,66,returned_records,false
+Toyota,RAV4 PRIME,2024,30,returned_records,false
+Toyota,SEQUOIA,2020,4,returned_records,false
+Toyota,SEQUOIA,2021,4,returned_records,false
+Toyota,SEQUOIA,2022,1,returned_records,false
+Toyota,SEQUOIA HYBRID,2023,39,returned_records,false
+Toyota,SEQUOIA HYBRID,2024,40,returned_records,false
+Toyota,SEQUOIA HYBRID,2025,12,returned_records,false
+Toyota,SIENNA,2020,39,returned_records,false
+Toyota,SIENNA HYBRID,2021,46,returned_records,false
+Toyota,SIENNA HYBRID,2022,20,returned_records,false
+Toyota,SIENNA HYBRID,2023,71,returned_records,false
+Toyota,SIENNA HYBRID,2024,69,returned_records,false
+Toyota,SIENNA HYBRID,2025,274,returned_records,false
+Toyota,SUPRA,2020,18,returned_records,false
+Toyota,SUPRA,2021,21,returned_records,false
+Toyota,SUPRA,2022,1,returned_records,false
+Toyota,SUPRA,2023,5,returned_records,false
+Toyota,SUPRA,2024,1,returned_records,false
+Toyota,SUPRA,2025,2,returned_records,false
+Toyota,TACOMA,2020,90,returned_records,false
+Toyota,TACOMA,2021,81,returned_records,false
+Toyota,TACOMA,2022,60,returned_records,false
+Toyota,TACOMA,2023,57,returned_records,false
+Toyota,TACOMA,2024,159,returned_records,false
+Toyota,TACOMA,2025,125,returned_records,false
+Toyota,TUNDRA,2020,48,returned_records,false
+Toyota,TUNDRA,2021,24,returned_records,false
+Toyota,TUNDRA,2022,436,returned_records,false
+Toyota,TUNDRA,2023,425,returned_records,false
+Toyota,TUNDRA,2024,364,returned_records,false
+Toyota,TUNDRA,2025,147,returned_records,false
+Toyota,TUNDRA HYBRID,2022,2,returned_records,false
+Toyota,TUNDRA HYBRID,2023,2,returned_records,false
+Toyota,TUNDRA HYBRID,2024,4,returned_records,false
+Toyota,TUNDRA HYBRID,2025,1,returned_records,false
+Toyota,VENZA HYBRID,2021,190,returned_records,false
+Toyota,VENZA HYBRID,2022,44,returned_records,false
+Toyota,VENZA HYBRID,2023,21,returned_records,false
+Toyota,VENZA HYBRID,2024,25,returned_records,false
+Toyota,YARIS,2020,10,returned_records,false
+Toyota,YARIS HATCHBACK,2020,10,returned_records,false
+Toyota,redundant CAMRY,2025,1,returned_records,false
+Toyota,redundant SEQUOIA,2024,1,returned_records,false
+Toyota,redundant SIENNA,2021,165,returned_records,false
+Toyota,redundant SIENNA,2022,119,returned_records,false
+Toyota,redundant VENZA,2021,1,returned_records,false
+Toyota,redundant VENZA,2024,1,returned_records,false
