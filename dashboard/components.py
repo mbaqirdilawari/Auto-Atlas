@@ -653,7 +653,7 @@ def start_comparison(vehicle_ids):
     st.switch_page("views/compare.py")
 
 
-SEARCH_PLACEHOLDER = "Search a car, e.g. 2021 Toyota RAV4"
+SEARCH_PLACEHOLDER = "Search a car, e.g. 2021 RAV4"
 
 
 def car_search(labels, key):
@@ -1306,8 +1306,8 @@ def identity_css():
 .aa-tile-title {{ font-size: 12px; font-weight: 600; color: {INK_2}; letter-spacing: 0.02em; }}
 .aa-tile-fact {{ font-size: 16px; font-weight: 600; color: {INK}; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }}
 /* Home: the trust strip, one hairline cell per source. */
-.aa-trust {{ display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid {HAIRLINE};
-  border-bottom: 1px solid {HAIRLINE}; margin-top: 56px; }}
+.aa-trust {{ display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid {HAIRLINE};
+  border-bottom: 1px solid {HAIRLINE}; margin-top: 48px; }}
 .aa-trust-cell {{ padding: 16px 16px 16px 0; }}
 .aa-trust-cell + .aa-trust-cell {{ border-left: 1px solid {HAIRLINE}; padding-left: 16px; }}
 .aa-trust-name {{ font-size: 14px; font-weight: 600; color: {INK}; }}
@@ -1739,20 +1739,22 @@ def gas_sparkline(history, region, height=56):
     return chart.properties(height=height, padding={"left": 2, "right": 6, "top": 4, "bottom": 2}), price, last
 
 
-def trust_strip_html(years, campaigns, dates, regions, about_href):
-    """One hairline cell per source, each with what it provides and how fresh it
-    is, then the safety note and a link to About the data. All values are live."""
+def trust_strip_html(years, campaigns, dates, regions, link_query):
+    """One hairline cell per source, each with what it provides, how fresh it is
+    and a link to the page that shows it. All values are live. link_query keeps
+    the region and miles (e.g. 'region=NUS&miles=15000')."""
     cells = [
-        ("EPA fuel economy", f"MPG and fuel type for every trim, model years {years}."),
+        ("EPA fuel economy", f"MPG and fuel type for every trim, model years {years}.",
+         "browse", "Browse cars"),
         ("NHTSA recalls and complaints",
          f"{campaigns:,} recall campaigns, reported to {fmt_date(dates['recalls_to'])}. "
-         f"Owner complaints to {fmt_date(dates['complaints_to'])}."),
+         f"Owner complaints to {fmt_date(dates['complaints_to'])}.", "about", "About the data"),
         ("EIA gas prices", f"Weekly retail prices for {regions} regions, to the week of "
-                           f"{fmt_date(dates['prices_to'])}."),
+                           f"{fmt_date(dates['prices_to'])}.", "fuel_costs", "Fuel costs"),
     ]
-    out = "".join(f'<div class="aa-trust-cell"><div class="aa-trust-name">{html.escape(n)}</div>'
-                  f'<div class="aa-trust-text">{html.escape(t)}</div></div>' for n, t in cells)
-    out += ('<div class="aa-trust-cell"><div class="aa-trust-name">Not a safety rating</div>'
-            '<div class="aa-trust-text">Recalls are free repairs. '
-            f'<a href="{html.escape(about_href)}" target="_self">About the data →</a></div></div>')
+    out = "".join(
+        f'<div class="aa-trust-cell"><div class="aa-trust-name">{html.escape(name)}</div>'
+        f'<div class="aa-trust-text">{html.escape(text)} '
+        f'<a href="{html.escape(page + "?" + link_query)}" target="_self">{html.escape(label)} →</a></div></div>'
+        for name, text, page, label in cells)
     return f'<div class="aa-trust">{out}</div>'

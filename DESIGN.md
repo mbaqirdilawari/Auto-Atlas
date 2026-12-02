@@ -112,7 +112,7 @@ Streamlit heading sizes: 28 / 20 / 16 / 14 / 12 / 12px, all weight 600.
 
 **Search bar** (keyed `searchbar_*`): one white row, radius 8px, padding 4px 4px 4px 12px,
 gap 8px: a Material `search` icon (20px, `INK_2`), the car field (placeholder "Search a
-car, e.g. 2021 Toyota RAV4") and the Compare button. Streamlit's multiselect has no icon
+car, e.g. 2021 RAV4", short enough for a phone) and the Compare button. Streamlit's multiselect has no icon
 option, so the icon sits in the row.
 
 **Note cards on the drawing:** `BAND_CARD` fill, 1px `BAND_LINE` border, radius 6px,
@@ -122,9 +122,10 @@ value; joined to the car by a thin white leader line (60% opacity) ending in a m
 **Tiles** (keyed `tile_*`, Home): white, 1px hairline border, radius 6px, padding 14px 16px.
 A tile title, one fact, one real mini visual, one provenance line.
 
-**Trust strip** (`.aa-trust`, Home): a 4-column hairline grid (1 column on phones), one
-cell per source with what it provides and how fresh it is, then "Not a safety rating" and
-a link to About the data. Every value is live.
+**Trust strip** (`.aa-trust`, Home): a 3-column hairline grid (1 column on phones), one
+cell per source with what it provides and how fresh it is, each ending with a link: EPA →
+Browse cars, NHTSA → About the data, EIA → Fuel costs. Every value is live. The safety
+note stays in the footer only.
 
 **Chips**
 - **On the teal band** (keyed `chips_*`): transparent, white text, 1px white border at 45%,
@@ -186,9 +187,12 @@ a link to About the data. Every value is live.
 ## 5. Layout Principles
 
 **Home**, top to bottom: the teal band (slogan, search bar, chips, the drawing with live
-note cards); the statement about two cars and the road race with "Open this comparison →";
-three tiles (recall timeline for the two cars, the RAV4's ten-dot outlook, the gas
-sparkline); the trust strip; the footer. 56px above the statement, 40px above the tiles.
+note cards); the statement about two cars and the road race, with "Open this comparison →"
+as a secondary button under the chart, aligned left; three tiles (recall timeline for the
+two cars, the RAV4's ten-dot outlook, the gas sparkline); the trust strip; the footer.
+48px between each of these, the section rhythm. The page ends 2rem under the footer
+(`paddingBottom`). The link to Compare keeps the two cars in Home's order, so each keeps
+its color (slot 1 the X3, blue; slot 2 the RAV4, orange).
 
 - Top navigation, no sidebar (`st.navigation(position="top")`), logo at `size="large"`.
 - Content column: max width 1180px, centered (keyed `.st-key-page`, `.st-key-footer`).

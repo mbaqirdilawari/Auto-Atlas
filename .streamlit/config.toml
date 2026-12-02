@@ -17,6 +17,7 @@ headingFontWeights = [600, 600, 600, 600, 600, 600]
 baseFontSize = 14
 baseRadius = "small"
 paddingTop = "1rem"                   # the Home band sits right under the top navigation
+paddingBottom = "2rem"                # no extra blank space under the footer
 chartCategoricalColors = ["#0072B2", "#E69F00", "#CC79A7", "#56B4E9"]
 
 [theme.sidebar]

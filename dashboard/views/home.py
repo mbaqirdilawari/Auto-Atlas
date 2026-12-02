@@ -71,7 +71,7 @@ if len(pair) == 2:
     bodies = {v: ui.body_type(info.at[v, "vehicle_class"])[0] for v in pair}
     tuples = [(v, info.at[v, "make"], info.at[v, "model"], int(info.at[v, "model_year"])) for v in pair]
 
-    st.html('<div style="height:56px"></div>'
+    st.html('<div style="height:48px"></div>'
             f'<div class="aa-statement">{ui.home_statement(tuples, yearly, bodies)}</div>'
             '<div style="height:20px"></div>')
     names = {v: labels[v] for v in pair}
@@ -84,11 +84,11 @@ if len(pair) == 2:
         st.altair_chart(chart, use_container_width=True)
     st.html(f'<div class="aa-small">{ui.ESTIMATED} · EIA gas price, week of {ui.fmt_date(dates["prices_to"])} '
             f"({ui.esc(region_text)}) · {ui.miles_label(miles)} · average of each car's trims · not a forecast</div>")
-    if st.button("Open this comparison →", type="tertiary", key="home_open_pair"):
+    if st.button("Open this comparison →", key="home_open_pair"):
         ui.start_comparison(pair)
 
     # --- 3. three tiles -------------------------------------------------------------
-    st.html('<div style="height:40px"></div>')
+    st.html('<div style="height:48px"></div>')
     t1, t2, t3 = st.columns(3, gap="medium")
     with t1, st.container(key="tile_recalls"):
         st.html('<div class="aa-tile-title">Recall history</div><div class="aa-tile-fact">'
@@ -141,6 +141,5 @@ try:
 except queries.DatabaseUnavailable:
     st.stop()
 years = vehicles["model_year"]
-about = "about?" + urlencode({"region": region, "miles": miles})
 st.html(ui.trust_strip_html(f"{years.min()}–{years.max()}", int(cover["campaigns"]), dates,
-                            len(region_names), about))
+                            len(region_names), urlencode({"region": region, "miles": miles})))

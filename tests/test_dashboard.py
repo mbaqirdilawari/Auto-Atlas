@@ -996,11 +996,15 @@ def test_home_race_draws_the_road_from_buy_to_year_5():
 def test_trust_strip_shows_each_source_with_its_dates():
     dates = {"recalls_to": dt.date(2026, 11, 12), "complaints_to": dt.date(2026, 11, 24),
              "prices_to": dt.date(2026, 11, 23)}
-    html = ui.trust_strip_html("2020–2025", 544, dates, 28, "about?region=NUS&miles=15000")
+    html = ui.trust_strip_html("2020–2025", 544, dates, 28, "region=NUS&miles=15000")
     for text in ["EPA fuel economy", "model years 2020–2025", "544 recall campaigns, reported to Nov 12, 2026",
-                 "Owner complaints to Nov 24, 2026", "28 regions", "week of Nov 23, 2026", "Not a safety rating",
-                 'href="about?region=NUS&amp;miles=15000"']:
+                 "Owner complaints to Nov 24, 2026", "28 regions", "week of Nov 23, 2026",
+                 'href="browse?region=NUS&amp;miles=15000" target="_self">Browse cars →',
+                 'href="about?region=NUS&amp;miles=15000" target="_self">About the data →',
+                 'href="fuel_costs?region=NUS&amp;miles=15000" target="_self">Fuel costs →']:
         assert text in html, text
+    assert html.count('class="aa-trust-cell"') == 3
+    assert "Not a safety rating" not in html  # the footer says it
 
 
 def test_gas_sparkline_uses_the_regions_regular_price_for_the_last_year():
