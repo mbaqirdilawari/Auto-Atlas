@@ -148,8 +148,8 @@ the row), 1.5px dashed `BAND_LINE` border, radius 6px, "+ Add a car" in `MINT` 1
 opens the same car search as the "+ Add a car" pill, which stays. On a phone, where the
 cards stack, it is 120px tall.
 
-**Section card** (keyed `sectioncard_*`, Compare and the Car profile Overview; header from
-`section_card_header`): white, hairline border, radius 6px,
+**Section card** (keyed `sectioncard_*`, on Compare, the Car profile Overview, Fuel costs and
+About the data; header from `section_card_header`): white, hairline border, radius 6px,
 padding 18px 22px 16px, 48px apart; a mono label with icon (`.aa-card-label`, 11px), an (i)
 popover where needed, the answer sentence, the visual, the provenance line.
 
