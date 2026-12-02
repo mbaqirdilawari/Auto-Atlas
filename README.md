@@ -95,7 +95,7 @@ The only thing to install is Docker. No Python, no virtual environment and no da
 
     docker compose up --build -d     # or: make docker-up
 
-Then open http://localhost:8501 for the dashboard. The first start builds the image, which takes a few minutes; after that it starts in about 20 seconds.
+Then open http://localhost:8501 for the dashboard ([`dashboard/README.md`](dashboard/README.md) explains each page). The first start builds the image, which takes a few minutes; after that it starts in about 20 seconds.
 
 `docker-compose.yml` starts three containers, in this order:
 
@@ -240,7 +240,7 @@ Current validation identified 662 candidate vehicle-recall links involving 228 E
 
 The remaining 2,162 configurations lack an exact-name recall candidate in the collected data. This does not mean they have zero recalls.
 
-In the database, trims are grouped into cars, which raises coverage: 1,269 of the 2,390 configurations belong to a car whose recall lookup was run. `compare_vehicles` returns `recalls_checked`, which is false for cars that were never looked up.
+In the database, recalls come from NHTSA's complete recall file (`recalls_flat.csv`) and trims are grouped into cars, so all 559 cars have had their recalls checked. `compare_vehicles` still returns `recalls_checked`: if it is false for a car, a recall count of 0 means "not checked", not "no recalls".
 
 Candidate matches are not verified trim- or VIN-specific recall applicability.
 
@@ -250,33 +250,72 @@ Fuel expenses are estimates based on vehicle MPG, gasoline grade, regional price
 
 ## Data Engineering Principles
 
+How each principle shows up in the project, with examples.
+
 **Modularity:** Separate ingestion, transformation, mapping, and validation modules.
+
+- Each stage is its own module with one job. `src/build_db_tables.py` only reshapes data and has no database code; `src/load_postgres.py` only loads.
+- `src/flow_steps.py` holds the order of the pipeline steps with no Prefect code in it, so the plan can be tested without starting Prefect.
+- Every SQL query the dashboard runs is in one file, `dashboard/queries.py`.
 
 **Reusability:** Functions can be reused when datasets are updated.
 
+- One Docker image runs the pipeline, the dashboard and the tests.
+- The same `upsert` function loads every table, including the complaints and the model's scores.
+- The dashboard, the tests and a SQL prompt all call the same database function, `compare_vehicles`.
+
 **Reliability:** Automated assertions, duplicate checks, API error handling, and Pytest tests.
+
+- The load is one transaction made of upserts: a run that fails changes nothing, and a run that is repeated adds no duplicates. A test loads the data twice and compares the row counts.
+- Steps that call a government website are retried up to 3 times by the Prefect flow, and the flow stops at the first step that fails.
+- Every pull request runs the full test suite in GitHub Actions, and a second job starts the whole system in Docker.
 
 **Observability:** Pipeline progress messages, API lookup audits, and summary statistics.
 
+- Every load and every flow run writes a row to `autoatlas.pipeline_runs` with its status, rows loaded and rows rejected.
+- Rejected rows are kept in `autoatlas.quarantine_rows` with the reason, instead of being dropped silently.
+- The dashboard's "About the data" page shows when each source was last loaded and whether that run succeeded.
+
 **Efficiency:** Targeted EPA filtering, deduplicated API lookup targets, and cached NHTSA responses.
+
+- Tables are bulk-loaded with PostgreSQL `COPY` into a staging table, then merged with one `INSERT ... ON CONFLICT` statement.
+- The weekly run downloads only the gas prices, the one source that changes every week.
+- The Docker image installs dependencies in their own layer, so changing the code does not reinstall them. The dashboard caches query results for 10 minutes.
 
 **Scalability:** Additional manufacturers and vehicle models can be incorporated by extending the existing pipeline.
 
+- A new make or model year is only more rows: no table or query is tied to the current seven makes.
+- The database is a separate service reached through `DATABASE_URL`, so the same code runs against the local container or a hosted PostgreSQL.
+
 **Data Governance:** Source attribution, documented schemas, explicit matching limitations, and preservation of original model identifiers.
 
+- The schema is documented in `sql/README.md` with a diagram in `sql/ERD.md`.
+- `autoatlas.vehicle_name_map` records how each source name was matched to a car (the rule used and a confidence), so every link can be traced.
+- A value that is not known is shown as "not checked", never as 0.
+
 **Security:** Public government data sources, isolated Python environments, and separation of raw and processed data.
+
+- The database address and password come only from the `DATABASE_URL` environment variable. `.env` is in `.gitignore` and `.dockerignore`, and `.env.example` contains local-only placeholder values.
+- Containers run as an ordinary user, not root, and their ports are published on `localhost` only.
+- CI uses a throwaway database with test-only credentials. The commands that delete data ask for confirmation, and the test run refuses a database whose name does not contain `test`.
 
 ## Testing
 
     python -m pytest tests/ -v          # Python tests
     tests/run_tests.sh                  # SQL tests (needs DATABASE_URL, empty test database)
+    make docker-test                    # both of the above, inside a container
 
-- **Ingestion and cleaning** (`tests/test_transform.py`, 6 tests): vehicle specifications, recall records, gasoline prices, model normalization, candidate links, and unmatched-vehicle coverage.
-- **Database loader** (`tests/test_load.py`, 11 tests): trim grouping, NHTSA name matching, recall splitting, EIA codes, key uniqueness and foreign keys on the real files, and one end-to-end run from the CSV files through PostgreSQL to `compare_vehicles`. The end-to-end test runs when `TEST_DATABASE_URL` is set.
-- **Database** (`tests/test_db.sql`, 35 assertions): constraints, views and functions, run by `tests/run_tests.sh`.
-- **Orchestration** (`tests/test_flow.py`, 21 tests): the order of the steps in every mode, retries on web steps, fresh gas price downloads, no step that resets the database, and one end-to-end run of the flow against PostgreSQL (when `TEST_DATABASE_URL` is set).
+The tests that write to a database run only when `TEST_DATABASE_URL` is set. They wipe that database first, so it must never point at real data.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs all of these against a PostgreSQL 16 container on every pull request and every push to `main`. A second job builds the Docker image, starts the whole stack with `docker compose up`, and checks that the database was loaded and the dashboard answers. `make docker-test` runs the same tests inside a container.
+- **Ingestion and cleaning** (`tests/test_transform.py`, `tests/test_recalls_flat.py`, `tests/test_recalls_full.py`, `tests/test_complaints.py`): vehicle specifications, recall records, gasoline prices, model normalization, candidate links, NHTSA's bulk recall file and owner complaints. No test calls the network: they use small records shaped like the real responses.
+- **Database loader** (`tests/test_load.py`): trim grouping, NHTSA name matching, recall splitting, EIA codes, key uniqueness and foreign keys on the real files, and one end-to-end run from the CSV files through PostgreSQL to `compare_vehicles`, loaded twice to prove that a repeated run changes nothing.
+- **Database** (`tests/test_db.sql`): constraints, views and functions, run by `tests/run_tests.sh`.
+- **Orchestration** (`tests/test_flow.py`): the order of the steps in every mode, retries on web steps, fresh gas price downloads, no step that resets the database, and one end-to-end run of the flow against PostgreSQL.
+- **Recall Radar model** (`tests/test_ml_features.py`, `tests/test_ml_train.py`, `tests/test_ml_score.py`): features use only events before the cutoff date, training and scoring on small made-up data, and the database query that turns stored scores into tiers.
+- **Dashboard** (`tests/test_dashboard.py`): number and wording rules (an unknown value is never shown as 0), the cost calculations, and the dashboard's queries against PostgreSQL.
+- **Whole system** (the `docker` job in CI): builds the Docker image, starts the database, the pipeline and the dashboard with `docker compose up`, then checks that the data was loaded and the dashboard answers.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every pull request and every push to `main`, against a PostgreSQL 16 container.
 
 ## Project Collaboration
 
