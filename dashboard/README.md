@@ -1,0 +1,106 @@
+# AutoAtlas dashboard
+
+**Compare cars on what happens after you buy.** A Streamlit app that compares 2–4 cars
+(model years 2020–2025) on what they cost to fuel where you live, their recall history,
+owner complaints, and an honest Recall outlook. It reads the AutoAtlas PostgreSQL
+database and the Recall Radar outputs in `data/ml/`.
+
+![Home](screenshots/home.jpg)
+
+## How to run it
+
+From the repository root, with Docker Desktop running and the Python environment
+installed (`make install`):
+
+```bash
+make db-up
+export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/autoatlas
+python -m src.flow --with-ml
+streamlit run dashboard/app.py
+```
+
+- `make db-up` starts PostgreSQL 16 in Docker.
+- `python -m src.flow --with-ml` builds the schema, loads the cleaned data (cars, trims,
+  recalls, complaints, gas prices) and runs the Recall Radar steps. On an empty database
+  it takes a few minutes.
+- `streamlit run dashboard/app.py` opens the app at http://localhost:8501. Run it from
+  the repository root, so `.streamlit/config.toml` (the theme) is picked up.
+
+The dashboard reads `DATABASE_URL`. If the database can't be reached, every page says so
+instead of showing old numbers.
+
+## What each page shows
+
+**Home.** The number of cars, a search for up to four cars, and popular comparisons. A
+line drawing of a crossover carries live notes for one car (the 2021 Toyota RAV4 until you
+pick another): fuel per year, its recalls, and its Recall outlook.
+
+**Compare** (the main screen). One column per car, each with a trim picker.
+
+![Compare](screenshots/compare.jpg)
+
+- **Cost to drive:** set your region, miles per year and a gas price change. The answer
+  sentence gives the 5-year difference, each car's 5-year total, and a chart of fuel cost
+  adding up over five years. With no gas change, the numbers equal the database's fuel
+  cost functions to the cent. "Show details" lists MPG, fuel type, trims and prices, and
+  can hide rows that are the same for every car.
+- **Recall history:** how many recalls each car has had, and a timeline of every
+  campaign (hover a dot for the part, summary, remedy and NHTSA campaign number).
+- **Owner complaints:** reports in the last 12 months, the part named most, and whether
+  reports are rising.
+- **Recall outlook:** ten dots for how often model-years of that make and tier got a new
+  recall within 12 months, and "Why?" for what pushed the outlook up.
+- **Export to CSV** saves the numbers as shown. The page address keeps the cars, trims,
+  region, miles and gas change, so a copied link reopens the same comparison.
+
+**Browse cars.** All 560 cars in one table, with a search box, filters (make, year, body
+type, hybrid, fuel) and a Sort control that keeps unknown values last. Tick a row to add
+the car to your shortlist; "Open ↗" opens its profile.
+
+**Car profile.** One car in depth: its notes (fuel, recalls, the part owners name most,
+outlook), then tabs for an overview, every trim with its fuel cost, the recall timeline
+and list, complaints by month and by part, and the Recall outlook with its reasons.
+
+![Car profile](screenshots/car-profile.jpg)
+
+**Fuel costs.** Weekly EIA gas prices for your region against the U.S. average (regular
+and premium), and what a $0.50 rise would add to each shortlisted car's yearly cost.
+
+**About the data.** How fresh each source is and its last pipeline run, how much is
+covered (recall lookups, complaints, name matching), and how the Recall outlook works,
+with its model card and stress tests.
+
+## How to read the numbers
+
+- Every group of numbers says where it comes from and how recent it is: **Observed**
+  (EPA, NHTSA, EIA), **Estimated** (our fuel calculation), **Model** (Recall outlook).
+- **Unknown is never 0.** A car whose recalls were never looked up, or whose complaints
+  were never downloaded, shows **"Not checked"**.
+- Complaints are owner reports, not failure rates. Popular cars get more of them.
+- The Recall outlook is not a safety rating. Recalls are free repairs; check a specific
+  car's VIN at https://www.nhtsa.gov/recalls.
+- No car is called a winner.
+
+## Known data gaps
+
+These are gaps in the loaded data, not dashboard bugs. About the data shows the current
+numbers, computed from the database.
+
+- **Recalls:** the recall tables come from `recalls_clean.csv`, which looked up 246 of
+  the 560 cars. The other 314 (for example the 2021 Honda CR-V) show recalls as "Not
+  checked". If the loader switches to `recalls_flat.csv`, the real counts appear with no
+  dashboard change.
+- **Complaints:** 68 of the 560 cars show complaints as "Not checked": 67 whose
+  complaints were never downloaded, and the 2021 Audi A3, which the Recall outlook
+  didn't score.
+- **Recall outlook:** 559 of the 560 cars. The 2021 Audi A3 has no EPA fuel data, so it
+  has no outlook and no fuel cost.
+
+## For developers
+
+- Code: `app.py` (navigation, link state, footer), `queries.py` (every SQL query,
+  cached), `components.py` (formats, wording, cost math, charts, shared page pieces),
+  `views/` (one file per page), `static/` (logo and icons).
+- Decisions and data rules: `docs/dashboard_plan.md`. Look: `docs/dashboard_design.md`.
+- Tests: `python -m pytest tests/test_dashboard.py`. Set `TEST_DATABASE_URL` to also run
+  the database tests (that database is wiped first, so never point it at real data).

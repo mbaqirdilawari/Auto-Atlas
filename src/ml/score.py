@@ -52,11 +52,19 @@ same score would otherwise put every car in High).
 The CSV also carries the complaint signals the dashboard shows as "what to
 watch" (the top complaint part and whether complaints are rising). The model
 score itself comes only from the features the saved model was trained on.
+
+top_reasons ("Why this tier" on the dashboard) lists, in plain words, only the
+inputs that pushed this car's score up, biggest push first, separated by
+REASON_SEPARATOR. An input's push is its contribution to the model's log-odds:
+coefficient x standardized value, so "up" means compared with the average car
+the model was trained on. Inputs that pushed the score down, pushes under
+MIN_REASON_PUSH, and the inputs in NOT_A_REASON are left out.
 """
 
 import argparse
 
 import joblib
+import numpy as np
 import polars as pl
 
 from src.ml.data import ML_DIR, ROOT, load_inputs
@@ -130,6 +138,81 @@ SIGNALS = [
 ]
 
 
+REASON_SEPARATOR = "; "
+# Not given as reasons: the model card (Results, point 8) found that shuffling
+# these two changed nothing measurable, so naming them would overstate them.
+NOT_A_REASON = {"ever_recalled", "model_recalls_12m"}
+# Pushes smaller than this (in log-odds) are too small to be worth a sentence.
+MIN_REASON_PUSH = 0.01
+
+
+def input_contributions(bundle, X):
+    """Each input's push on the log-odds, per car: coefficient x standardized
+    value. Needs the StandardScaler + LogisticRegression pipeline that
+    src.ml.train saves; any other model is refused rather than explained wrongly."""
+    steps = getattr(bundle["model"], "named_steps", {})
+    scaler, logistic = steps.get("standardscaler"), steps.get("logisticregression")
+    if scaler is None or logistic is None:
+        raise SystemExit("top_reasons needs a StandardScaler + LogisticRegression model. Run: python -m src.ml.train")
+    return (np.asarray(X, dtype=float) - scaler.mean_) / scaler.scale_ * logistic.coef_[0]
+
+
+def _months(m):
+    m = max(float(m), 0.0)
+    if m < 1:
+        return "less than a month"
+    n = int(round(m))
+    return f"{n} month" + ("" if n == 1 else "s")
+
+
+def _times(n):
+    n = int(n)
+    return "once" if n == 1 else f"{n} times"
+
+
+def reason_text(column, row):
+    """A plain sentence for one input of one car, or None to leave it out.
+
+    row holds the car's raw values (age_months, recalls_12m, ...), not the
+    log or standardized ones the model sees.
+    """
+    if column == "log_age_capped":
+        return f"On sale for {_months(row['age_months'])}"
+    if column == "log_months_since_recall_or_launch":
+        if not row["ever_recalled"]:
+            return None  # same as "on sale for ..." when there was never a recall
+        return f"Last recalled {_months(row['months_since_last_recall_or_launch'])} ago"
+    if column == "recalls_12m":
+        n = int(row["recalls_12m"])
+        return f"{n} recall" + ("" if n == 1 else "s") + " in the last 12 months" if n else None
+    if column == "ever_recalled":
+        return "Has been recalled before" if row["ever_recalled"] else None
+    if column == "model_recalls_12m":
+        n = int(row["model_recalls_12m"])
+        return f"This model (any model year) was recalled {_times(n)} in the last 12 months" if n else None
+    if column == "model_months_since_last_recall":
+        return f"This model (any model year) was last recalled {_months(row['model_months_since_last_recall'])} ago"
+    return None
+
+
+def top_reasons(table, contributions, columns):
+    """One string per car: the inputs that pushed its score up, biggest first."""
+    rows = table.to_dicts()
+    out = []
+    for row, pushes in zip(rows, contributions):
+        reasons = []
+        for i in np.argsort(-pushes, kind="stable"):
+            if pushes[i] < MIN_REASON_PUSH:
+                break
+            if columns[i] in NOT_A_REASON:
+                continue
+            text = reason_text(columns[i], row)
+            if text and text not in reasons:
+                reasons.append(text)
+        out.append(REASON_SEPARATOR.join(reasons))
+    return out
+
+
 def track_record(bundle):
     """One row per tier (plus "All cars"): the share of its cars recalled
     within 12 months in the backtest years, as saved by src.ml.train."""
@@ -198,10 +281,14 @@ def score_cars(bundle, inputs, as_of=None):
     as_of = as_of or inputs["data_end"]
     grid = scoring_grid(inputs["cars"], as_of)
     table = build_features(grid, inputs, with_labels=False)
-    X, _ = encode(table, bundle["features"], bundle["categories"])
+    X, columns = encode(table, bundle["features"], bundle["categories"])
     probabilities = bundle["model"].predict_proba(X)[:, 1]
+    reasons = top_reasons(table, input_contributions(bundle, X), columns)
 
-    scored = table.with_columns(pl.Series("risk_score", probabilities).round(SCORE_DECIMALS))
+    scored = table.with_columns(
+        pl.Series("risk_score", probabilities).round(SCORE_DECIMALS),
+        pl.Series("top_reasons", reasons, dtype=pl.String),
+    )
     # The same tier rule the track record was measured with (src.ml.train.assign_tiers).
     scored = assign_tiers(scored, "risk_score")
     check_tiers_are_meaningful(scored)
@@ -227,6 +314,7 @@ def score_cars(bundle, inputs, as_of=None):
             "model_version",
             "complaints_checked",
             *SIGNALS,
+            "top_reasons",
         )
         .sort(["share_scored_higher", "vehicle_id"])
     )
