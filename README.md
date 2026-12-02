@@ -2,6 +2,16 @@
 # AutoAtlas
 ### Automotive Comparison and Ownership Cost Analytics Platform
 
+[![CI](https://github.com/mbaqirdilawari/Auto-Atlas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mbaqirdilawari/Auto-Atlas/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Polars](https://img.shields.io/badge/Polars-2.2-CD792C?logo=polars&logoColor=white)
+![Prefect 3](https://img.shields.io/badge/Prefect-3-070E10?logo=prefect&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-F7931E?logo=scikitlearn&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.67-FF4B4B?logo=streamlit&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
+
 ## Project Overview
 
 AutoAtlas is a data engineering project that integrates automotive information from multiple public sources to support vehicle comparisons.
