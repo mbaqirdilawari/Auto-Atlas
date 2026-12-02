@@ -46,3 +46,36 @@ jobs:
 
       - name: Python tests (cleaning, table building, end-to-end load)
         run: python -m pytest tests/ -v
+
+  # The whole system in containers, as a new teammate would start it:
+  # build the image, start the database, run the pipeline once, start the
+  # dashboard, then check that the data was loaded and the dashboard answers.
+  docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image and start everything
+        run: docker compose up --build -d
+
+      - name: The pipeline loaded the database
+        run: |
+          cars=$(docker compose exec -T db psql -U postgres -d autoatlas -At -c "SELECT count(*) FROM autoatlas.vehicles")
+          scores=$(docker compose exec -T db psql -U postgres -d autoatlas -At -c "SELECT count(*) FROM autoatlas.recall_risk_scores")
+          echo "cars: $cars, recall outlook scores: $scores"
+          test "$cars" -gt 0
+          test "$scores" -gt 0
+
+      - name: The dashboard answers
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8501/_stcore/health; then exit 0; fi
+            sleep 2
+          done
+          echo "The dashboard did not answer within a minute."
+          exit 1
+
+      - name: Show the container logs if something failed
+        if: failure()
+        run: docker compose logs --tail 200

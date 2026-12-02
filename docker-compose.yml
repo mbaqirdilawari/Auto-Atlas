@@ -1,0 +1,151 @@
+# AutoAtlas in containers: the database, one pipeline run, and the dashboard.
+#
+#   docker compose up --build -d                      start everything
+#   open http://localhost:8501                        the dashboard
+#   docker compose down                               stop (the data is kept)
+#   docker compose --profile test run --rm tests      run every test in a container
+#   docker compose --profile schedule up -d          also the weekly schedule
+#                                                     (Prefect at http://localhost:4200)
+#
+# It works with no settings. To change the password or the ports, copy
+# .env.example to .env and edit it (.env is never committed).
+
+name: autoatlas
+
+# What the three Python services share: the image and the database address.
+# Inside Docker the database is reached by its service name, "db".
+x-database-url: &database-url postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-autoatlas}
+
+x-app: &app
+  build: .
+  image: autoatlas-app
+  environment:
+    DATABASE_URL: *database-url
+
+services:
+  # 1. PostgreSQL. The data lives in the db-data volume, so it survives
+  #    `docker compose down`.
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-autoatlas}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      # Host port 5433, so it does not clash with `make db-up` (5432).
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    healthcheck:
+      # -h localhost: only true once PostgreSQL accepts real connections,
+      # not during its first-start setup.
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # 2. One pipeline run, then it exits. No downloads: it loads the cleaned
+  #    files that are in the repository.
+  #      - the Prefect flow checks the files, creates the schema and loads
+  #        cars, trims, recalls and gas prices
+  #      - then owner complaints and the Recall Radar scores (saved model)
+  #    Safe to run again: every load is an upsert.
+  pipeline:
+    <<: *app
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        python -m src.flow --mode local
+        python -m src.load_complaints
+        python -m src.ml.score --to-db
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # 3. The Streamlit dashboard. Starts only after the pipeline has finished
+  #    without an error, so it never opens on an empty database.
+  dashboard:
+    <<: *app
+    depends_on:
+      db:
+        condition: service_healthy
+      pipeline:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-8501}:8501"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  # Optional (profile "schedule"): the weekly run, every Tuesday at 22:00 UTC.
+  # Prefect only runs a schedule when a Prefect server is up, so there are
+  # two services: the server (with its web page), and the scheduler, which
+  # asks the server when a run is due and then runs the flow: newest EIA gas
+  # prices, check, load. Needs internet access on the day it runs.
+  prefect:
+    <<: *app
+    profiles: ["schedule"]
+    command: ["prefect", "server", "start", "--host", "0.0.0.0"]
+    environment:
+      # The address your browser uses to reach the Prefect API.
+      PREFECT_SERVER_UI_API_URL: http://localhost:${PREFECT_PORT:-4200}/api
+      # Prefect unpacks its web page on start; give it a folder it may write to.
+      PREFECT_SERVER_UI_STATIC_DIRECTORY: /home/app/.prefect/ui
+    volumes:
+      # Prefect's own record of deployments and past runs.
+      - prefect-data:/home/app/.prefect
+    ports:
+      - "127.0.0.1:${PREFECT_PORT:-4200}:4200"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    restart: unless-stopped
+
+  scheduler:
+    <<: *app
+    profiles: ["schedule"]
+    command: ["python", "-m", "src.flow", "--serve"]
+    environment:
+      DATABASE_URL: *database-url
+      PREFECT_API_URL: http://prefect:4200/api
+    depends_on:
+      db:
+        condition: service_healthy
+      prefect:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Optional (profile "test"): every test, the same as CI. It creates and
+  # uses a separate database, autoatlas_test, which the tests wipe. The real
+  # data in the main database is never touched.
+  tests:
+    <<: *app
+    profiles: ["test"]
+    environment:
+      MAIN_DATABASE_URL: *database-url
+      DATABASE_URL: &test-database-url postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/autoatlas_test
+      TEST_DATABASE_URL: *test-database-url
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        psql "$$MAIN_DATABASE_URL" -tAc "SELECT 1 FROM pg_database WHERE datname = 'autoatlas_test'" | grep -q 1 \
+          || psql "$$MAIN_DATABASE_URL" -q -c "CREATE DATABASE autoatlas_test"
+        bash tests/run_tests.sh
+        python -m pytest tests/ -q -p no:cacheprovider
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  prefect-data:
