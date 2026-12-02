@@ -93,30 +93,83 @@ with st.container(key="band_profile"):
         if ss.get("_profile_message"):
             st.html(f'<div class="aa-band-msg" role="status">{ui.esc(ss.pop("_profile_message"))}</div>')
     with right:
-        st.html(ui.annotated_car_html(notes_band, title=f"Line drawing of a crossover, with notes for the {labels[vid]}"))
+        st.html(ui.annotated_car_html(notes_band, title=f"Drawing of a small SUV, with notes for the {labels[vid]}"))
 
 ui.shortlist_tray(labels)
-st.html('<div style="height:16px"></div>')
+# 20px + Streamlit's two 14px gaps = 48px between the band and the tabs.
+st.html('<div style="height:20px"></div>')
 
 overview, trims_tab, recalls_tab, complaints_tab, outlook_tab = st.tabs(
     ["Overview", "Trims", "Recalls", "Complaints", "Recall outlook"], key="profile_tab", on_change="rerun")
 timeline_row = [{"name": labels[vid], "color": ui.SHORTLIST_COLORS[0], "checked": bool(car.recalls_checked),
                  "history": recalls}]
 
+# Fuel cost at today's prices (no gas change: the profile has no gas setting).
+yearly = ui.car_yearly_cost(trims, miles, 0.0, None)
+per_trim = [c for c in (ui.car_yearly_cost(trims, miles, 0.0, int(e))
+                        for e in trims.dropna(subset=["annual_fuel_cost"]).epa_id) if c is not None]
+five = None if yearly is None else yearly * ui.YEARS_HEADLINE
+status = None
+if level in ui.TIERS and len(by_make):
+    m = by_make[(by_make.make == car.make) & (by_make.risk_level == level)]
+    status = m.make_tier_status.iloc[0] if len(m) else None
+
 # Only the open tab is drawn: charts drawn in a hidden tab come out zero-width.
+# The Overview uses Compare's section cards and sentences, in the same order.
 if overview.open:
     with overview:
-        ui.section("Recall history", "build")
-        ui.answer(ui.recall_answer([(labels[vid], car.recall_count, bool(car.recalls_checked))]))
-        st.altair_chart(ui.recall_timeline_chart(timeline_row, dates["recalls_to"]), use_container_width=True)
-        st.html(f'<div class="aa-small">{ui.OBSERVED} · NHTSA recalls to {ui.fmt_date(dates["recalls_to"])}</div>')
-        ui.section("Recall outlook", "insights")
-        card, _ = st.columns([2, 3])
-        with card:
-            st.html(ui.outlook_card_html(car.make, level, by_make, backtest))
-            if level in ui.TIERS:
-                ui.why_popover(reasons, "the Recalls tab", recalls_not_checked)
-        st.html(f'<div class="aa-small">{ui.MODEL} · as of {ui.fmt_date(dates["outlook_as_of"])}</div>')
+        with st.container(key="sectioncard_pcost"):
+            ui.section_card_header("Cost to drive", "local_gas_station", "pcost")
+            ui.answer_html(ui.fuel_answer({labels[vid]: five}), "fuel")
+            if five is not None:
+                spread = (f"{ui.money_range(min(per_trim), max(per_trim))} a year across {len(per_trim)} trims"
+                          if len(per_trim) > 1 else f"{ui.money(yearly)} a year")
+                st.html(f'<div class="aa-big">{ui.money_10(five)}</div><div class="aa-small">{ui.esc(spread)}</div>')
+            st.html(f'<div class="aa-small" style="margin-top:8px">{ui.ESTIMATED} · EIA gas price, week of '
+                    f'{ui.fmt_date(dates["prices_to"])} ({ui.esc(ui.region_label(region, region_names))}) · '
+                    f"{ui.miles_label(miles)} · average of the car's trims · not a forecast</div>")
+
+        with st.container(key="sectioncard_precalls"):
+            ui.section_card_header("Recall history", "build", "precalls")
+            ui.answer_html(ui.recall_answer([(labels[vid], car.recall_count, bool(car.recalls_checked))]), "recalls")
+            st.altair_chart(ui.recall_timeline_chart(timeline_row, dates["recalls_to"]), use_container_width=True)
+            st.html(f'<div class="aa-small">{ui.OBSERVED} · NHTSA recalls to {ui.fmt_date(dates["recalls_to"])}</div>')
+
+        as_of = dates["complaints_to"]
+        with st.container(key="sectioncard_pcomplaints"):
+            with ui.section_card_header("Owner complaints", "forum", "pcomplaints", "About these numbers"):
+                st.write(ui.COMPLAINTS_CAVEAT)
+                st.write(ui.TREND_DEFINITION)
+            ui.answer_html(ui.complaints_answer([(labels[vid], car.complaints_12m, complaints_checked)]),
+                           "complaints")
+            if complaints_checked:
+                parts = ui.top_parts(complaints, as_of)
+                count = 0 if ui.is_missing(car.complaints_12m) else int(car.complaints_12m)
+                st.html(f'<div style="font-size:20px;font-weight:600" class="aa-num">{count:,}</div>'
+                        '<div class="aa-small">reports in the last 12 months</div>'
+                        f'<div style="margin-top:8px">Named most: {ui.esc(parts.part.iloc[0] if len(parts) else "None named")}</div>'
+                        f'<div class="aa-small">{ui.esc(ui.trend_text(ui.trend_word(complaints, as_of)))}</div>')
+            st.html(f'<div class="aa-small" style="margin-top:8px">{ui.OBSERVED} · NHTSA complaints to '
+                    f"{ui.fmt_date(as_of)}</div>")
+
+        with st.container(key="sectioncard_poutlook"):
+            with ui.section_card_header("Recall outlook", "insights", "poutlook", "About the Recall outlook"):
+                st.write("The Recall outlook compares cars with each other on the same date. It is a model estimate, "
+                         "not a safety rating.")
+                st.page_link("views/data_methods.py", label="How it works: About the data",
+                             icon=":material/arrow_forward:")
+            ui.answer_html(ui.outlook_answer([(labels[vid], level, status, ui.make_display_name(car.make))]),
+                           "outlook")
+            card, _ = st.columns([2, 3])
+            with card:
+                st.html(ui.outlook_card_html(car.make, level, by_make, backtest, with_note=False))
+                if level in ui.TIERS:
+                    ui.why_popover(reasons, "the Recalls tab", recalls_not_checked)
+                    note = ui.outlook_make_note(car.make, level, by_make)
+                    if note:
+                        st.html(ui.make_note_html(note))
+            st.html(f'<div class="aa-small" style="margin-top:8px">{ui.MODEL} · as of '
+                    f'{ui.fmt_date(dates["outlook_as_of"])}</div>')
 
 if trims_tab.open:
     with trims_tab:
@@ -145,8 +198,8 @@ if recalls_tab.open:
                 f'{ui.fmt_date(dates["recalls_to"])}</div>')
         st.altair_chart(ui.recall_timeline_chart(timeline_row, dates["recalls_to"]), use_container_width=True)
         if not car.recalls_checked:
-            ui.empty_state("This car was never looked up in NHTSA's recall data, so we can't say whether it has "
-                           "recalls. That is not the same as none.")
+            ui.empty_state("This car was never looked up in NHTSA's recall data, so its recalls are Not checked: "
+                           "unknown, not zero.")
         elif not len(recalls):
             ui.empty_state(f"No recalls found in NHTSA data up to {ui.fmt_date(dates['recalls_to'])}.")
         else:
@@ -176,8 +229,8 @@ if complaints_tab.open:
         st.html(f'<div class="aa-small" style="margin:8px 0">{ui.OBSERVED} · NHTSA complaints to '
                 f"{ui.fmt_date(as_of)}</div>")
         if not complaints_checked:
-            ui.empty_state("This car's complaints were never downloaded from NHTSA, so there is nothing to show. "
-                           "That is not the same as none.")
+            ui.empty_state("This car's complaints were never downloaded from NHTSA, so they are Not checked: "
+                           "unknown, not zero.")
         else:
             recent, before, trend = ui.complaint_trend(complaints, as_of)
             c1, c2, c3, c4 = st.columns(4)

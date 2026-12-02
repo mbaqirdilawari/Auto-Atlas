@@ -22,13 +22,19 @@ from src.ml.train import make_display_name
 # --- design tokens (docs/dashboard_plan.md, "Look") ------------------------
 CANVAS = "#F6F5F1"   # warm off-white (Visual identity, point 1)
 SURFACE = "#FFFFFF"
-INK = "#111827"
-INK_2 = "#4B5563"
+INK = "#1C1917"     # warm near-black (stone), to match the warm canvas
+INK_2 = "#57534E"   # warm secondary text
 HAIRLINE = "#E6E3DC"
 ACCENT = "#0F4C5C"   # also the teal of the Home and Car profile bands
 MINT = "#5DCAA5"     # buttons and note dots on the teal band
 MINT_INK = "#04342C" # text on MINT
-MUTED = "#9CA3AF"
+MUTED = "#A8A29E"   # warm gray for hollow dots and dashed lines (not text)
+PREMIUM_LINE = "#948E89"  # Fuel costs: the premium-gas line (3.24:1 on white)
+BAND_CARD = "#165A6B"  # note cards on the teal band: a slightly lighter teal
+BAND_LINE = "rgba(255,255,255,0.28)"  # hairlines on the teal band
+# Monospace, for the drawing's data labels only. Loaded by the theme's codeFont
+# (.streamlit/config.toml).
+MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
 
 # Shortlist colors, in fixed order (slot 1 = first car in the shortlist).
 # Okabe-Ito blue, orange, reddish purple, sky blue: no red or green. Checked
@@ -374,6 +380,18 @@ def explore_display(df):
     return out
 
 
+# Browse cars: the car name links to its profile. The name rides in the link's
+# fragment and LinkColumn shows it (display_text is a regex on the link).
+PROFILE_LINK_TEXT = r"#(.+)$"
+
+
+def profile_link(vehicle_id, name, link_state):
+    """'car?region=NUS&miles=15000&profile=TOYOTA%7CRAV4%7C2021#2021 Toyota RAV4'."""
+    from urllib.parse import urlencode
+
+    return f"car?{urlencode(link_state | {'profile': vehicle_id}, doseq=True)}#{name}"
+
+
 def filter_cars(df, makes=(), years=(), bodies=(), hybrid_only=False, fuel=FUEL_ANY, text=""):
     """Empty filter lists mean "all". text matches the make and model (any case)."""
     keep = pd.Series(True, index=df.index)
@@ -579,8 +597,9 @@ def fuel_answer(totals, years=YEARS_HEADLINE):
         else:
             sentence = (f"Over {years} years, the {high} costs about ${round_to_100(gap):,} more to fuel "
                         f"than the {low}.")
-            if len(known) > 2:
-                sentence += " The others fall in between."
+            middle = [car for car in known if car not in (high, low)]
+            if middle:
+                sentence += f" The {and_list(middle, article='the ')} fall{'s' if len(middle) == 1 else ''} in between."
     for car in missing:
         sentence += f" The {car} has no EPA fuel data, so it isn't included."
     return sentence
@@ -648,14 +667,20 @@ def start_comparison(vehicle_ids):
     st.switch_page("views/compare.py")
 
 
+SEARCH_PLACEHOLDER = "Search a car, e.g. 2021 RAV4"
+
+
 def car_search(labels, key):
-    """The car search (up to 4 cars) and a "Compare" button. The button is never
-    disabled: with nothing picked it says "Pick at least one car." Returns the picks."""
-    picked = st.multiselect("Find cars to compare", list(labels), key=f"{key}_search", format_func=labels.get,
-                            max_selections=MAX_SHORTLIST, placeholder="Try: 2021 Toyota RAV4",
-                            label_visibility="collapsed")
-    with st.container(key=f"mint_{key}"):
-        clicked = st.button("Compare", type="primary", key=f"{key}_go")
+    """The search bar: a search icon, the car field (up to 4 cars) and the
+    "Compare" button on one white row. The button is never disabled: with
+    nothing picked it says "Pick at least one car." Returns the picks."""
+    with st.container(horizontal=True, vertical_alignment="center", key=f"searchbar_{key}"):
+        st.html('<span class="aa-icon" aria-hidden="true">search</span>', width="content")
+        picked = st.multiselect("Search a car", list(labels), key=f"{key}_search", format_func=labels.get,
+                                max_selections=MAX_SHORTLIST, placeholder=SEARCH_PLACEHOLDER,
+                                label_visibility="collapsed", width="stretch")
+        with st.container(key=f"mint_{key}", width="content"):
+            clicked = st.button("Compare", type="primary", key=f"{key}_go")
     if clicked and picked:
         start_comparison(picked)
     if clicked and not picked:
@@ -663,15 +688,19 @@ def car_search(labels, key):
     return picked
 
 
+POPULAR_CHIPS = 3
+
+
 def popular_buttons(labels, key):
-    """Outlined chips, one per popular comparison: fills the shortlist and opens Compare."""
-    pairs = popular_comparisons(set(labels))
+    """Short outlined chips ("RAV4 vs CR-V"), one per popular comparison, with
+    the full names in the tooltip: fills the shortlist and opens Compare."""
+    pairs = popular_comparisons(set(labels))[:POPULAR_CHIPS]
     if not pairs:
         return
-    st.html('<div class="aa-small" style="margin-top:20px">Popular comparisons</div>')
+    st.html('<div class="aa-small" style="margin-top:16px">Popular comparisons</div>')
     with st.container(horizontal=True, key=f"chips_{key}"):
         for a, b in pairs:
-            if st.button(f"{labels[a]} vs {labels[b]}", key=f"{key}_pop_{a}_{b}"):
+            if st.button(short_chip(a, b), key=f"{key}_pop_{a}_{b}", help=f"{labels[a]} vs {labels[b]}"):
                 start_comparison([a, b])
 
 
@@ -719,30 +748,45 @@ def complaints_note(top_part, checked):
     return str(top_part).lower() if top_part else "no reports in 12 months"
 
 
-# Where each note points on the drawing, and where its label sits (viewBox 760 x 330).
+# Where each note points on the drawing, and where its card sits (viewBox 760 x 330).
 _NOTE_SLOTS = [
-    {"dot": (252, 160), "label": (24, 44)},    # Fuel -> the fuel door, rear quarter
-    {"dot": (424, 82), "label": (300, 24)},    # Recall outlook -> the roof rails
-    {"dot": (606, 154), "label": (560, 44)},   # Recalls -> the hood
-    {"dot": (566, 232), "label": (590, 300)},  # Owners name most -> the front wheel
+    {"dot": (204, 148), "label": (6, 22)},     # Fuel -> the fuel door, rear quarter
+    {"dot": (320, 62), "label": (240, 0)},     # Recall outlook -> the roof
+    {"dot": (588, 138), "label": (566, 30)},   # Recalls -> the hood
+    {"dot": (540, 216), "label": (590, 272)},  # Owners name most -> the front wheel
 ]
+_NOTE_W, _NOTE_H = 150, 50  # a note card's size in viewBox units, for the leader lines
 
-# A generic crossover, side view, facing right; no brand features. 2px white lines:
-# a tall greenhouse, roof rails, ground clearance, large wheels and lower cladding.
-_CAR_PATHS = [
-    # body
-    "M140,206 L140,178 C140,166 150,158 165,156 L240,148 L294,100 C302,93 314,88 330,88 "
-    "L500,88 C516,88 528,95 538,106 L584,150 L624,158 C640,161 648,170 648,184 L648,206 "
-    "L616,206 A50,50 0 0 0 516,206 L276,206 A50,50 0 0 0 176,206 Z",
-    # windows
-    "M260,148 L304,104 C310,99 318,97 328,97 L410,97 L410,148 Z",
-    "M422,97 L496,97 C506,97 514,101 521,108 L552,148 L422,148 Z",
-    # roof rails, belt line, doors, cladding, lights, mirror
-    "M318,82 L494,82", "M240,151 L586,153", "M416,153 L414,200", "M306,153 L306,200",
-    "M140,194 L176,194", "M276,194 L516,194", "M616,194 L648,194",
-    "M626,168 L644,172", "M142,174 L152,171", "M552,144 L564,136",
+# A modern small SUV, side view, facing right; no brand features. One smooth
+# outline (short overhangs, a sloping rear window, a raked windshield, a short
+# hood, ground clearance under the sills), one sleek window line, and large
+# wheels. The body is shaded with thin parallel contour lines, like the band's
+# map contours.
+_CAR_OUTLINE = (
+    "M179,206 L163,206 C153,206 148,199 148,189 L148,136 C148,124 153,114 162,107 "
+    "L212,72 C220,66 230,62 242,62 L404,61 C424,61 440,66 453,75 L530,124 "
+    "C538,129 548,132 559,133 L612,141 C628,143 639,153 641,167 L643,190 "
+    "C643,200 637,206 627,206 L593,206 A54,54 0 1 0 487,206 L285,206 A54,54 0 1 0 179,206 Z"
+)
+_CAR_WINDOW = (
+    "M198,110 C200,101 206,93 214,88 L230,79 C238,74 246,72 256,72 L400,70 "
+    "C416,70 428,74 439,81 L512,124 L210,126 C202,126 197,120 198,110 Z"
+)
+_CAR_DETAILS = [
+    "M184,150 L594,156",            # shoulder line
+    "M352,71 L348,125",             # the one door pillar
+    "M348,129 L346,200",            # door shut line
+    "M150,146 L160,144",            # tail light
+    "M624,152 L640,156",            # head light
 ]
-_WHEELS = [(226, 212), (566, 212)]
+_WHEELS = [(232, 216), (540, 216)]
+_WHEEL_R, _RIM_R = 46, 27
+_GROUND_Y = 262
+
+
+def _contour_lines(top=62, bottom=208, step=7):
+    """Thin parallel lines across the body, gently curved like map contours."""
+    return [f"M120,{y} C300,{y - 9} 470,{y + 9} 680,{y - 2}" for y in range(top, bottom, step)]
 
 
 def _svg_data_uri(svg):
@@ -750,32 +794,45 @@ def _svg_data_uri(svg):
 
 
 def annotated_car_html(notes, title, animate=True):
-    """The line drawing with up to four notes: [(label, value)] in the order
-    Fuel, Recall outlook, Recalls, Owners name most. White on the teal band.
+    """The SUV drawing with up to four notes: [(label, value)] in the order
+    Fuel, Recall outlook, Recalls, Owners name most. On the teal band.
 
     st.html's sanitizer removes <svg> elements, so the lines, leader lines and
-    dots are an SVG image (a data URI) and the notes are real HTML on top of it
-    (they keep the Inter font and are read as text). The lines draw on once and
-    the notes fade in, unless the browser asks for reduced motion.
+    dots are an SVG image (a data URI) and the notes are real HTML cards on top
+    of it (read as text). The outline draws on once and the notes fade in,
+    unless the browser asks for reduced motion.
     """
     draw = " class='d'" if animate else ""
-    lines = "".join(f"<path d='{d}' pathLength='1'{draw}/>" for d in _CAR_PATHS)
+    contours = "".join(f"<path d='{d}'/>" for d in _contour_lines())
+    body = (
+        "<defs><clipPath id='body'><path d='" + _CAR_OUTLINE + "'/></clipPath>"
+        "<mask id='glass'><rect width='760' height='330' fill='white'/>"
+        "<path d='" + _CAR_WINDOW + "' fill='black'/></mask></defs>"
+        "<g clip-path='url(#body)' mask='url(#glass)' class='t'>" + contours + "</g>"
+        f"<path d='{_CAR_OUTLINE}' pathLength='1'{draw}/>"
+        f"<path d='{_CAR_WINDOW}' pathLength='1'{draw}/>"
+        + "".join(f"<path d='{d}' pathLength='1'{draw}/>" for d in _CAR_DETAILS)
+    )
     for cx, cy in _WHEELS:
-        lines += (f"<circle cx='{cx}' cy='{cy}' r='37' pathLength='1'{draw}/>"
-                  f"<circle cx='{cx}' cy='{cy}' r='15' pathLength='1'{draw}/>")
-    marks, labels = "", []
+        body += (f"<circle cx='{cx}' cy='{cy}' r='{_WHEEL_R}' pathLength='1'{draw}/>"
+                 f"<circle cx='{cx}' cy='{cy}' r='{_RIM_R}' pathLength='1'{draw}/>"
+                 f"<circle cx='{cx}' cy='{cy}' r='5' pathLength='1'{draw}/>")
+    marks, cards = "", []
     for i, (label, value) in enumerate(notes[: len(_NOTE_SLOTS)]):
         (dx, dy), (lx, ly) = _NOTE_SLOTS[i]["dot"], _NOTE_SLOTS[i]["label"]
-        anchor_y = ly + 26 if ly < dy else ly - 30
+        # The leader line meets the card's nearest edge, at its middle.
+        ax = min(max(dx, lx + 12), lx + _NOTE_W - 12)
+        ay = ly + _NOTE_H if ly + _NOTE_H < dy else ly
         delay = f"{0.9 + 0.15 * i:.2f}s"
         marks += (f"<g class='n' style='animation-delay:{delay}'>"
-                  f"<line x1='{dx}' y1='{dy}' x2='{lx + 6}' y2='{anchor_y}' stroke='white' stroke-opacity='0.55'/>"
+                  f"<line x1='{dx}' y1='{dy}' x2='{ax}' y2='{ay}' stroke='white' stroke-opacity='0.6'/>"
                   f"<circle cx='{dx}' cy='{dy}' r='4.5' fill='{MINT}'/></g>")
-        labels.append(
-            f'<div class="aa-note-in aa-note" style="left:{lx / 7.6:.2f}%;top:{(ly - 14) / 3.3:.2f}%;'
-            f'animation-delay:{delay}"><div class="aa-note-label">{html.escape(label)}</div>'
+        cards.append(
+            f'<div class="aa-note-in aa-note" style="left:{lx / 7.6:.2f}%;top:{ly / 3.3:.2f}%;'
+            f'animation-delay:{delay}"><div class="aa-note-label">{html.escape(label.upper())}</div>'
             f'<div class="aa-note-value">{html.escape(value)}</div></div>')
     style = ("<style>.c{fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}"
+             ".t path{fill:none;stroke:#fff;stroke-opacity:.3;stroke-width:1}"
              ".d{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.2s ease-out forwards}"
              ".n{opacity:0;animation:fade .5s ease-out forwards}"
              "@keyframes draw{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:1}}"
@@ -783,18 +840,19 @@ def annotated_car_html(notes, title, animate=True):
              ".n{animation:none;opacity:1}}</style>")
     if not animate:
         style = style.replace(".n{opacity:0;", ".n{opacity:1;")
+
     def svg(with_marks):
         return (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 330'>{style}"
-                f"<line x1='96' y1='249' x2='700' y2='249' stroke='white' stroke-opacity='0.3'/>"
-                f"<g class='c'>{lines}</g>{marks if with_marks else ''}</svg>")
+                f"<line x1='96' y1='{_GROUND_Y}' x2='700' y2='{_GROUND_Y}' stroke='white' stroke-opacity='0.3'/>"
+                f"<g class='c'>{body}</g>{marks if with_marks else ''}</svg>")
 
     summary = "; ".join(f"{label}: {value}" for label, value in notes)
-    # On a phone the notes can't fit around the car, so a plain drawing shows and
-    # the notes become a list under it (see .aa-car-plain in identity_css).
+    # On a phone the cards can't fit around the car, so a plain drawing shows and
+    # the cards become a grid under it (see .aa-car-plain in identity_css).
     return (f'<div class="aa-car" role="group" aria-label="{html.escape(title)}">'
             f'<img class="aa-car-full" src="{_svg_data_uri(svg(True))}" alt="" aria-hidden="true">'
             f'<img class="aa-car-plain" src="{_svg_data_uri(svg(False))}" alt="" aria-hidden="true">'
-            f'{"".join(labels)}<span class="aa-sr">{html.escape(summary)}</span></div>')
+            f'{"".join(cards)}<span class="aa-sr">{html.escape(summary)}</span></div>')
 
 
 def car_notes(vid, region, miles, with_complaints=False):
@@ -858,18 +916,15 @@ def home_eyebrow(vehicles):
 def recall_answer(cars):
     """cars: [(name, recall count, checked)] in shortlist order. Database counts
     only; "hasn't been checked yet" for not checked; never a guess."""
-    clauses, first_count = [], True
+    clauses = []
     for name, count, checked in cars:
         if not checked:
             continue
         count = 0 if is_missing(count) else int(count)
         if count == 0:
             clauses.append(f"no recalls were found for the {name}")
-        elif first_count:
-            clauses.append(f"the {name} has had {count} recall{'s' if count != 1 else ''}")
-            first_count = False
         else:
-            clauses.append(f"the {name} has had {count}")
+            clauses.append(f"the {name} has had {count} recall{'s' if count != 1 else ''}")
     parts = []
     if clauses:
         joined = clauses[0] if len(clauses) == 1 else ", ".join(clauses[:-1]) + " and " + clauses[-1]
@@ -1016,7 +1071,7 @@ def recall_timeline_chart(rows, end_date):
     return alt.layer(*layers).properties(height=48 * n + 30, padding={"left": 8, "right": 24})
 
 
-def outlook_card_html(make, level, by_make, backtest):
+def outlook_card_html(make, level, by_make, backtest, with_note=True):
     """The Recall outlook card: ten dots, the tier word and one sentence. For a
     make the tiers don't separate, the make note leads and the card is grey."""
     if level not in TIERS:
@@ -1028,15 +1083,28 @@ def outlook_card_html(make, level, by_make, backtest):
     share = outlook_share(level, m.make_tier_recalled.iloc[0] if len(m) else None,
                           m.make_recalled.iloc[0] if len(m) else None, status)
     muted = status == "not_separated"
-    card = f'<div style="margin-bottom:8px">{html.escape(note)}</div>' if muted and note else ""
-    card += (f"<div>{ten_dots_html(share, muted=muted)}</div>"
-             f'<div style="font-size:16px;font-weight:600;margin-top:6px;color:{MUTED if muted else INK}">'
-             f"{html.escape(TIERS[level][1])} outlook</div>"
-             f'<div class="aa-small" style="margin-top:4px">'
-             f"{html.escape(outlook_sentence(make, level, share, status, backtest))}</div>")
-    if note and not muted:
-        card += f'<div class="aa-small" style="margin-top:6px">{html.escape(note)}</div>'
+    # The same order for every car (dots, tier word, sentence, make note), so the dots line up.
+    card = (f"<div>{ten_dots_html(share, muted=muted)}</div>"
+            f'<div style="font-size:16px;font-weight:600;margin-top:6px;color:{MUTED if muted else INK}">'
+            f"{html.escape(TIERS[level][1])} outlook</div>"
+            f'<div class="aa-small" style="margin-top:4px">'
+            f"{html.escape(outlook_sentence(make, level, share, status, backtest))}</div>")
+    if note and with_note:
+        card += make_note_html(note)
     return card
+
+
+def make_note_html(note):
+    """The make's note under an outlook card, in small muted text."""
+    return f'<div class="aa-small aa-make-note">{html.escape(note)}</div>' if note else ""
+
+
+def outlook_make_note(make, level, by_make):
+    """The make note for a car's tier, or None."""
+    if level not in TIERS or not len(by_make):
+        return None
+    m = by_make[(by_make.make == make) & (by_make.risk_level == level)]
+    return m.make_tier_note.iloc[0] if len(m) and not is_missing(m.make_tier_note.iloc[0]) else None
 
 
 def reasons_markdown(reasons):
@@ -1047,9 +1115,9 @@ def reasons_markdown(reasons):
     if reasons is None:
         return REASONS_UNAVAILABLE
     if reasons:
-        return ("What pushed this car's outlook up, compared with the average car the model learned from:\n"
+        return ("What pushed this car's Recall outlook up, compared with the average car the model learned from:\n"
                 + "\n".join(f"- {r}" for r in reasons))
-    return "Nothing pushed this car's outlook up: it is at or below the average car on every input."
+    return "Nothing pushed this car's Recall outlook up: it is at or below the average car on every input."
 
 
 def reasons_caption(history_place, recalls_not_checked):
@@ -1068,6 +1136,26 @@ def why_popover(reasons, history_place, recalls_not_checked=False):
         caption = reasons_caption(history_place, recalls_not_checked) if reasons is not None else None
         if caption:
             st.caption(caption)
+
+
+def recalls_checked_caption(total, checked):
+    """About the data: 'Every car's recalls were checked.' when it's true."""
+    if checked >= total:
+        return "Every car's recalls were checked."
+    return f"{total - checked:,} cars show recalls as Not checked."
+
+
+def outlook_coverage_sentence(total, scored, unscored_names):
+    """About the data: 'All 559 cars have a Recall outlook.' when it's true,
+    else the counts and which cars weren't scored."""
+    if scored >= total and not unscored_names:
+        return f"All {total:,} cars have a Recall outlook."
+    text = f"{total:,} cars ({scored:,} with a Recall outlook)."
+    if 0 < len(unscored_names) <= 3:
+        text += f" Not scored: the {', the '.join(unscored_names)}."
+    elif unscored_names:
+        text += f" Not scored: {len(unscored_names)} cars."
+    return text
 
 
 def recall_coverage_sentence(cov):
@@ -1172,7 +1260,7 @@ CSS = f"""
    Only keyed containers (.st-key-*, documented by Streamlit) and our own
    aa- classes are targeted, never Streamlit's internal class names. */
 .st-key-page, .st-key-footer {{ max-width: 1180px; margin-left: auto; margin-right: auto; width: 100%; }}
-.st-key-footer {{ margin-top: 48px; padding-top: 12px; border-top: 1px solid {HAIRLINE}; }}
+.st-key-footer {{ margin-top: 34px; padding-top: 12px; border-top: 1px solid {HAIRLINE}; }}
 .aa-section {{ margin-top: 48px; padding-top: 12px; border-top: 1px solid {HAIRLINE};
               font-size: 12px; font-weight: 600; color: {INK_2}; letter-spacing: 0.02em;
               display: flex; align-items: center; gap: 6px; }}
@@ -1221,15 +1309,23 @@ def identity_css():
 [class*="st-key-band_"] [class*="st-key-chips_"] button {{
   background: transparent; color: #FFFFFF; border: 1px solid rgba(255,255,255,0.45); border-radius: 999px; }}
 [class*="st-key-band_"] [class*="st-key-chips_"] button:hover {{ border-color: #FFFFFF; color: #FFFFFF; }}
+/* A mint pill inside a row of chips ("+ Add a car" on Compare) stays mint. */
+[class*="st-key-band_"] [class*="st-key-chips_"] [class*="st-key-mint_"] button {{
+  background: {MINT}; color: {MINT_INK}; border-color: {MINT}; font-weight: 600; }}
+[class*="st-key-band_"] [class*="st-key-chips_"] [class*="st-key-mint_"] button:hover {{
+  background: #7BD6B7; border-color: #7BD6B7; color: {MINT_INK}; }}
 /* White controls on the band (the "Your driving" popover) keep dark text. */
 [class*="st-key-band_"] [class*="st-key-onwhite_"] button {{ color: {INK}; background: {SURFACE}; }}
-/* The annotated line drawing: an SVG image with HTML notes on top. */
+/* The SUV drawing: an SVG image with HTML note cards on top. */
 .aa-car {{ position: relative; width: 100%; aspect-ratio: 760 / 330; max-height: 360px; }}
 .aa-car img {{ position: absolute; inset: 0; width: 100%; height: 100%; display: block; }}
-.aa-note {{ position: absolute; white-space: nowrap; line-height: 1.25; }}
-.aa-note-label {{ color: rgba(255,255,255,0.72); font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
-                 text-transform: uppercase; }}
-.aa-note-value {{ color: #FFFFFF; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }}
+/* Note cards on the drawing: hairline border, a slightly lighter teal, a mono label. */
+.aa-car .aa-note {{ position: absolute; white-space: nowrap; line-height: 1.25; margin: 0;
+  background: {BAND_CARD}; border: 1px solid {BAND_LINE}; border-radius: 6px; padding: 6px 10px; }}
+.aa-note-label {{ font-family: {MONO}; color: rgba(255,255,255,0.72); font-size: 10.5px; font-weight: 500;
+                 letter-spacing: 0.08em; text-transform: uppercase; }}
+.aa-note-value {{ color: #FFFFFF; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums;
+                 margin-top: 2px; }}
 .aa-note-in {{ opacity: 0; animation: aa-fade 0.5s ease-out forwards; }}
 @keyframes aa-fade {{ to {{ opacity: 1; }} }}
 @media (prefers-reduced-motion: reduce) {{ .aa-note-in {{ animation: none; opacity: 1; }} }}
@@ -1238,7 +1334,7 @@ def identity_css():
   .aa-car {{ aspect-ratio: auto; max-height: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }}
   .aa-car img.aa-car-full {{ display: none; }}
   .aa-car img.aa-car-plain {{ display: block; position: static; grid-column: 1 / -1; width: 100%; height: auto; }}
-  .aa-note {{ position: static; white-space: normal; }} }}
+  .aa-car .aa-note {{ position: static; white-space: normal; }} }}
 .aa-sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
 /* Compare car cards: white, a 4px top bar in the car's color. */
 [class*="st-key-carcard_"] {{ background: {SURFACE}; border: 1px solid {HAIRLINE}; border-top-width: 4px;
@@ -1247,6 +1343,59 @@ def identity_css():
 /* Compare's icon buttons keep a text label for screen readers, hidden on screen. */
 [class*="st-key-profile_btn__"] button p, [class*="st-key-remove__"] button p {{
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
+/* Home: the search bar on the band (white, icon, field and the Compare button in one row). */
+[class*="st-key-searchbar_"] {{ background: {SURFACE}; border-radius: 8px; padding: 4px 4px 4px 12px; gap: 8px; }}
+[class*="st-key-searchbar_"] .aa-icon {{ color: {INK_2}; font-size: 20px; }}
+/* Compare: a compact band, the setting pills and the scoreboard cards on it. */
+.st-key-band_compare {{ padding-top: 24px; padding-bottom: 28px; }}
+[class*="st-key-band_"] [class*="st-key-carcard_"] .aa-small {{ color: {INK_2}; }}
+[class*="st-key-band_"] [class*="st-key-carcard_"] button {{ color: {INK}; }}
+[class*="st-key-band_"] [class*="st-key-carcard_"] {{ color: {INK}; }}
+/* Shown only on phones, e.g. the Fuel costs key that replaces the hidden end labels. */
+.aa-phone-only {{ display: none; }}
+@media (max-width: 640px) {{ .aa-phone-only {{ display: block; }} }}
+.aa-mono {{ font-family: {MONO}; font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: {INK_2}; }}
+.aa-score-row {{ border-top: 1px solid {HAIRLINE}; padding: 8px 0 6px; margin-top: 8px; }}
+.aa-score-big {{ font-size: 26px; font-weight: 600; line-height: 1.2; color: {INK}; font-variant-numeric: tabular-nums; }}
+.aa-score-mid {{ font-size: 18px; font-weight: 600; color: {INK}; font-variant-numeric: tabular-nums; }}
+.aa-make-note {{ color: {MUTED}; margin-top: 8px; }}
+/* Compare: the dashed "+ Add a car" card in the next empty scoreboard slot. */
+/* Same height as the car cards: the container stretches to the row (height="stretch"). */
+[class*="st-key-addcard_"] {{ border: 1.5px dashed {BAND_LINE}; border-radius: 6px; justify-content: center;
+  min-height: 120px; }}
+[class*="st-key-addcard_"] button {{ background: transparent; border: none; color: {MINT}; font-weight: 600;
+  font-size: 15px; }}
+[class*="st-key-addcard_"] button:hover {{ color: #7BD6B7; background: rgba(255,255,255,0.05); }}
+/* Browse cars: filters, sort and the car count in one white band above the table. */
+[class*="st-key-filterband_"] {{ background: {SURFACE}; border: 1px solid {HAIRLINE}; border-radius: 6px;
+  padding: 12px 16px 8px; gap: 4px; }}
+/* Compare: each section in a white card, like Home's tiles. */
+[class*="st-key-sectioncard_"] {{ background: {SURFACE}; border: 1px solid {HAIRLINE}; border-radius: 6px;
+  padding: 18px 22px 16px; margin-top: 34px; }}  /* + Streamlit's 14px gap = 48px */
+.aa-card-label {{ font-family: {MONO}; font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: {INK_2}; display: flex; align-items: center; gap: 6px; }}
+.aa-answer .aa-key {{ color: {ACCENT}; }}
+/* Home: the statement under the band, the key part in the accent color. */
+.aa-statement {{ font-size: 32px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; color: {INK};
+  max-width: 30em; font-variant-numeric: tabular-nums; }}
+.aa-statement .aa-key {{ color: {ACCENT}; }}
+/* Home: three small tiles with real mini visuals. */
+[class*="st-key-tile_"] {{ background: {SURFACE}; border: 1px solid {HAIRLINE}; border-radius: 6px; padding: 14px 16px; }}
+.aa-tile-title {{ font-size: 12px; font-weight: 600; color: {INK_2}; letter-spacing: 0.02em; }}
+.aa-tile-fact {{ font-size: 16px; font-weight: 600; color: {INK}; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }}
+/* Home: the trust strip, one hairline cell per source. */
+.aa-trust {{ display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid {HAIRLINE};
+  border-bottom: 1px solid {HAIRLINE}; margin-top: 34px; }}  /* + Streamlit's 14px gap = 48px */
+.aa-trust-cell {{ padding: 16px 16px 16px 0; }}
+.aa-trust-cell + .aa-trust-cell {{ border-left: 1px solid {HAIRLINE}; padding-left: 16px; }}
+.aa-trust-name {{ font-size: 14px; font-weight: 600; color: {INK}; }}
+.aa-trust-text {{ font-size: 12px; color: {INK_2}; margin-top: 4px; line-height: 1.5; font-variant-numeric: tabular-nums; }}
+.aa-trust-text a {{ color: {ACCENT}; }}
+@media (max-width: 640px) {{
+  .aa-statement {{ font-size: 24px; }}
+  .aa-trust {{ grid-template-columns: 1fr; }}
+  .aa-trust-cell + .aa-trust-cell {{ border-left: none; border-top: 1px solid {HAIRLINE}; padding-left: 0; }} }}
 /* One empty-state style: the mark, one sentence, an action. */
 .aa-empty {{ text-align: center; margin: 32px auto 12px; max-width: 520px; }}
 .aa-empty-text {{ font-size: 16px; color: {INK}; margin-top: 12px; }}
@@ -1342,7 +1491,7 @@ def driving_popover(region_names, key_prefix="pop"):
                      format_func=lambda c: region_label(c, region_names),
                      help="Gas prices come from EIA for this region.")
         st.select_slider("Miles per year", MILES_OPTIONS, key=w_miles, on_change=save, format_func=miles_label,
-                         help="15,000 is EPA's assumption")
+                         help="15,000 mi a year is EPA's assumption")
 
 
 def shortlist_tray(names):
@@ -1448,7 +1597,7 @@ def outlook_cell(row):
 
 # --- About the data: the Recall outlook's findings, computed --------------------
 RULE_WORDS = {
-    "baseline_newest_recall_or_launch": "cars that were just launched or just recalled get more recalls",
+    "baseline_newest_recall_or_launch": "cars launched or recalled most recently get more recalls",
     "baseline_recent_recalls": "cars recalled most in the last 12 months get more recalls",
     "baseline_most_complaints_6m": "cars with the most complaints in the last 6 months get more recalls",
 }
@@ -1472,8 +1621,7 @@ def outlook_findings(metrics, by_make):
     elif ap_high < 0 or auc_high < 0:
         lead = f'**The best simple rule ranked cars better** ("{words}") on the {exam_year} check.'
     else:
-        lead = (f'**It\'s about as good as the best simple rule** ("{words}") on the {exam_year} check, '
-                "not clearly better or worse.")
+        lead = f'**It\'s about as good as the best simple rule** ("{words}") on the {exam_year} check.'
     years = metrics["backtest"]
     ahead = sum(
         y["results"]["model"]["average_precision"]
@@ -1502,7 +1650,7 @@ def outlook_findings(metrics, by_make):
     worst = max(years, key=lambda y: abs(y["average_score"] - y["base_rate"]))
     if abs(worst["average_score"] - worst["base_rate"]) > 0.05:
         out.append(f"**The scores are not percentages:** in {worst['year']} the average score was "
-                   f"{worst['average_score']:.0%} while {worst['base_rate']:.0%} of cars got a recall. So the "
+                   f"{worst['average_score']:.0%} while {worst['base_rate']:.0%} of cars got a recall. The "
                    "dashboard shows tiers and their track record instead.")
 
     # 5. Complaints.
@@ -1521,3 +1669,293 @@ def outlook_findings(metrics, by_make):
                "stability and broken scores. Their results are below.")
     return out
 
+
+
+# --- the cost race (Compare, and smaller on Home) ------------------------------------
+def cost_race_chart(ids, yearly, names, short, colors, slots, height=280, right_pad=112, road=False):
+    """Total fuel cost so far, Today to Year 5, one line per car, with end labels
+    at least 14px apart, a gap bracket and a hover rule. Returns an Altair chart,
+    or None when no car has an estimate.
+
+    ids: cars in shortlist order. yearly: {id: yearly cost or None}. names: full
+    names; short: end-label names; colors / slots: the shortlist slot of each car.
+    road=True (Home): the x axis is drawn as a road along the top, with a small
+    stop per year labelled Buy, Year 1 ... Year 5 in the mono font.
+    """
+    known = [vid for vid in ids if yearly[vid] is not None]
+    if not known:
+        return None
+    race = cost_race({vid: yearly[vid] for vid in known})
+    race["name"] = race.car.map(names)
+    top = race.total.max() * 1.12
+    ends = race[race.year == YEARS_HEADLINE].copy()
+    ends["label_y"] = spread_labels(list(ends.total), 14 * top / height)
+    ends["end_label"] = ends.car.map(short) + " " + ends.total.map(money_10)
+    domain = [names[v] for v in known]
+    color = alt.Color("name:N", scale=alt.Scale(domain=domain, range=[colors[v] for v in known]), legend=None)
+    dash = alt.StrokeDash("name:N", scale=alt.Scale(
+        domain=domain, range=[[1, 0] if slots[v] % 2 == 0 else [6, 4] for v in known]), legend=None)
+    first = "Buy" if road else "Today"
+    axis = dict(values=list(range(YEARS_HEADLINE + 1)), grid=False, labelOverlap=False,
+                # On a narrow chart (a phone) only the first stop and Year 5 are labelled,
+                # so the labels never collide and Year 5 is never dropped.
+                labelExpr=f"datum.value == 0 ? '{first}' : (width < 300 && datum.value < "
+                          f"{YEARS_HEADLINE} ? '' : 'Year ' + datum.value)")
+    if road:
+        axis.update(orient="top", domain=False, ticks=False, labelPadding=10,
+                    labelFont="JetBrains Mono", labelFontSize=11, labelColor=INK_2)
+    x = alt.X("year:Q", title=None, scale=alt.Scale(domain=[0, YEARS_HEADLINE], nice=False), axis=alt.Axis(**axis))
+    y = alt.Y("total:Q", title=None, scale=alt.Scale(domain=[0, top], nice=False),
+              axis=alt.Axis(format="$,.0f", tickCount=4 if height >= 200 else 3, domain=False, ticks=False))
+    lines = alt.Chart(race).mark_line(strokeWidth=2).encode(x=x, y=y, color=color, strokeDash=dash,
+                                                             detail="name:N")
+    labels_layer = alt.Chart(ends).mark_text(align="left", dx=10, fontSize=12, color=INK).encode(
+        x=x, y=alt.Y("label_y:Q"), text="end_label:N")
+    end_dots = alt.Chart(ends).mark_circle(size=40).encode(x=x, y="total:Q", color=color)
+    # Hover: a vertical rule and every car's total at that year.
+    wide = race.pivot_table(index="year", columns="car", values="total").reset_index()
+    tips = [alt.Tooltip("year_label:N", title="When")]
+    for i, vid in enumerate(known):
+        wide[f"c{i}"] = wide[vid].map(money_10)
+        tips.append(alt.Tooltip(f"c{i}:N", title=names[vid]))
+    wide["year_label"] = wide.year.map(lambda yv: "Today" if yv == 0 else f"After {yv} year{'s' if yv > 1 else ''}")
+    hover = alt.selection_point(fields=["year"], nearest=True, on="pointerover", empty=False, clear="pointerout")
+    rule = alt.Chart(wide).mark_rule(color=MUTED, strokeWidth=1).encode(
+        x=x, opacity=alt.condition(hover, alt.value(1), alt.value(0)), tooltip=tips).add_params(hover)
+    layers = [rule, lines, end_dots, labels_layer]
+    if road:  # the road along the top, and a small stop on it for each year
+        stops = pd.DataFrame({"year": list(range(YEARS_HEADLINE + 1)), "top": top})
+        top_y = alt.Y("top:Q", scale=alt.Scale(domain=[0, top], nice=False))
+        layers.append(alt.Chart(pd.DataFrame({"year": [0], "end": [YEARS_HEADLINE], "top": [top]}))
+                      .mark_rule(color=INK_2, strokeWidth=1).encode(x=x, x2="end:Q", y=top_y))
+        layers.append(alt.Chart(stops).mark_point(shape="circle", size=60, filled=True, fill=SURFACE,
+                                                  stroke=INK, strokeWidth=1.5, opacity=1)
+                      .encode(x=x, y=top_y))
+    totals = ends.total
+    if len(known) >= 2 and totals.max() - totals.min() >= 100:
+        lo, hi = totals.min(), totals.max()
+        bracket = pd.DataFrame({"year": [YEARS_HEADLINE], "lo": [lo], "hi": [hi], "mid": [(lo + hi) / 2],
+                                "text": [f"about ${round_to_100(hi - lo):,}"]})
+        layers.append(alt.Chart(bracket).mark_rule(color=INK, strokeWidth=1, xOffset=-14).encode(
+            x=x, y="lo:Q", y2="hi:Q"))
+        # A halo (the same text with a thick surface-colored outline, drawn first)
+        # keeps the gap label readable where it crosses another car's line.
+        # On a narrow chart (a phone) the label would cross the lines, so only the bracket shows;
+        # the answer sentence above the chart already gives the gap.
+        for halo in (True, False):
+            style = {"stroke": SURFACE, "strokeWidth": 5, "strokeJoin": "round"} if halo else {}
+            layers.append(alt.Chart(bracket).mark_text(align="right", dx=-20, fontSize=12, fontWeight=600,
+                                                       color=INK, opacity=alt.ExprRef("width < 300 ? 0 : 1"),
+                                                       **style).encode(x=x, y="mid:Q", text="text:N"))
+    return alt.layer(*layers).properties(height=height,
+                                         padding={"left": 8, "right": right_pad, "top": 12, "bottom": 4})
+
+
+# --- Home ---------------------------------------------------------------------------
+HOME_PAIR = ("BMW|X3|2021", "TOYOTA|RAV4|2021")  # the statement's two cars (a big fuel cost gap)
+
+
+def short_chip(a, b):
+    """'RAV4 vs CR-V' for a popular-comparison chip (the full names go in its tooltip)."""
+    return f"{display_model(a.split('|')[1])} vs {display_model(b.split('|')[1])}"
+
+
+def body_plural(label):
+    """'Small SUV' -> 'small SUVs', 'Minivan' -> 'minivans'."""
+    words = label.split()
+    words[0] = words[0] if words[0].isupper() else words[0].lower()
+    return " ".join(words) + "s"
+
+
+def pair_names(a, b):
+    """'2021 BMW X3 and Toyota RAV4' when the years match, else both full names.
+    a, b: (make, model, year)."""
+    if a[2] == b[2]:
+        return f"{a[2]} {car_name(a[0], a[1])} and {car_name(b[0], b[1])}"
+    return f"{car_name(*a)} and the {car_name(*b)}"
+
+
+def home_statement(cars, yearly, bodies, years=YEARS_HEADLINE):
+    """The statement under the band, as HTML, from live numbers.
+
+    cars: [(id, make, model, year)] for the two cars; yearly: {id: yearly cost or
+    None}; bodies: {id: body label}. The key part is wrapped in .aa-key.
+    """
+    (ia, *a), (ib, *b) = cars
+    names = pair_names(tuple(a), tuple(b))
+    if bodies[ia] == bodies[ib] and not bodies[ia].startswith("Body type"):
+        first = f"The {html.escape(names)} are both {html.escape(body_plural(bodies[ia]))}."
+    else:
+        first = f"The {html.escape(names)}."
+    if yearly[ia] is None or yearly[ib] is None:
+        return first + " One of them has no EPA fuel data, so there's no cost to compare."
+    gap = abs(yearly[ia] - yearly[ib]) * years
+    if gap < 100:
+        return first + f' <span class="aa-key">Over {years} years, they cost about the same to fuel.</span>'
+    higher = a if yearly[ia] > yearly[ib] else b
+    return (first + f" Over {years} years, the {html.escape(display_model(higher[1]))} costs "
+            f'<span class="aa-key">about ${round_to_100(gap):,} more to fuel.</span>')
+
+
+def gas_sparkline(history, region, height=56):
+    """Regular gas in the region over the last year, as a sparkline. history:
+    queries.gas_price_history. Returns (chart, latest price, latest week) or None."""
+    reg = history[(history.region_code == region) & (history.product_code == "EPMR")].copy()
+    if reg.empty:
+        return None
+    reg["week_date"] = pd.to_datetime(reg.week_date)
+    last = reg.week_date.max()
+    reg = reg[reg.week_date > last - pd.DateOffset(years=1)]
+    price = float(reg.loc[reg.week_date == last, "price_usd_per_gal"].iloc[0])
+    chart = alt.Chart(reg).mark_line(strokeWidth=1.5, color=INK).encode(
+        x=alt.X("week_date:T", axis=None),
+        y=alt.Y("price_usd_per_gal:Q", axis=None, scale=alt.Scale(zero=False)),
+        tooltip=[alt.Tooltip("week_date:T", title="Week of", format="%b %d, %Y"),
+                 alt.Tooltip("price_usd_per_gal:Q", title="$ a gallon", format="$.2f")],
+    ) + alt.Chart(reg[reg.week_date == last]).mark_circle(size=30, color=INK).encode(
+        x="week_date:T", y="price_usd_per_gal:Q")
+    return chart.properties(height=height, padding={"left": 2, "right": 6, "top": 4, "bottom": 2}), price, last
+
+
+def trust_strip_html(years, campaigns, dates, regions, link_query):
+    """One hairline cell per source, each with what it provides, how fresh it is
+    and a link to the page that shows it. All values are live. link_query keeps
+    the region and miles (e.g. 'region=NUS&miles=15000')."""
+    cells = [
+        ("EPA fuel economy", f"MPG and fuel type for every trim, model years {years}.",
+         "browse", "Browse cars"),
+        ("NHTSA recalls and complaints",
+         f"{campaigns:,} recall campaigns, reported to {fmt_date(dates['recalls_to'])}. "
+         f"Owner complaints to {fmt_date(dates['complaints_to'])}.", "about", "About the data"),
+        ("EIA gas prices", f"Weekly retail prices for {regions} regions, to the week of "
+                           f"{fmt_date(dates['prices_to'])}.", "fuel_costs", "Fuel costs"),
+    ]
+    out = "".join(
+        f'<div class="aa-trust-cell"><div class="aa-trust-name">{html.escape(name)}</div>'
+        f'<div class="aa-trust-text">{html.escape(text)} '
+        f'<a href="{html.escape(page + "?" + link_query)}" target="_self">{html.escape(label)} →</a></div></div>'
+        for name, text, page, label in cells)
+    return f'<div class="aa-trust">{out}</div>'
+
+
+# --- Compare: the answer sentences with their key part, and the scoreboard -----------
+def and_list(items, article=""):
+    """['A', 'B', 'C'] -> 'A, the B and the C' (with article='the '); the caller
+    puts any article before the first item."""
+    items = list(items)
+    if len(items) == 1:
+        return items[0]
+    rest = [f"{article}{x}" for x in items[1:]]
+    return ", ".join([items[0]] + rest[:-1]) + f" and {rest[-1]}"
+
+
+ACCENT_PATTERNS = {
+    "fuel": r"about \$[\d,]+ more to fuel|about \$[\d,]+ to fuel|about the same to fuel",
+    "recalls": r"\b\d[\d,]* recalls?\b",
+    "complaints": r"\b\d[\d,]* reports?\b",
+    "outlook": r"\b(?:Higher|Middle|Lower)\b",
+}
+
+
+def accent_html(text, kind):
+    """The answer sentence as HTML, its key parts (ACCENT_PATTERNS[kind]) wrapped
+    in .aa-key so they show in the accent color, as on Home."""
+    out, last = [], 0
+    for m in re.finditer(ACCENT_PATTERNS[kind], text):
+        out += [html.escape(text[last:m.start()]), f'<span class="aa-key">{html.escape(m.group(0))}</span>']
+        last = m.end()
+    return "".join(out) + html.escape(text[last:])
+
+
+def section_card_header(label, icon, key, help=None):
+    """The mono label at the top of a section card (Compare, Car profile), with an
+    (i) popover at the right when help is given. Returns the popover (or None)."""
+    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
+                      key=f"cardhead_{key}"):
+        st.html(f'<div class="aa-card-label"><span class="aa-icon" aria-hidden="true">{icon}</span>'
+                f"{html.escape(label)}</div>")
+        return st.popover("", icon=":material/info:", type="tertiary", help=help) if help else None
+
+
+def answer_html(text, kind):
+    st.html(f'<div class="aa-answer" role="heading" aria-level="2">{accent_html(text, kind)}</div>')
+
+
+def complaints_answer(cars, months=12):
+    """cars: [(name, reports in the last 12 months, checked)] in shortlist order.
+    Counts only; cars whose complaints weren't downloaded are named as such."""
+    clauses = []
+    for name, count, checked in cars:
+        if not checked:
+            continue
+        count = 0 if is_missing(count) else int(count)
+        clauses.append(f"{count:,} report{'s' if count != 1 else ''} about the {name}" if count
+                       else f"no reports about the {name}")
+    parts = []
+    if clauses:
+        parts.append(f"In the last {months} months, owners sent NHTSA {and_list(clauses)}.")
+    unchecked = [name for name, _, checked in cars if not checked]
+    if unchecked:
+        parts.append(f"Complaints for the {and_list(unchecked, article='the ')} weren't downloaded.")
+    return " ".join(parts)
+
+
+def outlook_answer(cars):
+    """cars: [(name, tier or None, make status, make name)] in shortlist order.
+    States each car's tier; no car is called best or worst."""
+    clauses, unscored = [], []
+    for name, level, status, make_name in cars:
+        if level not in TIERS:
+            unscored.append(name)
+            continue
+        word = TIERS[level][1]
+        clause = (f"the {name} has a {word} Recall outlook" if not clauses else f"the {name} a {word} one")
+        if status == "not_separated":
+            clause += f" (the tiers don't separate {make_name} cars)"
+        clauses.append(clause)
+    parts = []
+    if clauses:
+        joined = and_list(clauses)
+        parts.append(joined[0].upper() + joined[1:] + ".")
+    if unscored:
+        verb = "has" if len(unscored) == 1 else "have"
+        parts.append(f"The {and_list(unscored, article='the ')} {verb} no Recall outlook yet.")
+    return " ".join(parts)
+
+
+def trend_text(word, window=6):
+    """'Falling over the last 6 months' (the (i) popover defines it)."""
+    return f"{word} over the last {window} months"
+
+
+TREND_DEFINITION = ("Rising or falling compares the owner reports of the last 6 months with the 6 months "
+                    "before. Steady means the change was small.")
+
+
+def scoreboard_rows_html(five, yearly, trim_range, n_trims, picked, recall_count, recalls_checked,
+                         level, share, status):
+    """The three rows of a Compare scoreboard card: FUEL, 5 YEARS; RECALLS;
+    RECALL OUTLOOK. Unknowns read "No estimate" / "Not checked", never 0."""
+    if five is None:
+        fuel = (f'<div class="aa-score-big aa-muted">No estimate</div>'
+                f'<div class="aa-small">No EPA fuel data for this car</div>')
+    else:
+        sub = (f"{money(yearly)} a year" if picked or n_trims <= 1 or trim_range is None
+               else f"{money_range(*trim_range)} a year across {n_trims} trims")
+        fuel = f'<div class="aa-score-big">{money_10(five)}</div><div class="aa-small">{html.escape(sub)}</div>'
+    if recalls_checked:
+        count = 0 if is_missing(recall_count) else int(recall_count)
+        recalls = f'<div class="aa-score-mid">{count:,}</div>'
+    else:
+        recalls = provenance(NOT_CHECKED)
+    if level in TIERS:
+        muted = status == "not_separated"
+        word = TIERS[level][1] + (" · Not separated" if muted else "")
+        outlook = (f"<div>{ten_dots_html(share, muted=muted, size=10)}</div>"
+                   f'<div class="aa-small" style="margin-top:4px;font-weight:600;color:{MUTED if muted else INK}">'
+                   f"{html.escape(word)}</div>")
+    else:
+        outlook = provenance(NOT_CHECKED)
+    rows = [("Fuel, 5 years", fuel), ("Recalls", recalls), ("Recall outlook", outlook)]
+    return "".join(f'<div class="aa-score-row"><div class="aa-mono">{label}</div>{body}</div>'
+                   for label, body in rows)

@@ -7,8 +7,6 @@ the table opens Compare. Unknown values read "Not checked" / "No estimate",
 never 0.
 """
 
-from urllib.parse import urlencode
-
 import pandas as pd
 import streamlit as st
 
@@ -65,7 +63,14 @@ def reset_filters():
 
 makes = sorted(table["make"].unique())
 bodies = sorted(table[ui.COL_BODY].unique(), key=lambda b: (b.startswith("Not in"), b))
-f_text, f_make, f_year, f_body, f_more = st.columns([2.2, 1.6, 1.4, 1.6, 1.1], vertical_alignment="bottom")
+# --- one band above the table: filters on the left, sort on the right, the count below ----
+if ss.get("keep_explore_sort") not in ui.SORT_OPTIONS:
+    ss.keep_explore_sort = ui.COL_CAR
+ss.setdefault("keep_explore_order", "asc")
+band = st.container(key="filterband_explore")
+with band:
+    f_text, f_make, f_year, f_body, f_more, s_by, s_order = st.columns(
+        [1.6, 1.2, 1.0, 1.2, 1.4, 1.3, 2.3], vertical_alignment="bottom")
 with f_text:
     st.text_input("Search", key="keep_explore_text", placeholder="Search make or model", icon=":material/search:")
 with f_make:
@@ -80,6 +85,14 @@ with f_more:
     with st.popover(f"More filters{f' ({extra})' if extra else ''}", icon=":material/tune:", use_container_width=True):
         st.toggle("Has a hybrid trim", key="keep_explore_hybrid")
         st.selectbox("Fuel (EPA)", [ui.FUEL_ANY, ui.FUEL_REGULAR, ui.FUEL_PREMIUM], key="keep_explore_fuel")
+# Sort (unknowns always last; Streamlit's header sort put them first).
+with s_by:
+    st.selectbox("Sort by", list(ui.SORT_OPTIONS), key="keep_explore_sort",
+                 format_func=lambda c: ui.SORT_OPTIONS[c][0])
+sort_column = ss.keep_explore_sort
+with s_order:
+    st.segmented_control("Order", ["asc", "desc"], key="keep_explore_order",
+                         format_func=lambda o: ui.SORT_OPTIONS[sort_column][1 if o == "asc" else 2])
 
 shown = ui.filter_cars(
     table,
@@ -91,20 +104,8 @@ shown = ui.filter_cars(
     text=ss.get("keep_explore_text", ""),
 )
 
-# --- sort (unknowns always last; Streamlit's header sort put them first) ------------------
-if ss.get("keep_explore_sort") not in ui.SORT_OPTIONS:
-    ss.keep_explore_sort = ui.COL_CAR
-ss.setdefault("keep_explore_order", "asc")
-sort_by, sort_order, count_col = st.columns([1.6, 1.8, 3], vertical_alignment="bottom")
-with sort_by:
-    st.selectbox("Sort by", list(ui.SORT_OPTIONS), key="keep_explore_sort",
-                 format_func=lambda c: ui.SORT_OPTIONS[c][0])
-sort_column = ss.keep_explore_sort
-with sort_order:
-    st.segmented_control("Order", ["asc", "desc"], key="keep_explore_order",
-                         format_func=lambda o: ui.SORT_OPTIONS[sort_column][1 if o == "asc" else 2])
 shown = ui.sort_cars(shown, sort_column, descending=ss.keep_explore_order == "desc")
-with count_col:
+with band:
     st.html(f'<div class="aa-small" style="text-align:right">{len(shown):,} of {len(table):,} cars</div>')
 
 # --- shortlist tray ----------------------------------------------------------------------
@@ -139,9 +140,10 @@ def pick_rows():
 
 
 view = ui.explore_display(shown)
-# The profile link carries the whole state, since it opens in a new tab.
+# The car name is the link to its profile (sorting used the plain name above).
+# The link carries the whole state, since it opens in a new tab.
 link_state = {"region": region, "miles": miles, "car": list(ss.shortlist)}
-view.insert(2, "Profile", [f"car?{urlencode(link_state | {'profile': v}, doseq=True)}" for v in view.index])
+view[ui.COL_CAR] = [ui.profile_link(v, name, link_state) for v, name in zip(view.index, view[ui.COL_CAR])]
 styler = view.style.map(lambda v: f"color: {ui.INK_2}" if v in ui.UNKNOWN_TEXT else "",
                         subset=[ui.COL_FUEL, ui.COL_MPG, ui.COL_RECALLS])
 st.dataframe(
@@ -155,9 +157,8 @@ st.dataframe(
     height=36 * min(len(shown), 16) + 40,
     column_config={
         ui.COL_SHORTLISTED: st.column_config.TextColumn(width=40, help="✓ = in your shortlist"),
-        ui.COL_CAR: st.column_config.TextColumn(width=200),
-        "Profile": st.column_config.LinkColumn(width=70, display_text="Open ↗",
-                                               help="Open this car's profile in a new tab"),
+        ui.COL_CAR: st.column_config.LinkColumn(width=220, display_text=ui.PROFILE_LINK_TEXT,
+                                                help="Open this car's profile in a new tab"),
         ui.COL_FUEL: st.column_config.TextColumn(
             alignment="right", width=150,
             help=f"{ui.ESTIMATED} · cheapest to most expensive trim, at your region's latest gas price and your miles"),
@@ -165,7 +166,7 @@ st.dataframe(
             alignment="right", width=100, help=f"{ui.OBSERVED} · EPA combined MPG of the most efficient trim"),
         ui.COL_RECALLS: st.column_config.TextColumn(
             alignment="right", width=100,
-            help=f"{ui.OBSERVED} · NHTSA recall campaigns. Not checked = never looked up, not zero"),
+            help=f"{ui.OBSERVED} · NHTSA recall campaigns. Not checked: never looked up, unknown rather than zero"),
         ui.COL_OUTLOOK: st.column_config.TextColumn(
             width=190, help=f"{ui.MODEL} · how often this make's model-years in this tier got a new recall "
                             "within 12 months, out of 10. Not a safety rating"),

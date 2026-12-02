@@ -1,3 +1,4 @@
+![AutoAtlas: compare cars on what happens after you buy](docs/images/autoatlas-banner.png)
 
 # AutoAtlas
 ### Automotive Comparison and Ownership Cost Analytics Platform
@@ -12,6 +13,8 @@
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
 
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Dashboard](#dashboard) · [Recall Radar](#recall-radar) · [Data sources](#data-sources) · [Testing](#testing)
+
 ## Project Overview
 
 AutoAtlas is a data engineering project that integrates automotive information from multiple public sources to support vehicle comparisons.
@@ -19,6 +22,58 @@ AutoAtlas is a data engineering project that integrates automotive information f
 The platform is designed to help users compare vehicles based on fuel efficiency, estimated annual fuel expenses, and historical safety recalls.
 
 This repository contains a modular Python data pipeline that ingests, transforms, validates, and prepares automotive datasets for PostgreSQL and downstream analytics.
+
+## Quick start
+
+You need only Docker. From the repository root:
+
+    docker compose up --build -d     # or: make docker-up
+
+Then open http://localhost:8501. The first start builds the image and takes a few minutes. "Run Everything with Docker" below has the details.
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph SOURCES["Public data sources"]
+        EPA["EPA Fuel Economy<br/>bulk CSV"]
+        NHTSA["NHTSA<br/>recalls API, recall file,<br/>complaints"]
+        EIA["EIA<br/>weekly gas prices"]
+    end
+
+    subgraph PIPELINE["Ingest and clean (Python, Polars)"]
+        INGEST["ingest_* modules"] --> CLEAN["transform, mapping,<br/>merge_recalls"] --> FILES[("data/processed<br/>cleaned CSV files")]
+    end
+
+    PREFECT{{"Prefect flow"}}
+    DB[("PostgreSQL 16<br/>autoatlas schema")]
+    ML["Recall Radar (scikit-learn)<br/>features, train, score"]
+    DASH["Streamlit dashboard"]
+
+    EPA --> INGEST
+    NHTSA --> INGEST
+    EIA --> INGEST
+    FILES -->|load_postgres, load_complaints| DB
+    FILES -->|features| ML
+    ML -->|recall_risk_scores| DB
+    DB -->|compare_vehicles| DASH
+    ML -.->|track record, reasons| DASH
+    PREFECT -.runs.-> PIPELINE
+    PREFECT -.runs.-> DB
+    PREFECT -.runs.-> ML
+```
+
+The Prefect flow runs each step in order: download and clean, check, load into PostgreSQL, then Recall Radar. The dashboard reads the database and Recall Radar's track-record files. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has the full system diagram and the steps of the Prefect flow.
+
+## Project structure
+
+    src/         download, clean, check and load scripts, and the Prefect flow (flow.py)
+    src/ml/      Recall Radar: features, training, scoring and stress tests
+    dashboard/   the Streamlit app: pages in views/, every SQL query in queries.py
+    sql/         the PostgreSQL schema, views, query functions and validation checks
+    tests/       Pytest tests and the SQL tests (run_tests.sh)
+    docs/        the architecture, the Recall Radar model card and results, the dashboard plan
+    data/        cleaned CSV files (processed/), Recall Radar features and scores (ml/), name aliases (reference/)
 
 ## Data Sources
 
@@ -33,6 +88,14 @@ This repository contains a modular Python data pipeline that ingests, transforms
 3. **U.S. Energy Information Administration (EIA)**
    - Source: https://www.eia.gov/petroleum/gasdiesel/
    - Weekly regional gasoline prices for regular and premium fuel.
+
+4. **NHTSA bulk recall file**
+   - Source: https://static.nhtsa.gov/odi/ffdd/rcl/FLAT_RCL_POST_2010.zip
+   - NHTSA's complete recall file. The database and Recall Radar take recalls from it (`recalls_flat.csv`).
+
+5. **NHTSA complaints API**
+   - Source: https://api.nhtsa.gov/complaints/complaintsByVehicle
+   - Owner complaints for each make, model and year (`complaints_clean.csv`).
 
 ## Technology Stack
 
@@ -61,6 +124,11 @@ The ingestion and transformation pipeline consists of the following modules:
 - `ingest_eia.py`: Downloads and cleans gasoline prices.
 - `validate_handoff.py`: Validates datasets and produces matching audit files.
 - `pipeline.py`: Runs the complete workflow.
+- `ingest_nhtsa_recalls_flat.py`: Downloads NHTSA's complete recall file and keeps the recalls for our cars.
+- `ingest_nhtsa_complaints.py`: Downloads NHTSA owner complaints for every model in the NHTSA catalog.
+- `load_complaints.py`: Loads `complaints_clean.csv` into the database.
+- `flow.py`: Runs the whole pipeline as a Prefect flow (the steps are listed in `flow_steps.py`).
+- `ml/`: Recall Radar. `data.py` links recalls and complaints to cars, `features.py` builds one row per car per quarter, `train.py` trains and tests the model, `score.py` scores every car, and `stress_tests.py` checks the model on the real data.
 
 ## Setup Instructions
 
@@ -127,7 +195,7 @@ Settings are optional. To change the database password or a port, copy `.env.exa
 
 ## Processed Datasets
 
-The pipeline generates three primary datasets in `data/processed/`.
+The pipeline generates these datasets in `data/processed/`. The database and the dashboard take recalls from `recalls_flat.csv` and complaints from `complaints_clean.csv`; `recalls_clean.csv` is the earlier per-model lookup, kept for the matching audit.
 
 ### vehicles_clean.csv
 
@@ -166,6 +234,35 @@ Key columns:
 - source: Pilot or expanded ingestion source
 
 Current output: 600 campaign-model-year records.
+
+### recalls_flat.csv
+
+NHTSA's complete recall file for the seven makes, the recall source for the database and Recall Radar.
+
+Key columns:
+- campaign_number: NHTSA recall campaign identifier
+- make, model, year: the vehicle as NHTSA names it
+- component: Affected vehicle component
+- report_date: Recall report date
+- vehicles_affected: Number of vehicles NHTSA lists for the campaign
+- influenced_by: Who started the recall (the manufacturer or NHTSA)
+- summary, consequence, remedy: Recall description, safety consequence and fix
+
+Current output: 5,606 campaign-model-year rows from 748 campaigns, reported March 27, 2019 to November 12, 2026.
+
+### complaints_clean.csv
+
+NHTSA owner complaints, the complaint source for the database and the dashboard.
+
+Key columns:
+- odi_number: NHTSA complaint identifier
+- make, model, year: the vehicle as NHTSA names it
+- component: The part the owner named
+- received_date: When NHTSA received the complaint
+- incident_date: When the problem happened
+- crash, fire, injuries, deaths: What the owner reported
+
+Current output: 43,964 complaint-component rows from 30,370 complaints, received June 30, 2019 to November 24, 2026.
 
 ### gas_prices_clean.csv
 
@@ -231,6 +328,36 @@ Without `make`, set `DATABASE_URL` and run `python -m src.flow --mode local` (or
 To watch runs in the Prefect dashboard, run `prefect server start` in a second terminal and open http://127.0.0.1:4200.
 
 The flow never runs `sql/00_reset.sql`, which deletes all data.
+
+## Dashboard
+
+The Streamlit dashboard (`dashboard/`) compares cars from model years 2020–2025 on what happens after you buy: what each car costs to drive where you live, its recall history, and its Recall outlook (how likely a new recall is in the next 12 months). Every number comes from the database when the page loads.
+
+- **Home:** search for up to four cars, or start from a popular comparison.
+- **Compare:** 2–4 cars side by side on cost to drive, recall history, owner complaints and Recall outlook.
+- **Car profile:** one car in depth, with every trim, recall and complaint.
+- **Browse cars:** all 559 cars in one table, with filters and sorting.
+- **Fuel costs:** weekly EIA gas prices for your region against the U.S. average.
+- **About the data:** how fresh each source is, how much is covered and how the Recall outlook works.
+
+To open it, run `docker compose up --build -d` and go to http://localhost:8501. Without Docker, load the database and run `streamlit run dashboard/app.py` from the repository root. [`dashboard/README.md`](dashboard/README.md) explains each page, and [`DESIGN.md`](DESIGN.md) holds the colors, type, components and wording rules.
+
+![Home: the 2021 Toyota RAV4 with its fuel cost, recalls and Recall outlook, and the 5-year fuel cost of the 2021 BMW X3 against the RAV4](dashboard/screenshots/home.png)
+
+![Compare: the 2021 Toyota RAV4, Honda CR-V and BMW X3 with their 5-year fuel cost](dashboard/screenshots/compare.png)
+
+## Recall Radar
+
+Recall Radar is our model behind the Recall outlook. For each car it predicts whether the car will get a new recall within 12 months. The dashboard shows the result as a tier set among all cars: Higher (top 15%), Middle (next 35%) or Lower (the other 50%), each with its track record.
+
+- **Inputs:** six timing inputs, such as the car's age, its recalls in the last 12 months and the months since its last recall. We tested owner complaints as inputs too; they lowered the 2025 exam's ROC AUC by 0.031 (95% interval −0.060 to −0.002), so we left them out.
+- **Data:** 9,058 training rows (one car on one quarterly date) from July 2019 to October 2025, 4,079 of them with a recall within 12 months, built from the 544 of NHTSA's 748 campaigns that link to an EPA car.
+- **Choosing the model:** we tuned on 2021–2023. A gradient-boosting model scored 0.002 higher average precision there, with a bootstrap interval of −0.015 to +0.020, so we kept the simpler logistic regression.
+- **Testing:** 2025 was held back as the final exam. We also backtested every year from 2021 to 2025 (ROC AUC 0.634 to 0.721) and ran stress tests: across 50 retrainings on resampled data, 92% of cars kept their tier at least 90% of the time.
+
+On the 2025 exam the model scored average precision 0.584 and ROC AUC 0.667, close to the simple rule "newest recall or launch" (0.605 and 0.662) and above random guessing (about 0.461). Over 2021–2025, 59% to 78% of Higher cars got a recall within 12 months against 18% to 40% of Lower cars, but in 2025 Higher and Middle were level (59.1% and 59.2%), and the tiers work much better for some makes than for others.
+
+The model card, [`docs/recall_radar_model_card.md`](docs/recall_radar_model_card.md), has every table, the limits and how to rerun it.
 
 ## Data Quality and Limitations
 

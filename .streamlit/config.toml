@@ -5,16 +5,19 @@ base = "light"
 primaryColor = "#0F4C5C"              # accent: actions and selection only
 backgroundColor = "#F6F5F1"           # canvas (warm off-white)
 secondaryBackgroundColor = "#FFFFFF"  # surface
-textColor = "#111827"
+textColor = "#1C1917"               # INK (warm)
 borderColor = "#E6E3DC"               # hairlines
 linkColor = "#0F4C5C"
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
 headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+# Monospace for the drawing's data labels only (components.MONO).
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=swap"
 headingFontSizes = ["28px", "20px", "16px", "14px", "12px", "12px"]
 headingFontWeights = [600, 600, 600, 600, 600, 600]
 baseFontSize = 14
 baseRadius = "small"
 paddingTop = "1rem"                   # the Home band sits right under the top navigation
+paddingBottom = "2rem"                # no extra blank space under the footer
 chartCategoricalColors = ["#0072B2", "#E69F00", "#CC79A7", "#56B4E9"]
 
 [theme.sidebar]
