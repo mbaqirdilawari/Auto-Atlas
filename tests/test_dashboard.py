@@ -1095,3 +1095,13 @@ def test_the_car_name_is_the_profile_link():
     assert link.startswith("car?region=NUS&miles=15000&car=BMW%7CX3%7C2021&profile=TOYOTA%7CRAV4%7C2021")
     # LinkColumn shows what the display_text regex captures: the car's name
     assert re.search(ui.PROFILE_LINK_TEXT, link).group(1) == "2021 Toyota RAV4"
+
+
+
+def test_about_page_sentences_say_all_when_it_is_true():
+    assert ui.recalls_checked_caption(559, 559) == "Every car's recalls were checked."
+    assert ui.recalls_checked_caption(560, 246) == "314 cars show recalls as Not checked."
+    assert ui.outlook_coverage_sentence(559, 559, []) == "All 559 cars have a Recall outlook."
+    assert ui.outlook_coverage_sentence(560, 559, ["2021 Audi A3"]) == (
+        "560 cars (559 with a Recall outlook). Not scored: the 2021 Audi A3.")
+    assert ui.outlook_coverage_sentence(560, 550, ["x"] * 10).endswith("Not scored: 10 cars.")

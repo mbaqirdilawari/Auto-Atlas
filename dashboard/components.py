@@ -1138,6 +1138,26 @@ def why_popover(reasons, history_place, recalls_not_checked=False):
             st.caption(caption)
 
 
+def recalls_checked_caption(total, checked):
+    """About the data: 'Every car's recalls were checked.' when it's true."""
+    if checked >= total:
+        return "Every car's recalls were checked."
+    return f"{total - checked:,} cars show recalls as Not checked."
+
+
+def outlook_coverage_sentence(total, scored, unscored_names):
+    """About the data: 'All 559 cars have a Recall outlook.' when it's true,
+    else the counts and which cars weren't scored."""
+    if scored >= total and not unscored_names:
+        return f"All {total:,} cars have a Recall outlook."
+    text = f"{total:,} cars ({scored:,} with a Recall outlook)."
+    if 0 < len(unscored_names) <= 3:
+        text += f" Not scored: the {', the '.join(unscored_names)}."
+    elif unscored_names:
+        text += f" Not scored: {len(unscored_names)} cars."
+    return text
+
+
 def recall_coverage_sentence(cov):
     """About the data: what the loaded recall data covers, computed from it."""
     cars, checked = int(cov["cars"]), int(cov["cars_checked"])
@@ -1331,6 +1351,9 @@ def identity_css():
 [class*="st-key-band_"] [class*="st-key-carcard_"] .aa-small {{ color: {INK_2}; }}
 [class*="st-key-band_"] [class*="st-key-carcard_"] button {{ color: {INK}; }}
 [class*="st-key-band_"] [class*="st-key-carcard_"] {{ color: {INK}; }}
+/* Shown only on phones, e.g. the Fuel costs key that replaces the hidden end labels. */
+.aa-phone-only {{ display: none; }}
+@media (max-width: 640px) {{ .aa-phone-only {{ display: block; }} }}
 .aa-mono {{ font-family: {MONO}; font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em;
   text-transform: uppercase; color: {INK_2}; }}
 .aa-score-row {{ border-top: 1px solid {HAIRLINE}; padding: 8px 0 6px; margin-top: 8px; }}

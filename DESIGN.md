@@ -208,9 +208,8 @@ the fuel gap, each recall count, each report count, each tier word.
   1px white ring, same-month dots offset), a 1.5px hairline rule; Not checked is a dashed
   `MUTED` line with "Not checked" written on it.
 - **Fuel costs:** regular in `INK`, premium in `PREMIUM_LINE`; your region solid, the U.S.
-  average dashed.
-
-**Hover and focus**
+  average dashed. No legend: end labels name every line. On a phone the end labels are
+  hidden, so a one-line key (`.aa-phone-only`) under the chart names them instead.
 - Hover: only the two band button styles above change color; everything else uses
   Streamlit's own hover.
 - Focus: Streamlit's focus ring, drawn in the theme's `primaryColor` `#0F4C5C`. We never

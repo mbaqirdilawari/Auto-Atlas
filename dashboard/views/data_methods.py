@@ -90,7 +90,7 @@ total = int(cover["vehicles"])
 m1, m2, m3 = st.columns(3)
 m1.metric("Cars with a recall lookup", f"{int(cover['recalls_checked']):,} of {total:,}",
           help="The others show recalls as Not checked, never as zero.")
-m1.caption(f"{total - int(cover['recalls_checked']):,} cars show recalls as Not checked.")
+m1.caption(ui.recalls_checked_caption(total, int(cover["recalls_checked"])))
 if complaints_checked is not None:
     m2.metric("Cars with complaints downloaded", f"{complaints_checked:,} of {total:,}")
     m2.caption(f"{total - complaints_checked:,} cars show complaints as Not checked.")
@@ -122,9 +122,7 @@ except (FileNotFoundError, KeyError):  # missing, or from another scoring run
 if scored is not None:
     unscored = [ui.car_name(r.make, r.model, r.model_year) for r in vehicles.itertuples()
                 if r.vehicle_id not in set(notes.vehicle_id)]
-    st.write(f"{total:,} cars ({scored:,} with a Recall outlook)."
-             + (f" Not scored: the {', the '.join(unscored)}." if 0 < len(unscored) <= 3 else
-                (f" Not scored: {len(unscored)} cars." if unscored else "")))
+    st.write(ui.outlook_coverage_sentence(total, scored, unscored))
 st.markdown(f"""
 The Recall outlook puts each car in one of three tiers by how likely it is to get a new recall in the
 next 12 months, **compared with other cars on the same date**. It is a model estimate, not a safety

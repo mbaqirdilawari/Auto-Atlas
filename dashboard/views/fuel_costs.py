@@ -54,10 +54,12 @@ else:
     data["series"] = data.fuel + ", " + data.area
     ends = data[data.week_date == data.week_date.max()].assign(
         label=lambda d: d.fuel + " · " + d.area + " $" + d.price_usd_per_gal.map("{:.2f}".format))
+    # No legend: the end labels name every line. On a phone, where they are hidden,
+    # a one-line key under the chart does it instead.
     color = alt.Color("fuel:N", scale=alt.Scale(domain=["Regular", "Premium"], range=[ui.INK, ui.PREMIUM_LINE]),
-                      legend=alt.Legend(title=None, orient="top"))
+                      legend=None)
     dash = alt.StrokeDash("area:N", scale=alt.Scale(domain=[region_text, "U.S. average"], range=[[1, 0], [5, 4]]),
-                          legend=alt.Legend(title=None, orient="top") if region != "NUS" else None)
+                          legend=None)
     lines = alt.Chart(data).mark_line(strokeWidth=2).encode(
         x=alt.X("week_date:T", title=None, axis=alt.Axis(format="%b %Y", grid=False, labelOverlap=True,
                                                          labelSeparation=8)),
@@ -68,8 +70,8 @@ else:
                  alt.Tooltip("series:N", title="Price"),
                  alt.Tooltip("price_usd_per_gal:Q", title="$ a gallon", format="$.3f")])
     # End labels need 220px on the right. On a narrow screen (a phone) that would
-    # crush the plot, so there the margin and the labels go; the legend and the
-    # tooltips still say which line is which.
+    # crush the plot, so there the margin and the labels go; the phone key below and
+    # the tooltips say which line is which.
     wide = "containerSize()[0] >= 600"
     # (Hidden text still counts toward the chart's layout, so it is also cut to 1px.)
     end_labels = alt.Chart(ends).mark_text(align="left", dx=6, fontSize=12, color=ui.INK_2,
@@ -79,7 +81,9 @@ else:
     st.altair_chart(alt.layer(lines, end_labels).properties(
         height=300, padding=alt.ExprRef(f"{{'left': 5, 'top': 5, 'bottom': 5, 'right': {wide} ? 220 : 8}}")),
         use_container_width=True)
-    st.html(f'<div class="aa-small">{ui.OBSERVED} · EIA weekly retail prices, to the week of {ui.fmt_date(last_week)}'
+    st.html('<div class="aa-small aa-phone-only">Dark line: regular. Gray line: premium.'
+            + ("" if region == "NUS" else f" Solid: {ui.esc(region_text)}. Dashed: the U.S. average.") + "</div>"
+            f'<div class="aa-small">{ui.OBSERVED} · EIA weekly retail prices, to the week of {ui.fmt_date(last_week)}'
             + ("" if region == "NUS" else ". Dashed: the U.S. average") + "</div>")
 
 # --- your shortlist ---------------------------------------------------------------------------
