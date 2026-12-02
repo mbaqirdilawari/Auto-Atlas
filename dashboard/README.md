@@ -64,9 +64,10 @@ is. Every number comes from the database.
 - **Export to CSV** saves the numbers as shown. The page address keeps the cars, trims,
   region, miles and gas change, so a copied link reopens the same comparison.
 
-**Browse cars.** Every car in one table, with a search box, filters (make, year, body
-type, hybrid, fuel) and a Sort control that keeps unknown values last. Tick a row to add
-the car to your shortlist; "Open ↗" opens its profile.
+**Browse cars.** Every car in one table. One band above it holds the search box, filters
+(make, year, body type, hybrid, fuel), a Sort control that keeps unknown values last, and the
+car count. Tick a row to add the car to your shortlist; click a car's name to open its
+profile.
 
 **Car profile.** One car in depth: its notes (fuel, recalls, the part owners name most,
 outlook), then tabs for an overview, every trim with its fuel cost, the recall timeline

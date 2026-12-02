@@ -380,6 +380,18 @@ def explore_display(df):
     return out
 
 
+# Browse cars: the car name links to its profile. The name rides in the link's
+# fragment and LinkColumn shows it (display_text is a regex on the link).
+PROFILE_LINK_TEXT = r"#(.+)$"
+
+
+def profile_link(vehicle_id, name, link_state):
+    """'car?region=NUS&miles=15000&profile=TOYOTA%7CRAV4%7C2021#2021 Toyota RAV4'."""
+    from urllib.parse import urlencode
+
+    return f"car?{urlencode(link_state | {'profile': vehicle_id}, doseq=True)}#{name}"
+
+
 def filter_cars(df, makes=(), years=(), bodies=(), hybrid_only=False, fuel=FUEL_ANY, text=""):
     """Empty filter lists mean "all". text matches the make and model (any case)."""
     keep = pd.Series(True, index=df.index)
@@ -1332,6 +1344,9 @@ def identity_css():
 [class*="st-key-addcard_"] button {{ background: transparent; border: none; color: {MINT}; font-weight: 600;
   font-size: 15px; }}
 [class*="st-key-addcard_"] button:hover {{ color: #7BD6B7; background: rgba(255,255,255,0.05); }}
+/* Browse cars: filters, sort and the car count in one white band above the table. */
+[class*="st-key-filterband_"] {{ background: {SURFACE}; border: 1px solid {HAIRLINE}; border-radius: 6px;
+  padding: 12px 16px 8px; gap: 4px; }}
 /* Compare: each section in a white card, like Home's tiles. */
 [class*="st-key-sectioncard_"] {{ background: {SURFACE}; border: 1px solid {HAIRLINE}; border-radius: 6px;
   padding: 18px 22px 16px; margin-top: 34px; }}  /* + Streamlit's 14px gap = 48px */

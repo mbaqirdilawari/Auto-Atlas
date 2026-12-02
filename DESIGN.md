@@ -185,7 +185,10 @@ the fuel gap, each recall count, each report count, each tier word.
 - Wide tables sit in a horizontally scrolling wrapper with a minimum width (the recall list
   700px, Fuel costs 560px), so numbers never break mid-digit.
 - Browse cars uses `st.dataframe`: unknown values read "Not checked" / "No estimate" in
-  `INK_2`, the Sort control keeps them last, and "Open ↗" is a link column.
+  `INK_2`, the Sort control keeps them last, and the car name itself links to its profile
+  (`LinkColumn`, the name carried in the link's fragment, `PROFILE_LINK_TEXT`). Above the table,
+  one white **filter band** (keyed `filterband_*`): search, make, year, body type and More
+  filters on the left, Sort by and Order on the right, the car count under them.
 
 **Charts** (Altair, theme `autoatlas`)
 - Background `#FFFFFF`, Inter, no view border. Axis and legend labels 12px `INK_2`;

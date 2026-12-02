@@ -1085,3 +1085,13 @@ def test_outlook_card_can_leave_the_make_note_for_after_the_why_button():
     assert ui.outlook_make_note("HONDA", "Medium", by_make) == "Honda note"
     assert ui.outlook_make_note("BMW", "Medium", by_make) is None
     assert "aa-make-note" in ui.make_note_html("Honda note") and ui.make_note_html(None) == ""
+
+
+def test_the_car_name_is_the_profile_link():
+    import re
+
+    link = ui.profile_link("TOYOTA|RAV4|2021", "2021 Toyota RAV4",
+                           {"region": "NUS", "miles": 15000, "car": ["BMW|X3|2021"]})
+    assert link.startswith("car?region=NUS&miles=15000&car=BMW%7CX3%7C2021&profile=TOYOTA%7CRAV4%7C2021")
+    # LinkColumn shows what the display_text regex captures: the car's name
+    assert re.search(ui.PROFILE_LINK_TEXT, link).group(1) == "2021 Toyota RAV4"
