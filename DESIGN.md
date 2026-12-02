@@ -142,6 +142,12 @@ color, name, body type, trim; three rows under hairlines with mono uppercase lab
 RECALLS (18/600, or "Not checked"); RECALL OUTLOOK (ten 10px dots and the tier word; muted
 with "· Not separated"). "Change trim", Profile and Remove at the bottom.
 
+**Add-a-car card** (keyed `addcard_*`, Compare band): fills the next empty scoreboard slot
+while there are fewer than 4 cars. Same size as the car cards (the container stretches to
+the row), 1.5px dashed `BAND_LINE` border, radius 6px, "+ Add a car" in `MINT` 15/600. It
+opens the same car search as the "+ Add a car" pill, which stays. On a phone, where the
+cards stack, it is 120px tall.
+
 **Section card** (keyed `sectioncard_*`, Compare): white, hairline border, radius 6px,
 padding 18px 22px 16px, 48px apart; a mono label with icon (`.aa-card-label`, 11px), an (i)
 popover where needed, the answer sentence, the visual, the provenance line.

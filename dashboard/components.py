@@ -1325,6 +1325,13 @@ def identity_css():
 .aa-score-big {{ font-size: 26px; font-weight: 600; line-height: 1.2; color: {INK}; font-variant-numeric: tabular-nums; }}
 .aa-score-mid {{ font-size: 18px; font-weight: 600; color: {INK}; font-variant-numeric: tabular-nums; }}
 .aa-make-note {{ color: {MUTED}; margin-top: 8px; }}
+/* Compare: the dashed "+ Add a car" card in the next empty scoreboard slot. */
+/* Same height as the car cards: the container stretches to the row (height="stretch"). */
+[class*="st-key-addcard_"] {{ border: 1.5px dashed {BAND_LINE}; border-radius: 6px; justify-content: center;
+  min-height: 120px; }}
+[class*="st-key-addcard_"] button {{ background: transparent; border: none; color: {MINT}; font-weight: 600;
+  font-size: 15px; }}
+[class*="st-key-addcard_"] button:hover {{ color: #7BD6B7; background: rgba(255,255,255,0.05); }}
 /* Compare: each section in a white card, like Home's tiles. */
 [class*="st-key-sectioncard_"] {{ background: {SURFACE}; border: 1px solid {HAIRLINE}; border-radius: 6px;
   padding: 18px 22px 16px; margin-top: 34px; }}  /* + Streamlit's 14px gap = 48px */

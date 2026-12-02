@@ -52,10 +52,12 @@ def car_tag(vid):
             f'<span class="aa-swatch" style="background:{colors[vid]}"></span>{ui.esc(names[vid])}</div>')
 
 
-def car_columns():
-    """The same columns in every section, so each car's numbers sit under its card."""
+def car_columns(with_spare=False):
+    """The same columns in every section, so each car's numbers sit under its card.
+    with_spare=True also returns the next empty column (None with 4 cars)."""
     cols = st.columns(n + (1 if n < ui.MAX_SHORTLIST else 0), gap="medium")
-    return cols[:n]
+    spare = cols[n] if n < ui.MAX_SHORTLIST else None
+    return (cols[:n], spare) if with_spare else cols[:n]
 
 
 # --- the data, once ------------------------------------------------------------------
@@ -152,11 +154,18 @@ def remove_car(vid):
     ss.trims.pop(vid, None)
 
 
-def add_car():
-    vid = ss.get("cmp_add")
+def add_car(widget="cmp_add"):
+    """Add the car picked in the pill's or the dashed card's search."""
+    vid = ss.get(widget)
     if vid and vid not in ss.shortlist and len(ss.shortlist) < ui.MAX_SHORTLIST:
         ss.shortlist = list(ss.shortlist) + [vid]
-    ss.cmp_add = None
+    ss[widget] = None
+
+
+def add_car_search(widget):
+    """The add-a-car search, the same in the pill and in the dashed card."""
+    st.selectbox("Add a car", [v for v in labels if v not in ids], index=None, key=widget,
+                 format_func=labels.get, on_change=add_car, args=(widget,), placeholder="Search a car")
 
 
 def open_profile(vid):
@@ -199,10 +208,14 @@ with st.container(key="band_compare"):
             st.caption(fuel_price_line(trims_all, gas))
         if n < ui.MAX_SHORTLIST:
             with st.container(key="mint_cmpadd", width="content"), st.popover("+ Add a car"):
-                st.selectbox("Add a car", [v for v in labels if v not in ids], index=None, key="cmp_add",
-                             format_func=labels.get, on_change=add_car, placeholder="Search a car")
+                add_car_search("cmp_add")
 
-    for i, (col, vid) in enumerate(zip(car_columns(), ids)):
+    card_cols, spare_col = car_columns(with_spare=True)
+    if spare_col is not None:  # the next empty slot: a dashed card that opens the same search
+        with spare_col, st.container(key="addcard_cmp", height="stretch"):
+            with st.popover("+ Add a car", width="stretch"):
+                add_car_search("cmp_add_card")
+    for i, (col, vid) in enumerate(zip(card_cols, ids)):
         body, icon = ui.body_type(classes.get(vid))
         n_trims_all = len(trim_names[vid])
         if not n_trims_all:
