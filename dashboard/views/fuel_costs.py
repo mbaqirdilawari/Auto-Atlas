@@ -54,7 +54,7 @@ else:
     data["series"] = data.fuel + ", " + data.area
     ends = data[data.week_date == data.week_date.max()].assign(
         label=lambda d: d.fuel + " · " + d.area + " $" + d.price_usd_per_gal.map("{:.2f}".format))
-    color = alt.Color("fuel:N", scale=alt.Scale(domain=["Regular", "Premium"], range=[ui.INK, "#8A94A6"]),
+    color = alt.Color("fuel:N", scale=alt.Scale(domain=["Regular", "Premium"], range=[ui.INK, ui.PREMIUM_LINE]),
                       legend=alt.Legend(title=None, orient="top"))
     dash = alt.StrokeDash("area:N", scale=alt.Scale(domain=[region_text, "U.S. average"], range=[[1, 0], [5, 4]]),
                           legend=alt.Legend(title=None, orient="top") if region != "NUS" else None)

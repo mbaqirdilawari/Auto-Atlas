@@ -367,7 +367,7 @@ year · average of each car's trims unless you pick one · not a forecast".
 - **The dots:**
   - ten circles, 14px each
   - the first `in_ten(share)` filled with ink
-  - the rest hollow (1.5px #9CA3AF border)
+  - the rest hollow (1.5px #A8A29E border)
 - **Not separated:** every dot is muted grey.
 - **Which share:**
   - `make_tier_recalled` for the car's make and tier

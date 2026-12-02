@@ -27,17 +27,20 @@ commit that introduces it.
 |---|---|---|
 | `CANVAS` | `#F6F5F1` | Page background (warm off-white); sticky table headers |
 | `SURFACE` | `#FFFFFF` | Cards, inputs, chart background |
-| `INK` | `#111827` | Body text, numbers, filled outlook dots |
-| `INK_2` | `#4B5563` | Secondary text: section labels, small print, axis labels |
+| `INK` | `#1C1917` | Body text, numbers, filled outlook dots. Warm (stone) near-black: 16.0:1 on the canvas, 17.5:1 on white |
+| `INK_2` | `#57534E` | Secondary text: section labels, small print, axis labels. Warm gray: 7.0:1 on the canvas, 7.6:1 on white |
 | `HAIRLINE` | `#E6E3DC` | Borders, dividers, gridlines |
 | `ACCENT` | `#0F4C5C` | Primary buttons, links, selection, the teal band |
 | `MINT` | `#5DCAA5` | The primary button and note dots on the teal band only |
 | `MINT_INK` | `#04342C` | Text on mint |
 | Mint hover | `#7BD6B7` | Mint button on hover |
-| `MUTED` | `#9CA3AF` | Hollow outlook dots, "not separated" tiers, dashed Not-checked lines |
+| `MUTED` | `#A8A29E` | Hollow outlook dots, "not separated" tiers, dashed Not-checked lines. 2.3:1 on the canvas: never for text |
+| `PREMIUM_LINE` | `#948E89` | Fuel costs: the premium-gas line (3.2:1 on white) |
 | `BAND_CARD` | `#165A6B` | Note cards on the teal band (a slightly lighter teal) |
 | `BAND_LINE` | `rgba(255,255,255,0.28)` | Hairline borders on the teal band |
 | Logo green | `#1D9E75` | The logo's dashes only. Never in the UI (fails contrast on white) |
+
+**Neutrals are warm** (stone), to match the warm canvas: no cool, bluish grays anywhere. The ratios above are WCAG contrast, computed from the hex values.
 
 **On the teal band:** text is `#FFFFFF`; secondary text uses white at 72–82% opacity
 (`rgba(255,255,255,0.72)` to `0.82`); chip borders are white at 45%; contour lines are white
@@ -175,7 +178,7 @@ note stays in the footer only.
 - **Recall timeline:** one row per car (about 48px each), a dot per campaign (`size=80`,
   1px white ring, same-month dots offset), a 1.5px hairline rule; Not checked is a dashed
   `MUTED` line with "Not checked" written on it.
-- **Fuel costs:** regular in `INK`, premium in `#8A94A6`; your region solid, the U.S.
+- **Fuel costs:** regular in `INK`, premium in `PREMIUM_LINE`; your region solid, the U.S.
   average dashed.
 
 **Hover and focus**

@@ -22,13 +22,14 @@ from src.ml.train import make_display_name
 # --- design tokens (docs/dashboard_plan.md, "Look") ------------------------
 CANVAS = "#F6F5F1"   # warm off-white (Visual identity, point 1)
 SURFACE = "#FFFFFF"
-INK = "#111827"
-INK_2 = "#4B5563"
+INK = "#1C1917"     # warm near-black (stone), to match the warm canvas
+INK_2 = "#57534E"   # warm secondary text
 HAIRLINE = "#E6E3DC"
 ACCENT = "#0F4C5C"   # also the teal of the Home and Car profile bands
 MINT = "#5DCAA5"     # buttons and note dots on the teal band
 MINT_INK = "#04342C" # text on MINT
-MUTED = "#9CA3AF"
+MUTED = "#A8A29E"   # warm gray for hollow dots and dashed lines (not text)
+PREMIUM_LINE = "#948E89"  # Fuel costs: the premium-gas line (3.24:1 on white)
 BAND_CARD = "#165A6B"  # note cards on the teal band: a slightly lighter teal
 BAND_LINE = "rgba(255,255,255,0.28)"  # hairlines on the teal band
 # Monospace, for the drawing's data labels only. Loaded by the theme's codeFont
