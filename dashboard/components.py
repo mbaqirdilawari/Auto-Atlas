@@ -585,8 +585,9 @@ def fuel_answer(totals, years=YEARS_HEADLINE):
         else:
             sentence = (f"Over {years} years, the {high} costs about ${round_to_100(gap):,} more to fuel "
                         f"than the {low}.")
-            if len(known) > 2:
-                sentence += " The others fall in between."
+            middle = [car for car in known if car not in (high, low)]
+            if middle:
+                sentence += f" The {and_list(middle, article='the ')} fall{'s' if len(middle) == 1 else ''} in between."
     for car in missing:
         sentence += f" The {car} has no EPA fuel data, so it isn't included."
     return sentence
@@ -903,18 +904,15 @@ def home_eyebrow(vehicles):
 def recall_answer(cars):
     """cars: [(name, recall count, checked)] in shortlist order. Database counts
     only; "hasn't been checked yet" for not checked; never a guess."""
-    clauses, first_count = [], True
+    clauses = []
     for name, count, checked in cars:
         if not checked:
             continue
         count = 0 if is_missing(count) else int(count)
         if count == 0:
             clauses.append(f"no recalls were found for the {name}")
-        elif first_count:
-            clauses.append(f"the {name} has had {count} recall{'s' if count != 1 else ''}")
-            first_count = False
         else:
-            clauses.append(f"the {name} has had {count}")
+            clauses.append(f"the {name} has had {count} recall{'s' if count != 1 else ''}")
     parts = []
     if clauses:
         joined = clauses[0] if len(clauses) == 1 else ", ".join(clauses[:-1]) + " and " + clauses[-1]
@@ -1073,14 +1071,14 @@ def outlook_card_html(make, level, by_make, backtest):
     share = outlook_share(level, m.make_tier_recalled.iloc[0] if len(m) else None,
                           m.make_recalled.iloc[0] if len(m) else None, status)
     muted = status == "not_separated"
-    card = f'<div style="margin-bottom:8px">{html.escape(note)}</div>' if muted and note else ""
-    card += (f"<div>{ten_dots_html(share, muted=muted)}</div>"
-             f'<div style="font-size:16px;font-weight:600;margin-top:6px;color:{MUTED if muted else INK}">'
-             f"{html.escape(TIERS[level][1])} outlook</div>"
-             f'<div class="aa-small" style="margin-top:4px">'
-             f"{html.escape(outlook_sentence(make, level, share, status, backtest))}</div>")
-    if note and not muted:
-        card += f'<div class="aa-small" style="margin-top:6px">{html.escape(note)}</div>'
+    # The same order for every car (dots, tier word, sentence, make note), so the dots line up.
+    card = (f"<div>{ten_dots_html(share, muted=muted)}</div>"
+            f'<div style="font-size:16px;font-weight:600;margin-top:6px;color:{MUTED if muted else INK}">'
+            f"{html.escape(TIERS[level][1])} outlook</div>"
+            f'<div class="aa-small" style="margin-top:4px">'
+            f"{html.escape(outlook_sentence(make, level, share, status, backtest))}</div>")
+    if note:
+        card += f'<div class="aa-small aa-make-note">{html.escape(note)}</div>'
     return card
 
 
@@ -1266,6 +1264,11 @@ def identity_css():
 [class*="st-key-band_"] [class*="st-key-chips_"] button {{
   background: transparent; color: #FFFFFF; border: 1px solid rgba(255,255,255,0.45); border-radius: 999px; }}
 [class*="st-key-band_"] [class*="st-key-chips_"] button:hover {{ border-color: #FFFFFF; color: #FFFFFF; }}
+/* A mint pill inside a row of chips ("+ Add a car" on Compare) stays mint. */
+[class*="st-key-band_"] [class*="st-key-chips_"] [class*="st-key-mint_"] button {{
+  background: {MINT}; color: {MINT_INK}; border-color: {MINT}; font-weight: 600; }}
+[class*="st-key-band_"] [class*="st-key-chips_"] [class*="st-key-mint_"] button:hover {{
+  background: #7BD6B7; border-color: #7BD6B7; color: {MINT_INK}; }}
 /* White controls on the band (the "Your driving" popover) keep dark text. */
 [class*="st-key-band_"] [class*="st-key-onwhite_"] button {{ color: {INK}; background: {SURFACE}; }}
 /* The SUV drawing: an SVG image with HTML note cards on top. */
@@ -1298,6 +1301,23 @@ def identity_css():
 /* Home: the search bar on the band (white, icon, field and the Compare button in one row). */
 [class*="st-key-searchbar_"] {{ background: {SURFACE}; border-radius: 8px; padding: 4px 4px 4px 12px; gap: 8px; }}
 [class*="st-key-searchbar_"] .aa-icon {{ color: {INK_2}; font-size: 20px; }}
+/* Compare: a compact band, the setting pills and the scoreboard cards on it. */
+.st-key-band_compare {{ padding-top: 24px; padding-bottom: 28px; }}
+[class*="st-key-band_"] [class*="st-key-carcard_"] .aa-small {{ color: {INK_2}; }}
+[class*="st-key-band_"] [class*="st-key-carcard_"] button {{ color: {INK}; }}
+[class*="st-key-band_"] [class*="st-key-carcard_"] {{ color: {INK}; }}
+.aa-mono {{ font-family: {MONO}; font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: {INK_2}; }}
+.aa-score-row {{ border-top: 1px solid {HAIRLINE}; padding: 8px 0 6px; margin-top: 8px; }}
+.aa-score-big {{ font-size: 26px; font-weight: 600; line-height: 1.2; color: {INK}; font-variant-numeric: tabular-nums; }}
+.aa-score-mid {{ font-size: 18px; font-weight: 600; color: {INK}; font-variant-numeric: tabular-nums; }}
+.aa-make-note {{ color: {MUTED}; margin-top: 8px; }}
+/* Compare: each section in a white card, like Home's tiles. */
+[class*="st-key-sectioncard_"] {{ background: {SURFACE}; border: 1px solid {HAIRLINE}; border-radius: 6px;
+  padding: 18px 22px 16px; margin-top: 34px; }}  /* + Streamlit's 14px gap = 48px */
+.aa-card-label {{ font-family: {MONO}; font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: {INK_2}; display: flex; align-items: center; gap: 6px; }}
+.aa-answer .aa-key {{ color: {ACCENT}; }}
 /* Home: the statement under the band, the key part in the accent color. */
 .aa-statement {{ font-size: 32px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; color: {INK};
   max-width: 30em; font-variant-numeric: tabular-nums; }}
@@ -1759,3 +1779,116 @@ def trust_strip_html(years, campaigns, dates, regions, link_query):
         f'<a href="{html.escape(page + "?" + link_query)}" target="_self">{html.escape(label)} →</a></div></div>'
         for name, text, page, label in cells)
     return f'<div class="aa-trust">{out}</div>'
+
+
+# --- Compare: the answer sentences with their key part, and the scoreboard -----------
+def and_list(items, article=""):
+    """['A', 'B', 'C'] -> 'A, the B and the C' (with article='the '); the caller
+    puts any article before the first item."""
+    items = list(items)
+    if len(items) == 1:
+        return items[0]
+    rest = [f"{article}{x}" for x in items[1:]]
+    return ", ".join([items[0]] + rest[:-1]) + f" and {rest[-1]}"
+
+
+ACCENT_PATTERNS = {
+    "fuel": r"about \$[\d,]+ more to fuel|about the same to fuel",
+    "recalls": r"\b\d[\d,]* recalls?\b",
+    "complaints": r"\b\d[\d,]* reports?\b",
+    "outlook": r"\b(?:Higher|Middle|Lower)\b",
+}
+
+
+def accent_html(text, kind):
+    """The answer sentence as HTML, its key parts (ACCENT_PATTERNS[kind]) wrapped
+    in .aa-key so they show in the accent color, as on Home."""
+    out, last = [], 0
+    for m in re.finditer(ACCENT_PATTERNS[kind], text):
+        out += [html.escape(text[last:m.start()]), f'<span class="aa-key">{html.escape(m.group(0))}</span>']
+        last = m.end()
+    return "".join(out) + html.escape(text[last:])
+
+
+def answer_html(text, kind):
+    st.html(f'<div class="aa-answer" role="heading" aria-level="2">{accent_html(text, kind)}</div>')
+
+
+def complaints_answer(cars, months=12):
+    """cars: [(name, reports in the last 12 months, checked)] in shortlist order.
+    Counts only; cars whose complaints weren't downloaded are named as such."""
+    clauses = []
+    for name, count, checked in cars:
+        if not checked:
+            continue
+        count = 0 if is_missing(count) else int(count)
+        clauses.append(f"{count:,} report{'s' if count != 1 else ''} about the {name}" if count
+                       else f"no reports about the {name}")
+    parts = []
+    if clauses:
+        parts.append(f"In the last {months} months, owners sent NHTSA {and_list(clauses)}.")
+    unchecked = [name for name, _, checked in cars if not checked]
+    if unchecked:
+        parts.append(f"Complaints for the {and_list(unchecked, article='the ')} weren't downloaded.")
+    return " ".join(parts)
+
+
+def outlook_answer(cars):
+    """cars: [(name, tier or None, make status, make name)] in shortlist order.
+    States each car's tier; no car is called best or worst."""
+    clauses, unscored = [], []
+    for name, level, status, make_name in cars:
+        if level not in TIERS:
+            unscored.append(name)
+            continue
+        word = TIERS[level][1]
+        clause = (f"the {name} has a {word} Recall outlook" if not clauses else f"the {name} a {word} one")
+        if status == "not_separated":
+            clause += f" (the tiers don't separate {make_name} cars)"
+        clauses.append(clause)
+    parts = []
+    if clauses:
+        joined = and_list(clauses)
+        parts.append(joined[0].upper() + joined[1:] + ".")
+    if unscored:
+        verb = "has" if len(unscored) == 1 else "have"
+        parts.append(f"The {and_list(unscored, article='the ')} {verb} no Recall outlook yet.")
+    return " ".join(parts)
+
+
+def trend_text(word, window=6):
+    """'Falling over the last 6 months' (the (i) popover defines it)."""
+    return f"{word} over the last {window} months"
+
+
+TREND_DEFINITION = ("Rising or falling compares the owner reports of the last 6 months with the 6 months "
+                    "before. Steady means the change was small.")
+
+
+def scoreboard_rows_html(five, yearly, trim_range, n_trims, picked, recall_count, recalls_checked,
+                         level, share, status):
+    """The three rows of a Compare scoreboard card: FUEL, 5 YEARS; RECALLS;
+    RECALL OUTLOOK. Unknowns read "No estimate" / "Not checked", never 0."""
+    if five is None:
+        fuel = (f'<div class="aa-score-big aa-muted">No estimate</div>'
+                f'<div class="aa-small">No EPA fuel data for this car</div>')
+    else:
+        sub = (f"{money(yearly)} a year" if picked or n_trims <= 1 or trim_range is None
+               else f"{money_range(*trim_range)} a year across {n_trims} trims")
+        fuel = f'<div class="aa-score-big">{money_10(five)}</div><div class="aa-small">{html.escape(sub)}</div>'
+    if recalls_checked:
+        count = 0 if is_missing(recall_count) else int(recall_count)
+        recalls = f'<div class="aa-score-mid">{count:,}</div>'
+    else:
+        recalls = provenance(NOT_CHECKED)
+    if level in TIERS:
+        muted = status == "not_separated"
+        word = TIERS[level][1] + (" · Not separated" if muted else "")
+        outlook = (f"<div>{ten_dots_html(share, muted=muted, size=10)}</div>"
+                   f'<div class="aa-small" style="margin-top:4px;font-weight:600;color:{MUTED if muted else INK}">'
+                   f"{html.escape(word)}</div>")
+    else:
+        outlook = provenance(NOT_CHECKED)
+    rows = [("Fuel, 5 years", fuel), ("Recalls", recalls), ("Recall outlook", outlook)]
+    return "".join(f'<div class="aa-score-row"><div class="aa-mono">{label}</div>{body}</div>'
+                   for label, body in rows)

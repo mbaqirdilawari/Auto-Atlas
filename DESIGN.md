@@ -130,6 +130,25 @@ cell per source with what it provides and how fresh it is, each ending with a li
 Browse cars, NHTSA → About the data, EIA → Fuel costs. Every value is live. The safety
 note stays in the footer only.
 
+**Compare band** (keyed `band_compare`): the teal band, compact (24px top, 28px bottom
+padding). "Compare" at 28/600 white on the left; on the right the **setting pills** (keyed
+`chips_cmp`): outlined popovers for region, miles and gas ("Gas: no change"), plus a mint
+"+ Add a car" popover (keyed `mint_cmpadd`) while there are fewer than 4 cars. Same session
+keys (`region`, `miles`, `gas`) and link parameters as before.
+
+**Scoreboard card** (keyed `carcard_*`, on the Compare band): white, 4px top bar in the car's
+color, name, body type, trim; three rows under hairlines with mono uppercase labels
+(`.aa-mono`, 10.5px): FUEL, 5 YEARS (26/600, trim range or yearly cost, or "No estimate");
+RECALLS (18/600, or "Not checked"); RECALL OUTLOOK (ten 10px dots and the tier word; muted
+with "· Not separated"). "Change trim", Profile and Remove at the bottom.
+
+**Section card** (keyed `sectioncard_*`, Compare): white, hairline border, radius 6px,
+padding 18px 22px 16px, 48px apart; a mono label with icon (`.aa-card-label`, 11px), an (i)
+popover where needed, the answer sentence, the visual, the provenance line.
+
+**Answer sentence with its key part** (`answer_html`): key parts in `ACCENT` (`.aa-key`):
+the fuel gap, each recall count, each report count, each tier word.
+
 **Chips**
 - **On the teal band** (keyed `chips_*`): transparent, white text, 1px white border at 45%,
   radius 999px. Hover: full white border. Popular comparisons show 3 short chips
@@ -189,6 +208,11 @@ note stays in the footer only.
 
 ## 5. Layout Principles
 
+**Compare**, top to bottom: the compact band (title, setting pills, scoreboard cards); the
+section cards Cost to drive (road race, "Show details"), Recall history, Owner complaints,
+Recall outlook; Export. Outlook cards keep one order (dots, tier word, sentence, make note in
+small muted text), so the dots line up.
+
 **Home**, top to bottom: the teal band (slogan, search bar, chips, the drawing with live
 note cards); the statement about two cars and the road race, with "Open this comparison →"
 as a secondary button under the chart, aligned left; three tiles (recall timeline for the
@@ -230,6 +254,9 @@ its color (slot 1 the X3, blue; slot 2 the RAV4, orange).
 - Show natural frequencies with ten dots ("about 3 in 10"), not percentages or "Low".
 - Give every color a second signal: a label, a dash pattern, a word or a dot count.
 - Show unknowns as "Not checked" or "No estimate".
+- Name every car a sentence is about, in shortlist order ("The 2021 Toyota RAV4 falls in
+  between", not "The others fall in between").
+- Keep definitions out of the line: "Falling over the last 6 months", defined in the (i) popover.
 - Round for reading: gaps to the nearest $100 with "about", totals to the nearest $10.
 - Keep the same name for the same thing: always "Recall outlook", never "forecast" or
   "prediction".

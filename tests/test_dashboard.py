@@ -568,9 +568,9 @@ def test_cost_race_adds_up_year_by_year():
     ({"2021 Toyota RAV4": 9010, "2021 BMW X3": 17285},
      "Over 5 years, the 2021 BMW X3 costs about $8,300 more to fuel than the 2021 Toyota RAV4."),
     ({"A": 9010, "B": 8570, "C": 17290},
-     "Over 5 years, the C costs about $8,700 more to fuel than the B. The others fall in between."),
+     "Over 5 years, the C costs about $8,700 more to fuel than the B. The A falls in between."),
     ({"A": 9010, "B": 8570, "C": 17290, "D": 12000},
-     "Over 5 years, the C costs about $8,700 more to fuel than the B. The others fall in between."),
+     "Over 5 years, the C costs about $8,700 more to fuel than the B. The A and the D fall in between."),
     ({"A": 9010, "B": 9060},
      "Over 5 years, these cars cost about the same to fuel (within $100)."),
     ({"A": 9010, "B": 17290, "C": None},
@@ -632,7 +632,7 @@ def test_only_differences_hides_rows_that_are_all_the_same():
 def test_recall_sentence_uses_counts_only():
     assert ui.recall_answer([("2021 BMW X3", 10, True), ("2021 Toyota RAV4", 1, True),
                              ("2021 Honda CR-V", 0, False)]) == (
-        "The 2021 BMW X3 has had 10 recalls and the 2021 Toyota RAV4 has had 1. "
+        "The 2021 BMW X3 has had 10 recalls and the 2021 Toyota RAV4 has had 1 recall. "
         "The 2021 Honda CR-V hasn't been checked yet.")
     assert ui.recall_answer([("A", 0, True)]) == "No recalls were found for the A."
     assert ui.recall_answer([("A", 0, False), ("B", 0, False)]) == "The A and the B haven't been checked yet."
@@ -1014,3 +1014,63 @@ def test_gas_sparkline_uses_the_regions_regular_price_for_the_last_year():
     chart, price, week = ui.gas_sparkline(history, "R10")
     assert price == pytest.approx(3.99) and week == weeks[-1]
     assert ui.gas_sparkline(history, "SCA") is None
+
+
+
+# --- Compare redesign --------------------------------------------------------------
+def test_answer_sentences_accent_their_key_part():
+    html = ui.accent_html(ui.fuel_answer({"2021 Toyota RAV4": 9010, "2021 BMW X3": 17290}), "fuel")
+    assert '<span class="aa-key">about $8,300 more to fuel</span>' in html
+    html = ui.accent_html("The 2021 BMW X3 has had 10 recalls and the 2021 Toyota RAV4 has had 1 recall.", "recalls")
+    assert html.count('class="aa-key"') == 2 and "2021" not in html.split("aa-key")[1][:6]
+    html = ui.accent_html("The A & B has a Middle Recall outlook.", "outlook")
+    assert "A &amp; B" in html and '<span class="aa-key">Middle</span>' in html
+
+
+def test_complaints_answer_in_shortlist_order_and_names_unchecked_cars():
+    text = ui.complaints_answer([("2021 BMW X3", 51, True), ("2021 Toyota RAV4", 67, True),
+                                 ("2021 Audi A3", None, False), ("2021 Honda CR-V", 0, True)])
+    assert text == ("In the last 12 months, owners sent NHTSA 51 reports about the 2021 BMW X3, "
+                    "67 reports about the 2021 Toyota RAV4 and no reports about the 2021 Honda CR-V. "
+                    "Complaints for the 2021 Audi A3 weren't downloaded.")
+    for word in ("best", "worst", "winner", "most", "fewest"):
+        assert word not in text.lower()
+
+
+def test_outlook_answer_states_each_tier_and_who_has_none():
+    text = ui.outlook_answer([("2021 BMW X3", "Medium", "in_order", "BMW"),
+                              ("2021 Honda CR-V", "Medium", "not_separated", "Honda"),
+                              ("2021 Toyota RAV4", "Low", "in_order", "Toyota"),
+                              ("2021 Audi A3", None, None, "Audi")])
+    assert text == ("The 2021 BMW X3 has a Middle Recall outlook, the 2021 Honda CR-V a Middle one "
+                    "(the tiers don't separate Honda cars) and the 2021 Toyota RAV4 a Lower one. "
+                    "The 2021 Audi A3 has no Recall outlook yet.")
+    for word in ("best", "worst", "winner", "risk"):
+        assert word not in text.lower()
+
+
+def test_trend_is_short_with_the_definition_kept_for_the_popover():
+    assert ui.trend_text("Falling") == "Falling over the last 6 months"
+    assert "6 months before" in ui.TREND_DEFINITION
+
+
+def test_scoreboard_rows_never_show_unknowns_as_zero():
+    html = ui.scoreboard_rows_html(17290.0, 3458.0, (2608.0, 4401.0), 5, False, 10, True, "Medium", 0.53, "in_order")
+    for text in ['<div class="aa-mono">Fuel, 5 years</div>', "$17,290", "$2,608–$4,401 a year across 5 trims",
+                 '<div class="aa-mono">Recalls</div>', ">10<", '<div class="aa-mono">Recall outlook</div>', "Middle"]:
+        assert text in html, text
+    unknown = ui.scoreboard_rows_html(None, None, None, 0, False, 0, False, None, None, None)
+    assert "No estimate" in unknown and unknown.count("Not checked") == 2 and ">0<" not in unknown
+    muted = ui.scoreboard_rows_html(8570.0, 1714.0, None, 3, True, 5, True, "Medium", 0.58, "not_separated")
+    assert "Middle · Not separated" in muted and "$1,714 a year" in muted
+
+
+def test_outlook_cards_keep_the_same_order_so_the_dots_line_up():
+    by_make = pd.DataFrame({"make": ["HONDA", "BMW"], "risk_level": ["Medium", "Medium"],
+                            "make_tier_recalled": [0.52, 0.45], "make_recalled": [0.58, 0.45],
+                            "make_tier_status": ["not_separated", "partly_separated"],
+                            "make_tier_note": ["Honda note", "BMW note"]})
+    for make in ("HONDA", "BMW"):
+        html = ui.outlook_card_html(make, "Medium", by_make, "2021-2025")
+        assert html.index("aa-dots10") < html.index("Middle outlook") < html.index("model-years") \
+            < html.index("aa-make-note")
