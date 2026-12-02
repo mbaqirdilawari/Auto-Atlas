@@ -234,65 +234,10 @@ def cost_section():
 
 
 def cost_race_chart(yearly):
-    known = [vid for vid in ids if yearly[vid] is not None]
-    if not known:
-        return
     short = ui.short_names([(v, *v.split("|")[:2], v.split("|")[2]) for v in ids])
-    race = ui.cost_race({vid: yearly[vid] for vid in known})
-    race["name"] = race.car.map(names)
-    race["slot"] = race.car.map(slots)
-    race["label"] = race.total.map(lambda t: ui.money_10(t))
-    height = 280
-    top = race.total.max() * 1.12
-    # End labels at least 14px apart: convert 14px to dollars on this y scale.
-    ends = race[race.year == ui.YEARS_HEADLINE].copy()
-    ends["label_y"] = ui.spread_labels(list(ends.total), 14 * top / height)
-    ends["end_label"] = ends.car.map(short) + " " + ends.label
-    domain = [names[v] for v in known]
-    color = alt.Color("name:N", scale=alt.Scale(domain=domain, range=[colors[v] for v in known]), legend=None)
-    dash = alt.StrokeDash("name:N", scale=alt.Scale(
-        domain=domain, range=[[1, 0] if slots[v] % 2 == 0 else [6, 4] for v in known]), legend=None)
-    x = alt.X("year:Q", title=None, scale=alt.Scale(domain=[0, ui.YEARS_HEADLINE], nice=False),
-              axis=alt.Axis(values=list(range(ui.YEARS_HEADLINE + 1)), grid=False,
-                            labelOverlap=False,
-                            # On a narrow chart (a phone) only Today and Year 5 are labelled,
-                            # so the labels never collide and Year 5 is never dropped.
-                            labelExpr="datum.value == 0 ? 'Today' : (width < 300 && datum.value < "
-                                      f"{ui.YEARS_HEADLINE} ? '' : 'Year ' + datum.value)"))
-    y = alt.Y("total:Q", title=None, scale=alt.Scale(domain=[0, top], nice=False),
-              axis=alt.Axis(format="$,.0f", tickCount=4, domain=False, ticks=False))
-    lines = alt.Chart(race).mark_line(strokeWidth=2).encode(x=x, y=y, color=color, strokeDash=dash,
-                                                             detail="name:N")
-    labels_layer = alt.Chart(ends).mark_text(align="left", dx=10, fontSize=12, color=ui.INK).encode(
-        x=x, y=alt.Y("label_y:Q"), text="end_label:N")
-    end_dots = alt.Chart(ends).mark_circle(size=40).encode(x=x, y="total:Q", color=color)
-    # Hover: a vertical rule and every car's total at that year.
-    wide = race.pivot_table(index="year", columns="car", values="total").reset_index()
-    tips = [alt.Tooltip("year_label:N", title="When")]
-    for i, vid in enumerate(known):
-        wide[f"c{i}"] = wide[vid].map(ui.money_10)
-        tips.append(alt.Tooltip(f"c{i}:N", title=names[vid]))
-    wide["year_label"] = wide.year.map(lambda yv: "Today" if yv == 0 else f"After {yv} year{'s' if yv > 1 else ''}")
-    hover = alt.selection_point(fields=["year"], nearest=True, on="pointerover", empty=False, clear="pointerout")
-    rule = alt.Chart(wide).mark_rule(color=ui.MUTED, strokeWidth=1).encode(
-        x=x, opacity=alt.condition(hover, alt.value(1), alt.value(0)), tooltip=tips).add_params(hover)
-    layers = [rule, lines, end_dots, labels_layer]
-    totals = ends.total
-    if len(known) >= 2 and totals.max() - totals.min() >= 100:
-        lo, hi = totals.min(), totals.max()
-        bracket = pd.DataFrame({"year": [ui.YEARS_HEADLINE], "lo": [lo], "hi": [hi], "mid": [(lo + hi) / 2],
-                                "text": [f"about ${ui.round_to_100(hi - lo):,}"]})
-        layers.append(alt.Chart(bracket).mark_rule(color=ui.INK, strokeWidth=1, xOffset=-14).encode(
-            x=x, y="lo:Q", y2="hi:Q"))
-        # A halo (the same text with a thick surface-colored outline, drawn first)
-        # keeps the gap label readable where it crosses another car's line.
-        for halo in (True, False):
-            style = {"stroke": ui.SURFACE, "strokeWidth": 5, "strokeJoin": "round"} if halo else {}
-            layers.append(alt.Chart(bracket).mark_text(align="right", dx=-20, fontSize=12, fontWeight=600,
-                                                       color=ui.INK, **style).encode(x=x, y="mid:Q",
-                                                                                     text="text:N"))
-    chart = alt.layer(*layers).properties(height=height, padding={"left": 8, "right": 112, "top": 12, "bottom": 4})
-    st.altair_chart(chart, use_container_width=True)
+    chart = ui.cost_race_chart(ids, yearly, names, short, colors, slots)
+    if chart is not None:
+        st.altair_chart(chart, use_container_width=True)
 
 
 def details(trims, yearly, miles, gas):

@@ -38,9 +38,13 @@ reasons or track record, and say "Reasons aren't available for this scoring run"
 
 ## What each page shows
 
-**Home.** The number of cars, a search for up to four cars, and popular comparisons. A
-line drawing of a crossover carries live notes for one car (the 2021 Toyota RAV4 until you
-pick another): fuel per year, its recalls, and its Recall outlook.
+**Home.** The number of cars, a search bar for up to four cars, and popular comparisons as
+short chips. A drawing of a small SUV carries live note cards for one car (the 2021 Toyota
+RAV4 until you pick another): fuel per year, its recalls, and its Recall outlook. Below the
+band: one sentence about two cars (the 2021 BMW X3 and Toyota RAV4) with their 5-year cost
+race drawn along a road from Buy to Year 5, three tiles (their recall timeline, the RAV4's
+Recall outlook, regular gas prices in your region) and a strip saying how fresh each source
+is. Every number comes from the database.
 
 **Compare** (the main screen). One column per car, each with a trim picker.
 

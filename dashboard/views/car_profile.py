@@ -93,7 +93,7 @@ with st.container(key="band_profile"):
         if ss.get("_profile_message"):
             st.html(f'<div class="aa-band-msg" role="status">{ui.esc(ss.pop("_profile_message"))}</div>')
     with right:
-        st.html(ui.annotated_car_html(notes_band, title=f"Line drawing of a crossover, with notes for the {labels[vid]}"))
+        st.html(ui.annotated_car_html(notes_band, title=f"Drawing of a small SUV, with notes for the {labels[vid]}"))
 
 ui.shortlist_tray(labels)
 st.html('<div style="height:16px"></div>')

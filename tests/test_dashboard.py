@@ -940,3 +940,73 @@ def _check_latest_run(sample_db):
     assert queries.load_latest_scoring_run(sample_db) == RUN_V21
     tiers = queries.load_outlook_tiers(sample_db, ["HONDA|CR-V|2019"])
     assert list(tiers.model_version) == [RUN_V21["model_version"]]  # one outlook, the newest run
+
+
+# --- Home redesign -------------------------------------------------------------------
+def test_popular_chips_are_short_with_full_names_in_the_tooltip():
+    assert ui.short_chip("TOYOTA|RAV4|2021", "HONDA|CR-V|2021") == "RAV4 vs CR-V"
+    assert ui.short_chip("TOYOTA|CAMRY|2022", "HONDA|ACCORD|2022") == "Camry vs Accord"
+    assert ui.POPULAR_CHIPS == 3
+
+
+def test_home_statement_is_built_from_the_numbers():
+    cars = [("BMW|X3|2021", "BMW", "X3", 2021), ("TOYOTA|RAV4|2021", "TOYOTA", "RAV4", 2021)]
+    bodies = {"BMW|X3|2021": "Small SUV", "TOYOTA|RAV4|2021": "Small SUV"}
+    text = ui.home_statement(cars, {"BMW|X3|2021": 3457.0, "TOYOTA|RAV4|2021": 1802.0}, bodies)
+    assert text == ("The 2021 BMW X3 and Toyota RAV4 are both small SUVs. Over 5 years, the X3 costs "
+                    '<span class="aa-key">about $8,300 more to fuel.</span>')
+    # Different years and bodies: both full names, no "both"
+    cars2 = [("BMW|X3|2021", "BMW", "X3", 2021), ("TOYOTA|CAMRY|2022", "TOYOTA", "CAMRY", 2022)]
+    text = ui.home_statement(cars2, {"BMW|X3|2021": 1800.0, "TOYOTA|CAMRY|2022": 1800.0},
+                             {"BMW|X3|2021": "Small SUV", "TOYOTA|CAMRY|2022": "Midsize car"})
+    assert text.startswith("The 2021 BMW X3 and the 2022 Toyota Camry.") and "about the same" in text
+    # No EPA fuel data: no made-up gap
+    text = ui.home_statement(cars, {"BMW|X3|2021": None, "TOYOTA|RAV4|2021": 1802.0}, bodies)
+    assert "no EPA fuel data" in text and "$" not in text
+
+
+def test_body_types_read_as_plurals():
+    assert ui.body_plural("Small SUV") == "small SUVs"
+    assert ui.body_plural("Minivan") == "minivans"
+
+
+def test_note_cards_have_mono_uppercase_labels_and_respect_reduced_motion():
+    html = ui.annotated_car_html([("Fuel", "$1,802 a year"), ("Recall outlook", "about 3 in 10")], title="t")
+    assert html.count('class="aa-note-in aa-note"') == 2
+    assert '<div class="aa-note-label">FUEL</div>' in html
+    assert '<div class="aa-note-label">RECALL OUTLOOK</div>' in html
+    assert "prefers-reduced-motion" in ui.identity_css() and "aa-note-in" in ui.identity_css()
+    assert ui.MONO in ui.identity_css()  # the mono font is used for these labels only
+    import base64
+    svg = base64.b64decode(html.split('src="data:image/svg+xml;base64,')[1].split('"')[0]).decode()
+    assert "prefers-reduced-motion: reduce" in svg and "clipPath" in svg  # contour shading clipped to the body
+
+
+def test_home_race_draws_the_road_from_buy_to_year_5():
+    ids = ["A", "B"]
+    chart = ui.cost_race_chart(ids, {"A": 3457.0, "B": 1802.0}, {"A": "2021 BMW X3", "B": "2021 Toyota RAV4"},
+                               {"A": "X3", "B": "RAV4"}, {"A": "#0072B2", "B": "#E69F00"}, {"A": 0, "B": 1},
+                               height=190, road=True)
+    spec = chart.to_dict()
+    text = str(spec)
+    assert "'Buy'" in text and "orient': 'top'" in text and "JetBrains Mono" in text
+    assert ui.cost_race_chart(ids, {"A": None, "B": None}, {}, {}, {}, {}) is None
+
+
+def test_trust_strip_shows_each_source_with_its_dates():
+    dates = {"recalls_to": dt.date(2026, 11, 12), "complaints_to": dt.date(2026, 11, 24),
+             "prices_to": dt.date(2026, 11, 23)}
+    html = ui.trust_strip_html("2020–2025", 544, dates, 28, "about?region=NUS&miles=15000")
+    for text in ["EPA fuel economy", "model years 2020–2025", "544 recall campaigns, reported to Nov 12, 2026",
+                 "Owner complaints to Nov 24, 2026", "28 regions", "week of Nov 23, 2026", "Not a safety rating",
+                 'href="about?region=NUS&amp;miles=15000"']:
+        assert text in html, text
+
+
+def test_gas_sparkline_uses_the_regions_regular_price_for_the_last_year():
+    weeks = pd.date_range("2025-01-06", periods=100, freq="W-MON")
+    history = pd.DataFrame({"week_date": list(weeks) * 2, "region_code": ["R10"] * 100 + ["NUS"] * 100,
+                            "product_code": "EPMR", "price_usd_per_gal": [3.0 + i / 100 for i in range(100)] * 2})
+    chart, price, week = ui.gas_sparkline(history, "R10")
+    assert price == pytest.approx(3.99) and week == weeks[-1]
+    assert ui.gas_sparkline(history, "SCA") is None

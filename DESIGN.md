@@ -18,7 +18,7 @@ commit that introduces it.
 - **Honest by design.** "Not checked" stays visible, the Recall outlook shows its own track
   record, and no car is called a winner.
 - **Two signature pieces:** the full-width teal band with faint map contour lines (Home,
-  Car profile), and the annotated line drawing of a crossover with live notes.
+  Car profile), and the drawing of a small SUV, shaded with contour lines, with live note cards.
 - **Light theme only** (`base = "light"`).
 
 ## 2. Color Palette & Roles
@@ -35,6 +35,8 @@ commit that introduces it.
 | `MINT_INK` | `#04342C` | Text on mint |
 | Mint hover | `#7BD6B7` | Mint button on hover |
 | `MUTED` | `#9CA3AF` | Hollow outlook dots, "not separated" tiers, dashed Not-checked lines |
+| `BAND_CARD` | `#165A6B` | Note cards on the teal band (a slightly lighter teal) |
+| `BAND_LINE` | `rgba(255,255,255,0.28)` | Hairline borders on the teal band |
 | Logo green | `#1D9E75` | The logo's dashes only. Never in the UI (fails contrast on white) |
 
 **On the teal band:** text is `#FFFFFF`; secondary text uses white at 72–82% opacity
@@ -59,6 +61,8 @@ named by a label. Colors follow the car's slot, never its rank.
 ## 3. Typography Rules
 
 - **Font:** Inter 400 / 500 / 600 (Google Fonts), for body, headings and charts.
+- **Mono:** JetBrains Mono 500, loaded by the theme's `codeFont` (`MONO` in
+  `components.py`). Only for data labels: the drawing's note labels and the road's stops.
 - **Base size:** 14px (`baseFontSize = 14`).
 - **Every number** uses even-width digits: `font-variant-numeric: tabular-nums`
   (`.aa-num`, and built into the number styles below).
@@ -66,6 +70,7 @@ named by a label. Colors follow the car's slot, never its rank.
 | Use | Size / weight | Class |
 |---|---|---|
 | Home slogan | 44 / 600, letter-spacing −0.02em, line-height 1.1 | `.aa-slogan` |
+| Home statement (key part in `ACCENT`) | 32 / 600, line-height 1.25 (24 on phones) | `.aa-statement`, `.aa-key` |
 | Page title, big numbers | 28 / 600, line-height 1.2 | `.aa-band-title`, `.aa-big`, `.aa-headline` |
 | Answer sentence (the section's visual heading, `role="heading"`) | 22 / 600, line-height 1.3 | `.aa-answer` |
 | Complaint counts on Compare | 20 / 600 | inline |
@@ -74,7 +79,10 @@ named by a label. Colors follow the car's slot, never its rank.
 | Body, tables | 14 / 400 | `.aa-table` |
 | Section label | 12 / 600, `INK_2`, letter-spacing 0.02em, Material icon 16px | `.aa-section` |
 | Small print, provenance, footer | 12 / 400, `INK_2` | `.aa-small`, `.aa-prov`, `.aa-foot-line` |
-| Drawing note label | 11 / 600, uppercase, letter-spacing 0.06em | `.aa-note-label` |
+| Drawing note label | Mono 10.5 / 500, uppercase, letter-spacing 0.08em | `.aa-note-label` |
+| Drawing note value | 15 / 600 | `.aa-note-value` |
+| Tile title / tile fact | 12 / 600 `INK_2` / 16 / 600 | `.aa-tile-title`, `.aa-tile-fact` |
+| Road stops | Mono 11, `INK_2` | the cost race's top axis |
 
 Streamlit heading sizes: 28 / 20 / 16 / 14 / 12 / 12px, all weight 600.
 
@@ -102,9 +110,26 @@ Streamlit heading sizes: 28 / 20 / 16 / 14 / 12 / 12px, all weight 600.
 - **Empty state:** the AutoAtlas mark (40px), one sentence at 16px, an optional primary
   action, centered, max width 520px. No blue `st.info` boxes.
 
+**Search bar** (keyed `searchbar_*`): one white row, radius 8px, padding 4px 4px 4px 12px,
+gap 8px: a Material `search` icon (20px, `INK_2`), the car field (placeholder "Search a
+car, e.g. 2021 Toyota RAV4") and the Compare button. Streamlit's multiselect has no icon
+option, so the icon sits in the row.
+
+**Note cards on the drawing:** `BAND_CARD` fill, 1px `BAND_LINE` border, radius 6px,
+padding 6px 10px; a mono uppercase label ("FUEL", "RECALLS", "RECALL OUTLOOK") above the
+value; joined to the car by a thin white leader line (60% opacity) ending in a mint dot.
+
+**Tiles** (keyed `tile_*`, Home): white, 1px hairline border, radius 6px, padding 14px 16px.
+A tile title, one fact, one real mini visual, one provenance line.
+
+**Trust strip** (`.aa-trust`, Home): a 4-column hairline grid (1 column on phones), one
+cell per source with what it provides and how fresh it is, then "Not a safety rating" and
+a link to About the data. Every value is live.
+
 **Chips**
 - **On the teal band** (keyed `chips_*`): transparent, white text, 1px white border at 45%,
-  radius 999px. Hover: full white border.
+  radius 999px. Hover: full white border. Popular comparisons show 3 short chips
+  ("RAV4 vs CR-V") with the full names in the tooltip.
 - **Shortlist tray:** one secondary button per car with a close icon (click removes it),
   then "Compare N cars →" as the screen's primary button.
 - **Provenance label** (`.aa-prov`): 12px `INK_2`, 1px hairline border, radius 4px,
@@ -137,8 +162,15 @@ Streamlit heading sizes: 28 / 20 / 16 / 14 / 12 / 12px, all weight 600.
   gridlines, domain and ticks `HAIRLINE`; text marks 12px `INK`.
 - No chart titles inside a section (the answer sentence is the title). Labels sit on the
   data, and every mark has a tooltip.
-- **Cost race:** 2px lines per car (slots 2 and 4 dashed), end labels at Year 5 at least
-  14px apart, a gap bracket, a hover rule in `MUTED` with every car's total.
+- **Cost race** (`components.cost_race_chart`, shared by Compare and Home): 2px lines per car
+  (slots 2 and 4 dashed), end labels at Year 5 at least 14px apart, a gap bracket (its label
+  hidden under 300px wide), a hover rule in `MUTED` with every car's total.
+  - **Road variant** (`road=True`, Home, 190px tall): the x axis moves to the top and is drawn
+    as a road: a 1px `INK_2` line with a hollow stop per year (white fill, 1.5px `INK`
+    ring) labelled Buy, Year 1 … Year 5 in mono. Part of the chart, so the stops always line
+    up with the years.
+- **Gas sparkline** (Home): regular gas for the user's region, the last 12 months, a 1.5px
+  `INK` line with a dot on this week, no axes, 56px tall.
 - **Recall timeline:** one row per car (about 48px each), a dot per campaign (`size=80`,
   1px white ring, same-month dots offset), a 1.5px hairline rule; Not checked is a dashed
   `MUTED` line with "Not checked" written on it.
@@ -152,6 +184,11 @@ Streamlit heading sizes: 28 / 20 / 16 / 14 / 12 / 12px, all weight 600.
   remove or restyle outlines.
 
 ## 5. Layout Principles
+
+**Home**, top to bottom: the teal band (slogan, search bar, chips, the drawing with live
+note cards); the statement about two cars and the road race with "Open this comparison →";
+three tiles (recall timeline for the two cars, the RAV4's ten-dot outlook, the gas
+sparkline); the trust strip; the footer. 56px above the statement, 40px above the tiles.
 
 - Top navigation, no sidebar (`st.navigation(position="top")`), logo at `size="large"`.
 - Content column: max width 1180px, centered (keyed `.st-key-page`, `.st-key-footer`).
@@ -231,6 +268,10 @@ What Streamlit 1.67 allows, learned while building:
   `format_func` (1,000-mile and $0.25 steps).
 - **Anything with JavaScript goes in `components.html`.** `st.html` doesn't run scripts.
   The dashboard currently has no JavaScript components.
+- **SVG clip paths and masks work inside the data-URI image**, so the drawing's contour
+  shading is clipped to the body and kept off the windows.
+- **A config typo drops the whole theme:** a duplicated key makes `.streamlit/config.toml`
+  invalid TOML, and Streamlit then silently falls back to its default (dark) look.
 - **Animations respect `prefers-reduced-motion`.** The drawing's lines draw on once
   (`stroke-dashoffset`, 1.2s) and the notes fade in (0.5s); with reduced motion both appear
   at once.

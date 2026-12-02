@@ -10,6 +10,8 @@ borderColor = "#E6E3DC"               # hairlines
 linkColor = "#0F4C5C"
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
 headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+# Monospace for the drawing's data labels only (components.MONO).
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=swap"
 headingFontSizes = ["28px", "20px", "16px", "14px", "12px", "12px"]
 headingFontWeights = [600, 600, 600, 600, 600, 600]
 baseFontSize = 14
