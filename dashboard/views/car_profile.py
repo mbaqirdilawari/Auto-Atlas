@@ -58,16 +58,19 @@ try:
     notes = queries.score_notes()
     by_make = queries.tier_track_record_by_make()
     record = queries.tier_track_record().set_index("risk_level")
-except FileNotFoundError:
+except FileNotFoundError:  # missing, or from another scoring run (queries.check_scoring_run)
     notes = pd.DataFrame(columns=["vehicle_id", "complaints_checked", "make_tier_status", "make_tier_note",
                                   "top_reasons"])
     by_make, record = pd.DataFrame(), None
 
-complaints_checked = queries.complaints_checked([vid], notes)[vid]
+complaints_checked = queries.complaints_checked(
+    [vid], notes, queries.cars_with_complaints() if notes.empty else frozenset())[vid]
+cover = queries.recall_coverage()
+recalls_not_checked = int(cover["cars_checked"]) < int(cover["cars"])
 level = tiers.risk_level.iloc[0] if len(tiers) else None
 backtest = record["backtest_years"].iloc[0] if record is not None else "2021-2025"
 body, icon = ui.body_type(vehicles.set_index("vehicle_id").at[vid, "vehicle_class"])
-reasons = ui.split_reasons(notes.set_index("vehicle_id").at[vid, "top_reasons"]) if vid in set(notes.vehicle_id) else []
+reasons = ui.split_reasons(notes.set_index("vehicle_id").at[vid, "top_reasons"]) if vid in set(notes.vehicle_id) else None
 
 # --- the band --------------------------------------------------------------------
 with st.container(key="band_profile"):
@@ -112,7 +115,7 @@ if overview.open:
         with card:
             st.html(ui.outlook_card_html(car.make, level, by_make, backtest))
             if level in ui.TIERS:
-                ui.why_popover(reasons, "the Recalls tab")
+                ui.why_popover(reasons, "the Recalls tab", recalls_not_checked)
         st.html(f'<div class="aa-small">{ui.MODEL} · as of {ui.fmt_date(dates["outlook_as_of"])}</div>')
 
 if trims_tab.open:
@@ -207,13 +210,10 @@ if outlook_tab.open:
             st.html(ui.outlook_card_html(car.make, level, by_make, backtest))
         if level in ui.TIERS:
             st.markdown("**Why this tier**")
-            if reasons:
-                st.markdown("What pushed this car's outlook up, compared with the average car the model learned "
-                            "from:\n" + "\n".join(f"- {r}" for r in reasons))
-            else:
-                st.write("Nothing pushed this car's outlook up: it is at or below the average car on every input.")
-            st.caption("These come from the Recall outlook's own NHTSA recall data, which covers more cars than the "
-                       "Recalls tab, so they can mention recalls that tab shows as Not checked.")
+            st.markdown(ui.reasons_markdown(reasons))
+            caption = ui.reasons_caption("the Recalls tab", recalls_not_checked) if reasons is not None else None
+            if caption:
+                st.caption(caption)
         if record is not None and "All cars" in record.index:
             st.caption(ui.all_cars_sentence(record.at["All cars", "tier_recalled_low"],
                                             record.at["All cars", "tier_recalled_high"]))

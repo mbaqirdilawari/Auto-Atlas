@@ -239,8 +239,11 @@ REASON_SEPARATOR = "; "  # as written by src/ml/score.py
 
 
 def split_reasons(top_reasons):
-    """'a; b' -> ['a', 'b']; blank or missing -> []."""
-    if is_missing(top_reasons) or not str(top_reasons).strip():
+    """'a; b' -> ['a', 'b']; blank -> [] (nothing pushed the outlook up);
+    missing -> None (not saved for this scoring run, so nothing can be said)."""
+    if is_missing(top_reasons):
+        return None
+    if not str(top_reasons).strip():
         return []
     return [r.strip() for r in str(top_reasons).split(REASON_SEPARATOR) if r.strip()]
 
@@ -700,9 +703,11 @@ def recalls_note(count, checked, latest_part=None, latest_date=None):
     return f"{count}"
 
 
-def outlook_note(share, status=None):
+def outlook_note(share, status=None, risk_level=None):
+    """The drawing's outlook note. A car with a tier but no track record
+    (files missing, or from another scoring run) shows its tier word."""
     if is_missing(share):
-        return "not scored yet"
+        return f"{TIERS[risk_level][1].lower()} outlook" if risk_level in TIERS else "not scored yet"
     if status == "not_separated":
         return f"about {in_ten(share)} in 10, whatever the tier"
     return f"about {in_ten(share)} in 10"
@@ -802,7 +807,7 @@ def car_notes(vid, region, miles, with_complaints=False):
     latest = history.iloc[0] if len(history) else None
     latest_part = (part_name(str(latest.components).split(";")[0]) if latest is not None else None)
     notes = [("Fuel", fuel_note(car.avg_annual_fuel_cost))]
-    share, status = None, None
+    share, status, level = None, None, None
     tiers = queries.outlook_tiers((vid,))
     if len(tiers):
         level = tiers.risk_level.iloc[0]
@@ -814,14 +819,14 @@ def car_notes(vid, region, miles, with_complaints=False):
         if len(m):
             status = m.make_tier_status.iloc[0]
             share = outlook_share(level, m.make_tier_recalled.iloc[0], m.make_recalled.iloc[0], status)
-    notes.append(("Recall outlook", outlook_note(share, status)))
+    notes.append(("Recall outlook", outlook_note(share, status, level)))
     notes.append(("Recalls", recalls_note(car.recall_count, bool(car.recalls_checked), latest_part,
                                           latest.report_date if latest is not None else None)))
     if with_complaints:
         try:
             checked = queries.complaints_checked([vid], queries.score_notes())[vid]
         except FileNotFoundError:
-            checked = False
+            checked = queries.complaints_checked([vid], None, queries.cars_with_complaints())[vid]
         dates = queries.data_dates(region)
         parts = top_parts(queries.complaints(vid), dates["complaints_to"]) if checked else pd.DataFrame()
         notes.append(("Owners name most", complaints_note(parts.part.iloc[0] if len(parts) else None, checked)))
@@ -904,7 +909,7 @@ def outlook_sentence(make, risk_level, share, status, backtest_years):
     years = years_label(backtest_years)
     make_name = make_display_name(make)
     if is_missing(share):
-        return f"No track record for {make_name} model-years with this outlook yet."
+        return f"No track record is available for {make_name} model-years with this outlook."
     if status == "not_separated":
         return (f"About {in_ten(share)} in 10 {make_name} model-years got a new recall within 12 months, "
                 f"whatever their outlook ({years}).")
@@ -1034,16 +1039,35 @@ def outlook_card_html(make, level, by_make, backtest):
     return card
 
 
-def why_popover(reasons, history_place):
+def reasons_markdown(reasons):
+    """What the "Why?" popover and the Recall outlook tab say. reasons: a list
+    from split_reasons, or None when they aren't available for this scoring run."""
+    from dashboard.queries import REASONS_UNAVAILABLE
+
+    if reasons is None:
+        return REASONS_UNAVAILABLE
+    if reasons:
+        return ("What pushed this car's outlook up, compared with the average car the model learned from:\n"
+                + "\n".join(f"- {r}" for r in reasons))
+    return "Nothing pushed this car's outlook up: it is at or below the average car on every input."
+
+
+def reasons_caption(history_place, recalls_not_checked):
+    """Only while some cars' recalls are Not checked can the reasons mention
+    recalls the recall section doesn't show."""
+    if not recalls_not_checked:
+        return None
+    return ("These come from the Recall outlook's own NHTSA recall data, which covers more cars than "
+            f"{history_place}, so they can mention recalls it shows as Not checked.")
+
+
+def why_popover(reasons, history_place, recalls_not_checked=False):
     """The "Why?" popover: what pushed this car's outlook up (top_reasons)."""
     with st.popover("Why?", type="tertiary"):
-        if reasons:
-            st.markdown("What pushed this car's outlook up, compared with the average car the model learned from:\n"
-                        + "\n".join(f"- {r}" for r in reasons))
-        else:
-            st.write("Nothing pushed this car's outlook up: it is at or below the average car on every input.")
-        st.caption("These come from the Recall outlook's own NHTSA recall data, which covers more cars than "
-                   f"{history_place}, so they can mention recalls it shows as Not checked.")
+        st.markdown(reasons_markdown(reasons))
+        caption = reasons_caption(history_place, recalls_not_checked) if reasons is not None else None
+        if caption:
+            st.caption(caption)
 
 
 def recall_coverage_sentence(cov):
@@ -1420,3 +1444,80 @@ def outlook_cell(row):
         + "</div>"
     )
     return "".join(parts)
+
+
+# --- About the data: the Recall outlook's findings, computed --------------------
+RULE_WORDS = {
+    "baseline_newest_recall_or_launch": "cars that were just launched or just recalled get more recalls",
+    "baseline_recent_recalls": "cars recalled most in the last 12 months get more recalls",
+    "baseline_most_complaints_6m": "cars with the most complaints in the last 6 months get more recalls",
+}
+
+
+def outlook_findings(metrics, by_make):
+    """The "What to know" bullets on About the data, from metrics.json and
+    tier_track_record_by_make.csv, so no finding is typed by hand."""
+    out = []
+    exam_year = str(metrics["splits"]["exam"][0])[:4]
+
+    # 1. Against the best simple rule on the exam, and year by year.
+    rules = {k: v for k, v in metrics["exam_results"].items() if k.startswith("baseline_")}
+    rule = max(rules, key=lambda k: rules[k]["average_precision"])
+    words = RULE_WORDS.get(rule, rule)
+    comp = metrics["comparisons"][f"final model vs {rule}"]
+    ap_low, ap_high = comp["average_precision_diff_95ci"]
+    auc_low, auc_high = comp["roc_auc_diff_95ci"]
+    if ap_low > 0 and auc_low > 0:
+        lead = f'**It ranked cars better than the best simple rule** ("{words}") on the {exam_year} check.'
+    elif ap_high < 0 or auc_high < 0:
+        lead = f'**The best simple rule ranked cars better** ("{words}") on the {exam_year} check.'
+    else:
+        lead = (f'**It\'s about as good as the best simple rule** ("{words}") on the {exam_year} check, '
+                "not clearly better or worse.")
+    years = metrics["backtest"]
+    ahead = sum(
+        y["results"]["model"]["average_precision"]
+        >= max(v["average_precision"] for k, v in y["results"].items() if k != "model")
+        for y in years)
+    out.append(f"{lead} Year by year, it was ahead of that year's best rule in {ahead} of {len(years)} years.")
+
+    # 2. By make: the notes the model wrote for makes whose tiers weren't in order.
+    makes = by_make.drop_duplicates("make")
+    uneven = makes[(makes.make_tier_status != "in_order") & makes.make_tier_note.notna()]
+    if len(uneven):
+        out.append("**It works unevenly by make.** " + " ".join(uneven.make_tier_note)
+                   + " The dashboard says so next to those cars.")
+    else:
+        out.append("**The tiers were in order for every make.**")
+
+    # 3. Were the tiers in order every year?
+    summary = metrics["tier_summary"]
+    close = summary["closest_call"]
+    if not summary["in_order_every_year"]:
+        upper, lower = (TIERS[t.strip()][1] for t in close["tiers"].split(" vs "))
+        out.append(f"**The tiers weren't in order every year.** In {close['year']}, {upper} model-years got a "
+                   f"recall less often than {lower} ones ({abs(close['gap']) * 100:.1f} points apart).")
+
+    # 4. Scores against what really happened.
+    worst = max(years, key=lambda y: abs(y["average_score"] - y["base_rate"]))
+    if abs(worst["average_score"] - worst["base_rate"]) > 0.05:
+        out.append(f"**The scores are not percentages:** in {worst['year']} the average score was "
+                   f"{worst['average_score']:.0%} while {worst['base_rate']:.0%} of cars got a recall. So the "
+                   "dashboard shows tiers and their track record instead.")
+
+    # 5. Complaints.
+    feature_set = metrics["final_model"]["feature_set"]
+    if "complaints" in feature_set and "no_complaints" not in feature_set:
+        out.append("**It uses complaint counts** as well as recall history.")
+    else:
+        help_ = metrics["comparisons"].get(f"{feature_set}_with_complaints vs {feature_set} (do complaints help?)")
+        if help_ is not None and help_["roc_auc_diff"] <= 0:
+            out.append(f"**Complaints didn't improve it** on the {exam_year} check, so the model doesn't use them. "
+                       "They are shown separately.")
+        else:
+            out.append("**The model doesn't use complaints.** They are shown separately.")
+
+    out.append("**Stress tests** checked for information from the future, late recalls, other cut points, "
+               "stability and broken scores. Their results are below.")
+    return out
+

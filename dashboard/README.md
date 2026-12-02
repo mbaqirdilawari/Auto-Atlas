@@ -29,6 +29,13 @@ streamlit run dashboard/app.py
 The dashboard reads `DATABASE_URL`. If the database can't be reached, every page says so
 instead of showing old numbers.
 
+It also reads the Recall Radar files the pipeline wrote: `data/ml/` and
+`models/recall_radar/metrics.json`, or the folders in `AUTOATLAS_ML_DIR` and
+`AUTOATLAS_MODEL_DIR` (in Docker, the volumes shared with the pipeline). The files are used
+only when they come from the database's latest scoring run (same `model_version` and
+`as_of_date`); otherwise the pages show the tiers from the database without the files'
+reasons or track record, and say "Reasons aren't available for this scoring run".
+
 ## What each page shows
 
 **Home.** The number of cars, a search for up to four cars, and popular comparisons. A
@@ -53,7 +60,7 @@ pick another): fuel per year, its recalls, and its Recall outlook.
 - **Export to CSV** saves the numbers as shown. The page address keeps the cars, trims,
   region, miles and gas change, so a copied link reopens the same comparison.
 
-**Browse cars.** All 560 cars in one table, with a search box, filters (make, year, body
+**Browse cars.** Every car in one table, with a search box, filters (make, year, body
 type, hybrid, fuel) and a Sort control that keeps unknown values last. Tick a row to add
 the car to your shortlist; "Open ↗" opens its profile.
 
@@ -84,17 +91,13 @@ with its model card and stress tests.
 ## Known data gaps
 
 These are gaps in the loaded data, not dashboard bugs. About the data shows the current
-numbers, computed from the database.
+numbers, computed from the database and the model files.
 
-- **Recalls:** the recall tables come from `recalls_clean.csv`, which looked up 246 of
-  the 560 cars. The other 314 (for example the 2021 Honda CR-V) show recalls as "Not
-  checked". If the loader switches to `recalls_flat.csv`, the real counts appear with no
-  dashboard change.
-- **Complaints:** 68 of the 560 cars show complaints as "Not checked": 67 whose
-  complaints were never downloaded, and the 2021 Audi A3, which the Recall outlook
-  didn't score.
-- **Recall outlook:** 559 of the 560 cars. The 2021 Audi A3 has no EPA fuel data, so it
-  has no outlook and no fuel cost.
+- **Recalls:** with the loader on `main` (`recalls_clean.csv`), only some cars had a
+  recall lookup; the rest show "Not checked". With PR #9 (`recalls_flat.csv`), every car
+  is checked, with no dashboard change.
+- **Complaints:** cars whose complaints were never downloaded show "Not checked".
+- **Recall outlook:** every car with EPA data has one.
 
 ## For developers
 
