@@ -13,6 +13,8 @@
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
 
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Dashboard](#dashboard) · [Recall Radar](#recall-radar) · [Data sources](#data-sources) · [Testing](#testing)
+
 ## Project Overview
 
 AutoAtlas is a data engineering project that integrates automotive information from multiple public sources to support vehicle comparisons.
@@ -20,6 +22,58 @@ AutoAtlas is a data engineering project that integrates automotive information f
 The platform is designed to help users compare vehicles based on fuel efficiency, estimated annual fuel expenses, and historical safety recalls.
 
 This repository contains a modular Python data pipeline that ingests, transforms, validates, and prepares automotive datasets for PostgreSQL and downstream analytics.
+
+## Quick start
+
+You need only Docker. From the repository root:
+
+    docker compose up --build -d     # or: make docker-up
+
+Then open http://localhost:8501. The first start builds the image and takes a few minutes. "Run Everything with Docker" below has the details.
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph SOURCES["Public data sources"]
+        EPA["EPA Fuel Economy<br/>bulk CSV"]
+        NHTSA["NHTSA<br/>recalls API, recall file,<br/>complaints"]
+        EIA["EIA<br/>weekly gas prices"]
+    end
+
+    subgraph PIPELINE["Ingest and clean (Python, Polars)"]
+        INGEST["ingest_* modules"] --> CLEAN["transform, mapping,<br/>merge_recalls"] --> FILES[("data/processed<br/>cleaned CSV files")]
+    end
+
+    PREFECT{{"Prefect flow"}}
+    DB[("PostgreSQL 16<br/>autoatlas schema")]
+    ML["Recall Radar (scikit-learn)<br/>features, train, score"]
+    DASH["Streamlit dashboard"]
+
+    EPA --> INGEST
+    NHTSA --> INGEST
+    EIA --> INGEST
+    FILES -->|load_postgres, load_complaints| DB
+    FILES -->|features| ML
+    ML -->|recall_risk_scores| DB
+    DB -->|compare_vehicles| DASH
+    ML -.->|track record, reasons| DASH
+    PREFECT -.runs.-> PIPELINE
+    PREFECT -.runs.-> DB
+    PREFECT -.runs.-> ML
+```
+
+The Prefect flow runs each step in order: download and clean, check, load into PostgreSQL, then Recall Radar. The dashboard reads the database and Recall Radar's track-record files. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has the full system diagram and the steps of the Prefect flow.
+
+## Project structure
+
+    src/         download, clean, check and load scripts, and the Prefect flow (flow.py)
+    src/ml/      Recall Radar: features, training, scoring and stress tests
+    dashboard/   the Streamlit app: pages in views/, every SQL query in queries.py
+    sql/         the PostgreSQL schema, views, query functions and validation checks
+    tests/       Pytest tests and the SQL tests (run_tests.sh)
+    docs/        the architecture, the Recall Radar model card and results, the dashboard plan
+    data/        cleaned CSV files (processed/), Recall Radar features and scores (ml/), name aliases (reference/)
 
 ## Data Sources
 
@@ -34,6 +88,14 @@ This repository contains a modular Python data pipeline that ingests, transforms
 3. **U.S. Energy Information Administration (EIA)**
    - Source: https://www.eia.gov/petroleum/gasdiesel/
    - Weekly regional gasoline prices for regular and premium fuel.
+
+4. **NHTSA bulk recall file**
+   - Source: https://static.nhtsa.gov/odi/ffdd/rcl/FLAT_RCL_POST_2010.zip
+   - NHTSA's complete recall file. The database and Recall Radar take recalls from it (`recalls_flat.csv`).
+
+5. **NHTSA complaints API**
+   - Source: https://api.nhtsa.gov/complaints/complaintsByVehicle
+   - Owner complaints for each make, model and year (`complaints_clean.csv`).
 
 ## Technology Stack
 
@@ -62,6 +124,11 @@ The ingestion and transformation pipeline consists of the following modules:
 - `ingest_eia.py`: Downloads and cleans gasoline prices.
 - `validate_handoff.py`: Validates datasets and produces matching audit files.
 - `pipeline.py`: Runs the complete workflow.
+- `ingest_nhtsa_recalls_flat.py`: Downloads NHTSA's complete recall file and keeps the recalls for our cars.
+- `ingest_nhtsa_complaints.py`: Downloads NHTSA owner complaints for every model in the NHTSA catalog.
+- `load_complaints.py`: Loads `complaints_clean.csv` into the database.
+- `flow.py`: Runs the whole pipeline as a Prefect flow (the steps are listed in `flow_steps.py`).
+- `ml/`: Recall Radar. `data.py` links recalls and complaints to cars, `features.py` builds one row per car per quarter, `train.py` trains and tests the model, `score.py` scores every car, and `stress_tests.py` checks the model on the real data.
 
 ## Setup Instructions
 
