@@ -148,7 +148,8 @@ the row), 1.5px dashed `BAND_LINE` border, radius 6px, "+ Add a car" in `MINT` 1
 opens the same car search as the "+ Add a car" pill, which stays. On a phone, where the
 cards stack, it is 120px tall.
 
-**Section card** (keyed `sectioncard_*`, Compare): white, hairline border, radius 6px,
+**Section card** (keyed `sectioncard_*`, Compare and the Car profile Overview; header from
+`section_card_header`): white, hairline border, radius 6px,
 padding 18px 22px 16px, 48px apart; a mono label with icon (`.aa-card-label`, 11px), an (i)
 popover where needed, the answer sentence, the visual, the provenance line.
 
@@ -218,6 +219,12 @@ the fuel gap, each recall count, each report count, each tier word.
 section cards Cost to drive (road race, "Show details"), Recall history, Owner complaints,
 Recall outlook; Export. Outlook cards keep one order (dots, tier word, sentence, "Why?", then
 the make note in small muted text), so the dots and the "Why?" buttons line up.
+
+**Car profile**, top to bottom: the teal band (name, body type, Add to compare, driving
+settings, the SUV drawing with note cards); the tabs, 48px below the band. The Overview tab
+uses Compare's section cards and sentences in Compare's order: Cost to drive (5-year cost,
+yearly range across trims, provenance), Recall history, Owner complaints (12-month count, the
+part named most, the trend), Recall outlook.
 
 **Home**, top to bottom: the teal band (slogan, search bar, chips, the drawing with live
 note cards); the statement about two cars and the road race, with "Open this comparison →"

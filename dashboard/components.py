@@ -1813,7 +1813,7 @@ def and_list(items, article=""):
 
 
 ACCENT_PATTERNS = {
-    "fuel": r"about \$[\d,]+ more to fuel|about the same to fuel",
+    "fuel": r"about \$[\d,]+ more to fuel|about \$[\d,]+ to fuel|about the same to fuel",
     "recalls": r"\b\d[\d,]* recalls?\b",
     "complaints": r"\b\d[\d,]* reports?\b",
     "outlook": r"\b(?:Higher|Middle|Lower)\b",
@@ -1828,6 +1828,16 @@ def accent_html(text, kind):
         out += [html.escape(text[last:m.start()]), f'<span class="aa-key">{html.escape(m.group(0))}</span>']
         last = m.end()
     return "".join(out) + html.escape(text[last:])
+
+
+def section_card_header(label, icon, key, help=None):
+    """The mono label at the top of a section card (Compare, Car profile), with an
+    (i) popover at the right when help is given. Returns the popover (or None)."""
+    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
+                      key=f"cardhead_{key}"):
+        st.html(f'<div class="aa-card-label"><span class="aa-icon" aria-hidden="true">{icon}</span>'
+                f"{html.escape(label)}</div>")
+        return st.popover("", icon=":material/info:", type="tertiary", help=help) if help else None
 
 
 def answer_html(text, kind):

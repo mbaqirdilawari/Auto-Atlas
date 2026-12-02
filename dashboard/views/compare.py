@@ -253,19 +253,9 @@ with st.container(key="band_compare"):
                           help=f"Remove the {names[vid]} from the comparison")
 
 
-def card_header(label, icon, key, help=None):
-    """The mono section label inside a section card, with an (i) popover when
-    help is given. Returns the popover (or None)."""
-    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
-                      key=f"cardhead_{key}"):
-        st.html(f'<div class="aa-card-label"><span class="aa-icon" aria-hidden="true">{icon}</span>'
-                f"{ui.esc(label)}</div>")
-        return st.popover("", icon=":material/info:", type="tertiary", help=help) if help else None
-
-
 # --- 2. Cost to drive --------------------------------------------------------------------
 with st.container(key="sectioncard_cost"):
-    card_header("Cost to drive", "local_gas_station", "cost")
+    ui.section_card_header("Cost to drive", "local_gas_station", "cost")
     ui.answer_html(ui.fuel_answer({names[v]: five[v] for v in ids}), "fuel")
     short = ui.short_names([(v, *v.split("|")[:2], v.split("|")[2]) for v in ids])
     chart = ui.cost_race_chart(ids, yearly, names, short, colors, slots, road=True)
@@ -311,7 +301,7 @@ with st.container(key="sectioncard_cost"):
 
 # --- 3. Recall history ---------------------------------------------------------------
 with st.container(key="sectioncard_recalls"):
-    card_header("Recall history", "build", "recalls")
+    ui.section_card_header("Recall history", "build", "recalls")
     ui.answer_html(ui.recall_answer([(names[v], cars.at[v, "recall_count"], bool(cars.at[v, "recalls_checked"]))
                                      for v in ids]), "recalls")
     st.altair_chart(ui.recall_timeline_chart(
@@ -322,7 +312,7 @@ with st.container(key="sectioncard_recalls"):
 # --- 4. Owner complaints -----------------------------------------------------------------
 as_of = dates["complaints_to"]
 with st.container(key="sectioncard_complaints"):
-    with card_header("Owner complaints", "forum", "complaints", "About these numbers"):
+    with ui.section_card_header("Owner complaints", "forum", "complaints", "About these numbers"):
         st.write(ui.COMPLAINTS_CAVEAT)
         st.write(ui.TREND_DEFINITION)
     ui.answer_html(ui.complaints_answer([(names[v], cars.at[v, "complaints_12m"], checked[v]) for v in ids]),
@@ -347,7 +337,7 @@ with st.container(key="sectioncard_complaints"):
 # --- 5. Recall outlook ------------------------------------------------------------------
 note_of = notes.set_index("vehicle_id") if len(notes) else pd.DataFrame()
 with st.container(key="sectioncard_outlook"):
-    with card_header("Recall outlook", "insights", "outlook", "About the Recall outlook"):
+    with ui.section_card_header("Recall outlook", "insights", "outlook", "About the Recall outlook"):
         if record is not None and "All cars" in record.index:
             every = ui.frequency_range(record.at["All cars", "tier_recalled_low"],
                                        record.at["All cars", "tier_recalled_high"])
