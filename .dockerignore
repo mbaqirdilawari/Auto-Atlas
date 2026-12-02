@@ -1,0 +1,12 @@
+# Keep these out of the image: they are large, local-only or secret.
+.git
+.github
+.venv
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Raw downloads and the API cache (the cleaned files in data/processed are enough)
+data/raw/

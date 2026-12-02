@@ -32,6 +32,7 @@ This repository contains a modular Python data pipeline that ingests, transforms
 - PostgreSQL 16 (psycopg driver)
 - Prefect (orchestration)
 - Pytest
+- Docker and Docker Compose (one command starts the database, the pipeline and the dashboard)
 - GitHub Actions (continuous integration)
 - Git/GitHub
 
@@ -84,8 +85,35 @@ A `Makefile` wraps the common commands:
     make psql        # open a SQL prompt
     make test        # tests that need no database
     make test-all    # every test, as CI runs them
+    make docker-up   # everything in Docker (see below)
 
 Run `make help` for the full list. `make test-all`, `make pipeline` and `make db-reset` delete or overwrite data, so they ask for confirmation first. `make test-all` also refuses to run unless the test database's name contains `test`.
+
+## Run Everything with Docker
+
+The only thing to install is Docker. No Python, no virtual environment and no database setup are needed.
+
+    docker compose up --build -d     # or: make docker-up
+
+Then open http://localhost:8501 for the dashboard. The first start builds the image, which takes a few minutes; after that it starts in about 20 seconds.
+
+`docker-compose.yml` starts three containers, in this order:
+
+1. **`db`**: PostgreSQL 16. Its data is kept in a Docker volume, so it survives a restart.
+2. **`pipeline`**: runs once and exits. The Prefect flow checks the cleaned files and loads them, then owner complaints and the Recall Radar scores are loaded. It downloads nothing, so it works without an internet connection, and it is safe to run again.
+3. **`dashboard`**: the Streamlit app. It starts only after the pipeline has finished without an error.
+
+The pipeline and the dashboard use the same image, built from the `Dockerfile` (Python 3.12, the pinned `requirements.txt`, an ordinary user instead of root).
+
+More commands:
+
+    make docker-test       # every test in a container, on a separate test database
+    make docker-schedule   # also Prefect (http://localhost:4200) and the weekly gas price run
+    make docker-logs       # follow the logs
+    make docker-down       # stop; the data is kept
+    make docker-reset      # stop and delete the data (asks first)
+
+Settings are optional. To change the database password or a port, copy `.env.example` to `.env` and edit the copy. `.env` is in `.gitignore`, so a real password is never committed. The Docker database listens on port 5433 on your computer, so it does not clash with the one from `make db-up` (5432).
 
 ## Processed Datasets
 
@@ -248,10 +276,10 @@ Fuel expenses are estimates based on vehicle MPG, gasoline grade, regional price
 - **Database** (`tests/test_db.sql`, 35 assertions): constraints, views and functions, run by `tests/run_tests.sh`.
 - **Orchestration** (`tests/test_flow.py`, 21 tests): the order of the steps in every mode, retries on web steps, fresh gas price downloads, no step that resets the database, and one end-to-end run of the flow against PostgreSQL (when `TEST_DATABASE_URL` is set).
 
-GitHub Actions (`.github/workflows/ci.yml`) runs all of these against a PostgreSQL 16 container on every pull request and every push to `main`.
+GitHub Actions (`.github/workflows/ci.yml`) runs all of these against a PostgreSQL 16 container on every pull request and every push to `main`. A second job builds the Docker image, starts the whole stack with `docker compose up`, and checks that the database was loaded and the dashboard answers. `make docker-test` runs the same tests inside a container.
 
 ## Project Collaboration
 
 This ingestion and transformation pipeline is designed for integration into the shared AutoAtlas project repository.
 
-PostgreSQL storage, SQL analytics, automated tests and continuous integration are in place. Orchestration with Prefect is in place. Subsequent development includes the dashboard, Docker, and deployment.
+PostgreSQL storage, SQL analytics, automated tests and continuous integration are in place. Orchestration with Prefect, the Streamlit dashboard and the Docker setup are in place. Deployment to a hosted service is not part of this repository yet.
