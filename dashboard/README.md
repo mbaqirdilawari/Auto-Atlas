@@ -5,8 +5,6 @@
 owner complaints, and a Recall outlook shown with its track record. It reads the AutoAtlas PostgreSQL
 database and the Recall Radar outputs in `data/ml/`.
 
-![Home](screenshots/home.jpg)
-
 ## How to run it
 
 From the repository root, with Docker Desktop running and the Python environment
@@ -46,10 +44,12 @@ race drawn along a road from Buy to Year 5, three tiles (their recall timeline, 
 Recall outlook, regular gas prices in your region) and a strip saying how fresh each source
 is. Every number comes from the database.
 
+![Home: the 2021 Toyota RAV4 with its fuel cost, recalls and Recall outlook, and the 5-year fuel cost of the 2021 BMW X3 against the RAV4](screenshots/home.png)
+
 **Compare** (the main screen). A teal band with the driving settings and one scoreboard card per
 car (fuel over 5 years, recalls, Recall outlook), then a card per section.
 
-![Compare](screenshots/compare.jpg)
+![Compare: the 2021 Toyota RAV4, Honda CR-V and BMW X3 with their 5-year fuel cost](screenshots/compare.png)
 
 - **Cost to drive:** the region, miles and gas change pills in the band set it. The answer
   sentence gives the 5-year difference, each car's 5-year total, and a chart of fuel cost
@@ -70,18 +70,24 @@ car (fuel over 5 years, recalls, Recall outlook), then a card per section.
 car count. Tick a row to add the car to your shortlist; click a car's name to open its
 profile.
 
+![Browse cars: the filter band and the first rows of the table](screenshots/browse.png)
+
 **Car profile.** One car in depth: its notes (fuel, recalls, the part owners name most,
 outlook), then tabs for an overview, every trim with its fuel cost, the recall timeline
 and list, complaints by month and by part, and the Recall outlook with its reasons.
 
-![Car profile](screenshots/car-profile.jpg)
+![Car profile: the 2021 Toyota RAV4 with its cost to drive and recall history](screenshots/car-profile.png)
 
 **Fuel costs.** Weekly EIA gas prices for your region against the U.S. average (regular
 and premium), and what a $0.50 rise would add to each shortlisted car's yearly cost.
 
+![Fuel costs: weekly regular and premium gas prices for the U.S. average](screenshots/fuel-costs.png)
+
 **About the data.** How fresh each source is and its last pipeline run, how much is
 covered (recall lookups, complaints, name matching), and how the Recall outlook works,
 with its model card and stress tests.
+
+![About the data: how fresh each source is and how much is covered](screenshots/about.png)
 
 ## How to read the numbers
 
