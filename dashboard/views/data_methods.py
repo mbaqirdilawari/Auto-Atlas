@@ -78,11 +78,13 @@ st.subheader("How much is covered?")
 try:
     notes = queries.score_notes()
     scored = len(notes)
-    # Counted over all cars: a car the outlook didn't score (the 2021 Audi A3,
-    # which has no EPA data) counts as not checked, as on every other page.
+    # Counted over all cars: a car the outlook didn't score counts as not
+    # checked, as on every other page.
     complaints_checked = sum(queries.complaints_checked(vehicles.vehicle_id, notes).values())
-except FileNotFoundError:
-    complaints_checked, scored = None, None
+except FileNotFoundError:  # missing, or from another scoring run (queries.check_scoring_run)
+    notes, scored = None, None
+    complaints_checked = sum(queries.complaints_checked(
+        vehicles.vehicle_id, None, queries.cars_with_complaints()).values())
 
 total = int(cover["vehicles"])
 m1, m2, m3 = st.columns(3)
@@ -109,14 +111,20 @@ try:
         for t in ui.TIERS)
     lines += f"\n- **All cars:** {ui.frequency_range(record.at['All cars', 'tier_recalled_low'], record.at['All cars', 'tier_recalled_high'])}"
 except (FileNotFoundError, KeyError):
-    years_label, lines = "the backtest years", "- The track record file is missing."
+    years_label, lines = "the backtest years", "- The track record isn't available for this scoring run."
+
+try:
+    findings = "\n".join(f"- {line}" for line in ui.outlook_findings(queries.model_metrics(),
+                                                                     queries.tier_track_record_by_make()))
+except (FileNotFoundError, KeyError):  # missing, or from another scoring run
+    findings = "- The model's results aren't available for this scoring run."
 
 if scored is not None:
     unscored = [ui.car_name(r.make, r.model, r.model_year) for r in vehicles.itertuples()
                 if r.vehicle_id not in set(notes.vehicle_id)]
     st.write(f"{total:,} cars ({scored:,} with a Recall outlook)."
-             + (f" Not scored: the {', the '.join(unscored)}, which has no EPA data." if len(unscored) == 1 else
-                (f" Not scored: {len(unscored)} cars without EPA data." if unscored else "")))
+             + (f" Not scored: the {', the '.join(unscored)}." if 0 < len(unscored) <= 3 else
+                (f" Not scored: {len(unscored)} cars." if unscored else "")))
 st.markdown(f"""
 The Recall outlook puts each car in one of three tiers by how likely it is to get a new recall in the
 next 12 months, **compared with other cars on the same date**. It is a model estimate, not a safety
@@ -127,15 +135,8 @@ How often model-years in each tier really got a recall within 12 months, {years_
 {lines}
 
 What to know:
-- **It's about as good as the best simple rule** ("cars that were just launched or just recalled get more
-  recalls"), not better. Its value is that it was never far behind whichever rule worked best that year.
-- **It works very unevenly by make.** For Honda the tiers said nothing (about 6 in 10 Hondas got a recall
-  whatever their tier), and for Audi Higher and Middle meant the same. The dashboard says so next to those cars.
-- **The scores are not percentages**, so the dashboard shows tiers and their track record instead.
-- **Complaints didn't improve it**, so the model doesn't use them. They are shown separately.
-- **The stress tests found** no information leaking from the future; recalls arriving 30 days late barely
-  changed results; tiers stayed stable when the training data changed a little; and scoring stops if the
-  scores are too alike to rank. They also found the uneven results by make described above.
+
+{findings}
 """)
 
 for title, path in (("Read the full model card", DOCS / "recall_radar_model_card.md"),

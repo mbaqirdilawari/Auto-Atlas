@@ -34,10 +34,13 @@ try:
     notes = queries.score_notes()
     by_make = queries.tier_track_record_by_make()
     outlook = queries.outlook_rows(tiers, by_make, queries.tier_track_record(), notes, vehicles)
-except (FileNotFoundError, KeyError):
-    notes, by_make, outlook = pd.DataFrame(columns=["vehicle_id", "complaints_checked"]), None, pd.DataFrame()
+except (FileNotFoundError, KeyError):  # missing, or from another scoring run (queries.check_scoring_run)
+    notes, by_make = pd.DataFrame(columns=["vehicle_id", "complaints_checked"]), None
+    # The tiers still come from the database; only the files' track records are left out.
+    outlook = tiers.assign(make_tier_note=None) if len(tiers) else pd.DataFrame()
 
-checked = queries.complaints_checked(cars.vehicle_id, notes)
+checked = queries.complaints_checked(cars.vehicle_id, notes,
+                                     queries.cars_with_complaints() if notes.empty else frozenset())
 table = ui.explore_rows(cars, outlook, checked, ss.shortlist, by_make=by_make)
 
 # --- header ------------------------------------------------------------------------

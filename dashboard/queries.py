@@ -8,12 +8,17 @@ Two layers:
   st.cache_data, so changing a widget does not hit the database again.
 
 Data rule 1 (docs/dashboard_plan.md): everything comes from PostgreSQL except
-the Recall Radar outputs in data/ml/, which are read as files.
+the Recall Radar outputs in data/ml/ (and its metrics.json), which are read as
+files. The files are used only when they come from the same scoring run as the
+database's latest scores (check_scoring_run); otherwise every page treats them
+as missing, so a tier from one run is never explained with another run's
+reasons or track record.
 
 If the database can't be reached, DatabaseUnavailable is raised (never cached),
 and the page shows "Can't reach the database right now" instead of old data.
 """
 
+import json
 import os
 from decimal import Decimal
 from pathlib import Path
@@ -25,12 +30,33 @@ import streamlit as st
 from src.ml.score import TIERS_SQL
 
 ROOT = Path(__file__).resolve().parents[1]
-ML_DIR = ROOT / "data" / "ml"
+# The Recall Radar files. AUTOATLAS_ML_DIR points the dashboard at the folder
+# the pipeline wrote (in Docker: the volume shared with the pipeline service).
+ML_DIR = Path(os.environ.get("AUTOATLAS_ML_DIR") or ROOT / "data" / "ml")
+MODEL_DIR = Path(os.environ.get("AUTOATLAS_MODEL_DIR") or ROOT / "models" / "recall_radar")
 CACHE_TTL_SECONDS = 600
 
 
 class DatabaseUnavailable(RuntimeError):
     """The database could not be reached or answered with an error."""
+
+
+class ScoringRunMismatch(FileNotFoundError):
+    """The Recall Radar files come from a different scoring run than the
+    database's latest scores. A FileNotFoundError, so every page treats it
+    like missing files and never mixes the two runs."""
+
+
+REASONS_UNAVAILABLE = "Reasons aren't available for this scoring run."
+
+# The database's latest scoring run: newest date, then the version written
+# last. load_outlook_tiers shows this run, and the files must match it.
+LATEST_RUN_SQL = """
+    SELECT as_of_date, model_version
+    FROM   autoatlas.recall_risk_scores
+    ORDER  BY as_of_date DESC, created_at DESC, model_version DESC
+    LIMIT  1
+"""
 
 
 def connect(database_url=None):
@@ -147,12 +173,7 @@ def load_outlook_tiers(conn, vehicle_ids):
     return _frame(
         conn,
         f"""
-        WITH latest AS (
-            SELECT as_of_date, model_version
-            FROM   autoatlas.recall_risk_scores
-            ORDER  BY as_of_date DESC, created_at DESC
-            LIMIT  1
-        )
+        WITH latest AS ({LATEST_RUN_SQL})
         SELECT t.vehicle_id, t.as_of_date, t.model_version, t.risk_level
         FROM   ({TIERS_SQL}) t
         JOIN   latest USING (as_of_date, model_version)
@@ -368,19 +389,95 @@ def data_dates(region: str):
     return _run(load_data_dates, region)
 
 
-# --- Recall Radar files (data/ml/) -------------------------------------------
+def load_latest_scoring_run(conn):
+    """{'model_version', 'as_of_date'} of the database's latest scores, or None."""
+    df = _frame(conn, LATEST_RUN_SQL)
+    if df.empty:
+        return None
+    return {"model_version": str(df.model_version.iloc[0]),
+            "as_of_date": str(pd.Timestamp(df.as_of_date.iloc[0]).date())}
+
+
 @st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
-def tier_track_record(ml_dir=ML_DIR):
+def latest_scoring_run():
+    return _run(load_latest_scoring_run)
+
+
+def files_scoring_run(ml_dir=ML_DIR, model_dir=MODEL_DIR):
+    """{'model_version', 'as_of_date'} of the files in ml_dir, or None when
+    there are none, they hold more than one run, or metrics.json (when present)
+    names another version."""
+    path = Path(ml_dir) / "recall_risk_scores.csv"
+    if not path.exists():
+        return None
+    runs = pd.read_csv(path, usecols=["model_version", "as_of_date"]).drop_duplicates()
+    if len(runs) != 1:
+        return None
+    run = {"model_version": str(runs.model_version.iloc[0]),
+           "as_of_date": str(pd.Timestamp(runs.as_of_date.iloc[0]).date())}
+    metrics = Path(model_dir) / "metrics.json"
+    if metrics.exists() and json.loads(metrics.read_text()).get("model_version") != run["model_version"]:
+        return None
+    return run
+
+
+def same_scoring_run(file_run, db_run):
+    """True only when both are known and name the same version and date."""
+    return file_run is not None and db_run is not None and file_run == db_run
+
+
+def check_scoring_run(ml_dir=ML_DIR, model_dir=MODEL_DIR):
+    """Raise ScoringRunMismatch unless the files match the database's latest
+    scoring run. Raises DatabaseUnavailable if the database can't be reached."""
+    file_run = files_scoring_run(ml_dir, model_dir)
+    db_run = latest_scoring_run()
+    if not same_scoring_run(file_run, db_run):
+        raise ScoringRunMismatch(f"files {file_run} vs database {db_run}")
+
+
+# --- Recall Radar files (data/ml/) -------------------------------------------
+# The read_* functions only read; the functions the pages call first check that
+# the files belong to the database's latest scoring run.
+@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
+def read_tier_track_record(ml_dir=ML_DIR):
     return pd.read_csv(Path(ml_dir) / "tier_track_record.csv")
 
 
 @st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
-def tier_track_record_by_make(ml_dir=ML_DIR):
+def read_tier_track_record_by_make(ml_dir=ML_DIR):
     return pd.read_csv(Path(ml_dir) / "tier_track_record_by_make.csv")
 
 
 @st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
-def score_notes(ml_dir=ML_DIR):
+def read_model_metrics(model_dir=MODEL_DIR):
+    path = Path(model_dir) / "metrics.json"
+    if not path.exists():
+        raise FileNotFoundError(path)
+    return json.loads(path.read_text())
+
+
+def tier_track_record():
+    check_scoring_run()
+    return read_tier_track_record(ML_DIR)
+
+
+def tier_track_record_by_make():
+    check_scoring_run()
+    return read_tier_track_record_by_make(ML_DIR)
+
+
+def model_metrics():
+    check_scoring_run()
+    return read_model_metrics(MODEL_DIR)
+
+
+def score_notes():
+    check_scoring_run()
+    return read_score_notes(ML_DIR)
+
+
+@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
+def read_score_notes(ml_dir=ML_DIR):
     """complaints_checked, the make note and top_reasons per car, from
     recall_risk_scores.csv. top_reasons is blank in files scored before it existed."""
     df = pd.read_csv(Path(ml_dir) / "recall_risk_scores.csv")
@@ -410,7 +507,23 @@ def outlook_rows(tiers, by_make, record, notes, vehicles_df):
     return out
 
 
-def complaints_checked(vehicle_ids, notes):
-    """{vehicle_id: bool}. A car missing from the scores file counts as not checked."""
+def complaints_checked(vehicle_ids, notes, with_complaints=frozenset()):
+    """{vehicle_id: bool}. A car missing from the scores file counts as not checked.
+
+    Without the scores file (missing, or from another scoring run), only cars
+    with complaints in the database (with_complaints) count as checked: a car
+    with none might never have been looked up, so it is "Not checked", never 0.
+    """
+    if notes is None or notes.empty:
+        return {vid: vid in with_complaints for vid in vehicle_ids}
     checked = dict(zip(notes["vehicle_id"], notes["complaints_checked"].astype(bool)))
     return {vid: bool(checked.get(vid, False)) for vid in vehicle_ids}
+
+
+def load_cars_with_complaints(conn):
+    return frozenset(_frame(conn, "SELECT DISTINCT vehicle_id FROM autoatlas.complaints").vehicle_id)
+
+
+@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
+def cars_with_complaints():
+    return _run(load_cars_with_complaints)

@@ -173,12 +173,17 @@ def test_outlook_rows_join_the_database_tier_with_the_track_records():
 
 
 def test_the_real_track_record_files_have_what_the_dashboard_reads():
-    record = queries.tier_track_record()
+    record = queries.read_tier_track_record.__wrapped__(queries.ML_DIR)
     assert {"High", "Medium", "Low", "All cars"} <= set(record.risk_level)
-    by_make = queries.tier_track_record_by_make()
+    by_make = queries.read_tier_track_record_by_make.__wrapped__(queries.ML_DIR)
     assert {"make", "risk_level", "make_tier_recalled", "make_tier_rows", "make_tier_note"} <= set(by_make.columns)
-    notes = queries.score_notes()
+    notes = queries.read_score_notes.__wrapped__(queries.ML_DIR)
     assert notes.vehicle_id.is_unique
+    # The files are one scoring run, and metrics.json names the same version.
+    assert queries.files_scoring_run(queries.ML_DIR, queries.MODEL_DIR) is not None
+    # The About page's findings can be computed from them.
+    metrics = queries.read_model_metrics.__wrapped__(queries.MODEL_DIR)
+    assert ui.outlook_findings(metrics, by_make)
 
 
 def test_shortlist_colors_are_four_and_avoid_red_and_green():
@@ -413,19 +418,20 @@ def test_reasons_split_and_blank_means_none():
     assert ui.split_reasons("3 recalls in the last 12 months; Last recalled 2 months ago") == [
         "3 recalls in the last 12 months", "Last recalled 2 months ago"]
     assert ui.split_reasons("") == []
-    assert ui.split_reasons(None) == []
-    assert ui.split_reasons(float("nan")) == []
+    # Missing = not saved for this scoring run: nothing can be said, not "nothing pushed it up"
+    assert ui.split_reasons(None) is None
+    assert ui.split_reasons(float("nan")) is None
 
 
 def test_score_notes_tell_no_reasons_from_reasons_never_saved(tmp_path):
     base = "vehicle_id,complaints_checked,make_tier_status,make_tier_note"
     (tmp_path / "recall_risk_scores.csv").write_text(f"{base},top_reasons\nA,true,in_order,,\nB,true,in_order,,x; y\n")
-    notes = queries.score_notes.__wrapped__(tmp_path).set_index("vehicle_id")
+    notes = queries.read_score_notes.__wrapped__(tmp_path).set_index("vehicle_id")
     assert notes.at["A", "top_reasons"] == "" and notes.at["B", "top_reasons"] == "x; y"
     old = tmp_path / "old"
     old.mkdir()
     (old / "recall_risk_scores.csv").write_text(f"{base}\nA,true,in_order,\n")
-    assert queries.score_notes.__wrapped__(old).top_reasons.isna().all()
+    assert queries.read_score_notes.__wrapped__(old).top_reasons.isna().all()
 
 
 # --- Explore sorting: unknowns always last ---------------------------------------
@@ -686,6 +692,8 @@ def test_note_texts_match_the_spec_and_never_turn_unknown_into_zero():
     assert ui.outlook_note(0.2747) == "about 3 in 10"
     assert ui.outlook_note(0.58, "not_separated") == "about 6 in 10, whatever the tier"
     assert ui.outlook_note(None) == "not scored yet"
+    # A tier without its track record (files from another scoring run) still says the tier
+    assert ui.outlook_note(None, None, "Low") == "lower outlook"
     assert ui.complaints_note("Steering", True) == "steering"
     assert ui.complaints_note(None, False) == "not checked yet"
 
@@ -817,3 +825,118 @@ def test_recall_history_carries_the_campaign_size(sample_db):
     assert history.at["19V500000", "campaign_units_affected"] == 120000
     assert ui.campaign_size_text(history.at["20V100000", "campaign_units_affected"]) == (
         "Campaign covers about 45,000 vehicles across all models")
+
+
+# --- one scoring run: the files must match the database's latest scores -------------
+RUN_V2 = {"model_version": "v2-logistic_C1-data20261112", "as_of_date": "2026-11-12"}
+RUN_V21 = {"model_version": "v2.1-logistic_C1-data20261112", "as_of_date": "2026-11-12"}
+
+
+def write_scores(folder, version, as_of="2026-11-12", metrics_version=None):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "recall_risk_scores.csv").write_text(
+        "vehicle_id,as_of_date,model_version,complaints_checked,make_tier_status,make_tier_note,top_reasons\n"
+        f"A,{as_of},{version},true,in_order,,x\nB,{as_of},{version},false,in_order,,\n")
+    if metrics_version:
+        (folder / "metrics.json").write_text(f'{{"model_version": "{metrics_version}"}}')
+    return folder
+
+
+def test_the_files_scoring_run_is_read_from_the_scores_file(tmp_path):
+    files = write_scores(tmp_path / "ml", RUN_V21["model_version"])
+    assert queries.files_scoring_run(files, tmp_path / "none") == RUN_V21
+    # metrics.json from another run makes the files inconsistent
+    other = write_scores(tmp_path / "ml2", RUN_V21["model_version"], metrics_version=RUN_V2["model_version"])
+    assert queries.files_scoring_run(other, other) is None
+    assert queries.files_scoring_run(tmp_path / "missing", tmp_path) is None
+
+
+def test_files_and_database_must_be_the_same_scoring_run():
+    assert queries.same_scoring_run(RUN_V21, dict(RUN_V21))
+    assert not queries.same_scoring_run(RUN_V2, RUN_V21)  # same date, other version
+    assert not queries.same_scoring_run(RUN_V21, {**RUN_V21, "as_of_date": "2026-11-19"})
+    assert not queries.same_scoring_run(None, RUN_V21)
+    assert not queries.same_scoring_run(RUN_V21, None)
+
+
+def test_files_from_another_run_are_treated_as_missing(tmp_path, monkeypatch):
+    files = write_scores(tmp_path / "ml", RUN_V2["model_version"])
+    monkeypatch.setattr(queries, "latest_scoring_run", lambda: RUN_V21)
+    with pytest.raises(queries.ScoringRunMismatch):
+        queries.check_scoring_run(files, tmp_path)
+    # every page catches FileNotFoundError and leaves the files out
+    assert issubclass(queries.ScoringRunMismatch, FileNotFoundError)
+    monkeypatch.setattr(queries, "latest_scoring_run", lambda: RUN_V2)
+    queries.check_scoring_run(files, tmp_path)  # same run: no error
+
+
+def test_without_the_files_reasons_say_they_are_unavailable():
+    assert ui.reasons_markdown(None) == "Reasons aren't available for this scoring run."
+    assert ui.reasons_markdown([]).startswith("Nothing pushed")
+    assert "- 3 recalls" in ui.reasons_markdown(["3 recalls"])
+    # The "covers more cars" caption only while some recalls are Not checked
+    assert ui.reasons_caption("the Recalls tab", recalls_not_checked=False) is None
+    assert "Not checked" in ui.reasons_caption("the Recalls tab", recalls_not_checked=True)
+
+
+def test_without_the_files_only_cars_with_complaints_count_as_checked():
+    empty = pd.DataFrame(columns=["vehicle_id", "complaints_checked"])
+    assert queries.complaints_checked(["A", "B"], empty, frozenset({"A"})) == {"A": True, "B": False}
+    assert queries.complaints_checked(["A"], None, frozenset()) == {"A": False}
+
+
+def tiny_metrics(in_order=True, model_ap=0.70, rule_low=-0.03, rule_high=0.02):
+    year = lambda y, m, r: {"year": y, "base_rate": 0.5, "average_score": 0.52,
+                            "results": {"model": {"average_precision": m},
+                                        "baseline_newest_recall_or_launch": {"average_precision": r}}}
+    return {
+        "splits": {"exam": ["2025-01-01", "2025-10-01"]},
+        "exam_results": {"baseline_newest_recall_or_launch": {"average_precision": 0.6},
+                         "baseline_recent_recalls": {"average_precision": 0.5}},
+        "comparisons": {
+            "final model vs baseline_newest_recall_or_launch": {
+                "average_precision_diff_95ci": [rule_low, rule_high], "roc_auc_diff_95ci": [rule_low, rule_high]},
+            "v2_timing_with_complaints vs v2_timing (do complaints help?)": {"roc_auc_diff": -0.03}},
+        "backtest": [year(2024, model_ap, 0.6), year(2025, 0.55, 0.6)],
+        "tier_summary": {"in_order_every_year": in_order,
+                         "closest_call": {"tiers": "High vs Medium", "year": 2025, "gap": -0.0013}},
+        "final_model": {"feature_set": "v2_timing"},
+    }
+
+
+def test_about_page_findings_are_computed_not_typed():
+    by_make = pd.DataFrame({
+        "make": ["AUDI", "AUDI", "TOYOTA"], "risk_level": ["High", "Medium", "High"],
+        "make_tier_status": ["partly_separated", "partly_separated", "in_order"],
+        "make_tier_note": ["High Audi cars got recalls less often than Medium ones.",
+                           "High Audi cars got recalls less often than Medium ones.", None]})
+    text = " ".join(ui.outlook_findings(tiny_metrics(in_order=False), by_make))
+    assert "about as good as the best simple rule" in text
+    assert "ahead of that year's best rule in 1 of 2 years" in text
+    assert text.count("High Audi cars got recalls less often than Medium ones.") == 1  # once per make
+    assert "Toyota" not in text
+    assert "In 2025, Higher model-years got a recall less often than Middle ones (0.1 points apart)" in text
+    assert "Complaints didn't improve it" in text
+    # When the model clearly beats the rule, or the tiers are in order, it says so instead.
+    text = " ".join(ui.outlook_findings(tiny_metrics(rule_low=0.01, rule_high=0.05), by_make.iloc[2:]))
+    assert "better than the best simple rule" in text
+    assert "weren't in order" not in text
+    assert "in order for every make" in text
+
+
+@pytest.mark.skipif(not TEST_DATABASE_URL, reason="TEST_DATABASE_URL is not set")
+def test_latest_scoring_run_is_the_newest_date_then_the_version_written_last(sample_db):
+    with sample_db.transaction(force_rollback=True):  # leave the sample data as it was
+        _check_latest_run(sample_db)
+
+
+def _check_latest_run(sample_db):
+    sample_db.execute("DELETE FROM autoatlas.recall_risk_scores")
+    sample_db.execute(
+        "INSERT INTO autoatlas.recall_risk_scores (vehicle_id, as_of_date, risk_score, model_version, created_at) "
+        "SELECT vehicle_id, DATE '2026-11-12', 0.5, v, c FROM autoatlas.vehicles, "
+        "(VALUES ('v2-logistic_C1-data20261112', TIMESTAMPTZ '2026-11-30'), "
+        "        ('v2.1-logistic_C1-data20261112', TIMESTAMPTZ '2026-12-01')) AS runs(v, c)")
+    assert queries.load_latest_scoring_run(sample_db) == RUN_V21
+    tiers = queries.load_outlook_tiers(sample_db, ["HONDA|CR-V|2019"])
+    assert list(tiers.model_version) == [RUN_V21["model_version"]]  # one outlook, the newest run

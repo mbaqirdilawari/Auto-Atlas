@@ -362,11 +362,13 @@ try:
     notes = queries.score_notes()
     by_make = queries.tier_track_record_by_make()
     record = queries.tier_track_record().set_index("risk_level")
-except FileNotFoundError:
+except FileNotFoundError:  # missing, or from another scoring run (queries.check_scoring_run)
     notes = pd.DataFrame(columns=["vehicle_id", "complaints_checked", "make_tier_status", "make_tier_note",
                                   "top_reasons"])
     by_make, record = pd.DataFrame(), None
-checked = queries.complaints_checked(ids, notes)
+checked = queries.complaints_checked(ids, notes, queries.cars_with_complaints() if notes.empty else frozenset())
+cover = queries.recall_coverage()
+recalls_not_checked = int(cover["cars_checked"]) < int(cover["cars"])
 
 with ui.section_with_info("Owner complaints", "forum", "complaints", "About these numbers"):
     st.write(ui.COMPLAINTS_CAVEAT)
@@ -411,8 +413,8 @@ for col, vid in zip(car_cols, ids):
                     + '<div class="aa-small" style="margin-top:4px">This car has no Recall outlook yet.</div>')
             continue
         st.html(car_tag(vid) + ui.outlook_card_html(cars.at[vid, "make"], level, by_make, backtest))
-        ui.why_popover(ui.split_reasons(note_of.at[vid, "top_reasons"]) if vid in note_of.index else [],
-                       "the Recall history above")
+        ui.why_popover(ui.split_reasons(note_of.at[vid, "top_reasons"]) if vid in note_of.index else None,
+                       "the Recall history above", recalls_not_checked)
 st.html(f'<div class="aa-small" style="margin-top:8px">{ui.MODEL} · as of {ui.fmt_date(dates["outlook_as_of"])}</div>')
 
 # --- 6. export and share -------------------------------------------------------------------

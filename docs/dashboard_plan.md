@@ -94,7 +94,9 @@ The style is a decision workspace: calm, dense and honest. It is **not** a car s
 - Coverage: cars with a recall lookup, cars whose complaints were downloaded, name
   matching (`v_source_coverage`), and a sentence about the loaded recall data computed
   from the recall tables.
-- "560 cars (559 with a Recall outlook)", naming the car that wasn't scored.
+- "559 cars (559 with a Recall outlook)", naming any car that wasn't scored.
+- The Recall outlook's findings ("What to know"), computed from `metrics.json` and the
+  make track record, so none is typed by hand.
 - A summary of the model card and the stress tests, with both documents readable on the
   page.
 - Team names and roles: to be written by Muhammad.
@@ -110,10 +112,18 @@ The style is a decision workspace: calm, dense and honest. It is **not** a car s
    - `vehicles` for the car list
    - `pipeline_runs`, `v_source_coverage` and the recall tables for the data page
 
-   The only files read directly are the ML outputs in `data/ml/`:
+   The only files read directly are the ML outputs in `data/ml/` (or `AUTOATLAS_ML_DIR`)
+   and the model's `metrics.json` (in `models/recall_radar/`, or `AUTOATLAS_MODEL_DIR`):
    - `tier_track_record.csv`
    - `tier_track_record_by_make.csv`
    - `recall_risk_scores.csv` (for `complaints_checked`, the make notes and `top_reasons`)
+   - `metrics.json` (for the findings on About the data)
+
+   **One scoring run.** The files are used only when their `model_version` and
+   `as_of_date` equal the database's latest scoring run (`queries.check_scoring_run`).
+   Otherwise every page treats them as missing: tiers still come from the database, "Why?"
+   says "Reasons aren't available for this scoring run", no track record is shown, and
+   only cars with complaints in the database count as checked.
 2. **Unknown is never 0.**
    - Recalls: when `recalls_checked` is false, show "Not checked".
    - Complaints: when `complaints_checked` is false, show "Not checked". A car the
@@ -228,14 +238,13 @@ that `make db-up` starts.
 
 ## Known data gaps (expected, not dashboard bugs)
 
-- **Recalls:** the database's recall tables come from `recalls_clean.csv`, which looked
-  up 246 of the 560 cars, so 314 cars show recalls as "Not checked" (for example the 2021
-  Honda CR-V). About the data computes this from the tables, so it updates by itself if
-  the loader switches to `recalls_flat.csv`.
-- **Complaints:** 67 scored cars never had their complaints downloaded; with the 2021
-  Audi A3 (not scored), 68 of 560 cars show complaints as "Not checked".
-- **Recall outlook:** 559 of 560 cars. The 2021 Audi A3 has no EPA data, so it wasn't
-  scored.
+About the data shows the current numbers, computed from the database and the model files.
+
+- **Recalls:** with the loader on `main` (`recalls_clean.csv`), only some cars had a recall
+  lookup and the rest show "Not checked". With PR #9 (`recalls_flat.csv`), every car is
+  checked.
+- **Complaints:** cars whose complaints were never downloaded show "Not checked".
+- **Recall outlook:** every car with EPA data is scored.
 
 ## Build status
 
