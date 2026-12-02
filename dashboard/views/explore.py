@@ -166,7 +166,7 @@ st.dataframe(
             alignment="right", width=100, help=f"{ui.OBSERVED} · EPA combined MPG of the most efficient trim"),
         ui.COL_RECALLS: st.column_config.TextColumn(
             alignment="right", width=100,
-            help=f"{ui.OBSERVED} · NHTSA recall campaigns. Not checked = never looked up, not zero"),
+            help=f"{ui.OBSERVED} · NHTSA recall campaigns. Not checked: never looked up, unknown rather than zero"),
         ui.COL_OUTLOOK: st.column_config.TextColumn(
             width=190, help=f"{ui.MODEL} · how often this make's model-years in this tier got a new recall "
                             "within 12 months, out of 10. Not a safety rating"),

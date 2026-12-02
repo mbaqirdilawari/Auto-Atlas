@@ -2,7 +2,7 @@
 
 **Compare cars on what happens after you buy.** A Streamlit app that compares 2–4 cars
 (model years 2020–2025) on what they cost to fuel where you live, their recall history,
-owner complaints, and an honest Recall outlook. It reads the AutoAtlas PostgreSQL
+owner complaints, and a Recall outlook shown with its track record. It reads the AutoAtlas PostgreSQL
 database and the Recall Radar outputs in `data/ml/`.
 
 ![Home](screenshots/home.jpg)
@@ -46,11 +46,12 @@ race drawn along a road from Buy to Year 5, three tiles (their recall timeline, 
 Recall outlook, regular gas prices in your region) and a strip saying how fresh each source
 is. Every number comes from the database.
 
-**Compare** (the main screen). One column per car, each with a trim picker.
+**Compare** (the main screen). A teal band with the driving settings and one scoreboard card per
+car (fuel over 5 years, recalls, Recall outlook), then a card per section.
 
 ![Compare](screenshots/compare.jpg)
 
-- **Cost to drive:** set your region, miles per year and a gas price change. The answer
+- **Cost to drive:** the region, miles and gas change pills in the band set it. The answer
   sentence gives the 5-year difference, each car's 5-year total, and a chart of fuel cost
   adding up over five years. With no gas change, the numbers equal the database's fuel
   cost functions to the cent. "Show details" lists MPG, fuel type, trims and prices, and
@@ -89,7 +90,7 @@ with its model card and stress tests.
 - **Unknown is never 0.** A car whose recalls were never looked up, or whose complaints
   were never downloaded, shows **"Not checked"**.
 - Complaints are owner reports, not failure rates. Popular cars get more of them.
-- The Recall outlook is not a safety rating. Recalls are free repairs; check a specific
+- The Recall outlook is not a safety rating. Recalls are free repairs; check a
   car's VIN at https://www.nhtsa.gov/recalls.
 - No car is called a winner.
 
@@ -98,9 +99,7 @@ with its model card and stress tests.
 These are gaps in the loaded data, not dashboard bugs. About the data shows the current
 numbers, computed from the database and the model files.
 
-- **Recalls:** with the loader on `main` (`recalls_clean.csv`), only some cars had a
-  recall lookup; the rest show "Not checked". With PR #9 (`recalls_flat.csv`), every car
-  is checked, with no dashboard change.
+- **Recalls:** every car's recalls are checked (NHTSA's full recall file, `recalls_flat.csv`).
 - **Complaints:** cars whose complaints were never downloaded show "Not checked".
 - **Recall outlook:** every car with EPA data has one.
 

@@ -154,7 +154,7 @@ if overview.open:
 
         with st.container(key="sectioncard_poutlook"):
             with ui.section_card_header("Recall outlook", "insights", "poutlook", "About the Recall outlook"):
-                st.write("The outlook compares cars with each other on the same date. It is a model estimate, "
+                st.write("The Recall outlook compares cars with each other on the same date. It is a model estimate, "
                          "not a safety rating.")
                 st.page_link("views/data_methods.py", label="How it works: About the data",
                              icon=":material/arrow_forward:")
@@ -198,8 +198,8 @@ if recalls_tab.open:
                 f'{ui.fmt_date(dates["recalls_to"])}</div>')
         st.altair_chart(ui.recall_timeline_chart(timeline_row, dates["recalls_to"]), use_container_width=True)
         if not car.recalls_checked:
-            ui.empty_state("This car was never looked up in NHTSA's recall data, so we can't say whether it has "
-                           "recalls. That is not the same as none.")
+            ui.empty_state("This car was never looked up in NHTSA's recall data, so its recalls are Not checked: "
+                           "unknown, not zero.")
         elif not len(recalls):
             ui.empty_state(f"No recalls found in NHTSA data up to {ui.fmt_date(dates['recalls_to'])}.")
         else:
@@ -229,8 +229,8 @@ if complaints_tab.open:
         st.html(f'<div class="aa-small" style="margin:8px 0">{ui.OBSERVED} · NHTSA complaints to '
                 f"{ui.fmt_date(as_of)}</div>")
         if not complaints_checked:
-            ui.empty_state("This car's complaints were never downloaded from NHTSA, so there is nothing to show. "
-                           "That is not the same as none.")
+            ui.empty_state("This car's complaints were never downloaded from NHTSA, so they are Not checked: "
+                           "unknown, not zero.")
         else:
             recent, before, trend = ui.complaint_trend(complaints, as_of)
             c1, c2, c3, c4 = st.columns(4)

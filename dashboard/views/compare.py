@@ -200,7 +200,7 @@ with st.container(key="band_compare"):
         with st.popover(ui.miles_label(miles), help="How far you drive"):
             st.select_slider("Miles per year", ui.MILES_OPTIONS, key="cmp_miles", format_func=ui.miles_label,
                              on_change=save_setting, args=("cmp_miles", "miles", "miles", lambda v: str(int(v))),
-                             help="15,000 is EPA's assumption")
+                             help="15,000 mi a year is EPA's assumption")
         with st.popover("Gas: no change" if not gas else f"Gas: {ui.gas_label(gas)}",
                         help="Try a gas price change"):
             st.select_slider("If gas prices change", ui.GAS_OPTIONS, key="cmp_gas", format_func=ui.gas_label,
@@ -343,7 +343,7 @@ with st.container(key="sectioncard_outlook"):
                                        record.at["All cars", "tier_recalled_high"])
             st.write(f"Across all cars in {ui.years_label(record.at['All cars', 'backtest_years'])}, "
                      f"{every} model-years got a new recall within 12 months.")
-        st.write("The outlook compares cars with each other on the same date. It is a model estimate, "
+        st.write("The Recall outlook compares cars with each other on the same date. It is a model estimate, "
                  "not a safety rating.")
         st.page_link("views/data_methods.py", label="How it works: About the data", icon=":material/arrow_forward:")
     ui.answer_html(ui.outlook_answer([(names[v], tier_of.get(v), make_record(v)[1],

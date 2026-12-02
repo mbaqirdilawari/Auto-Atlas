@@ -89,7 +89,7 @@ with st.container(key="sectioncard_covered"):
     total = int(cover["vehicles"])
     m1, m2, m3 = st.columns(3)
     m1.metric("Cars with a recall lookup", f"{int(cover['recalls_checked']):,} of {total:,}",
-              help="The others show recalls as Not checked, never as zero.")
+              help="The others show recalls as Not checked.")
     m1.caption(ui.recalls_checked_caption(total, int(cover["recalls_checked"])))
     if complaints_checked is not None:
         m2.metric("Cars with complaints downloaded", f"{complaints_checked:,} of {total:,}")
@@ -127,7 +127,7 @@ The Recall outlook puts each car in one of three tiers by how likely it is to ge
 next 12 months, **compared with other cars on the same date**. It is a model estimate, not a safety
 rating: a recall is a free repair.
 
-How often model-years in each tier really got a recall within 12 months, {years_label}:
+How often model-years in each tier got a recall within 12 months, {years_label}:
 
 {lines}
 

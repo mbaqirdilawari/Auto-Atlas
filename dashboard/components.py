@@ -1115,9 +1115,9 @@ def reasons_markdown(reasons):
     if reasons is None:
         return REASONS_UNAVAILABLE
     if reasons:
-        return ("What pushed this car's outlook up, compared with the average car the model learned from:\n"
+        return ("What pushed this car's Recall outlook up, compared with the average car the model learned from:\n"
                 + "\n".join(f"- {r}" for r in reasons))
-    return "Nothing pushed this car's outlook up: it is at or below the average car on every input."
+    return "Nothing pushed this car's Recall outlook up: it is at or below the average car on every input."
 
 
 def reasons_caption(history_place, recalls_not_checked):
@@ -1491,7 +1491,7 @@ def driving_popover(region_names, key_prefix="pop"):
                      format_func=lambda c: region_label(c, region_names),
                      help="Gas prices come from EIA for this region.")
         st.select_slider("Miles per year", MILES_OPTIONS, key=w_miles, on_change=save, format_func=miles_label,
-                         help="15,000 is EPA's assumption")
+                         help="15,000 mi a year is EPA's assumption")
 
 
 def shortlist_tray(names):
@@ -1597,7 +1597,7 @@ def outlook_cell(row):
 
 # --- About the data: the Recall outlook's findings, computed --------------------
 RULE_WORDS = {
-    "baseline_newest_recall_or_launch": "cars that were just launched or just recalled get more recalls",
+    "baseline_newest_recall_or_launch": "cars launched or recalled most recently get more recalls",
     "baseline_recent_recalls": "cars recalled most in the last 12 months get more recalls",
     "baseline_most_complaints_6m": "cars with the most complaints in the last 6 months get more recalls",
 }
@@ -1621,8 +1621,7 @@ def outlook_findings(metrics, by_make):
     elif ap_high < 0 or auc_high < 0:
         lead = f'**The best simple rule ranked cars better** ("{words}") on the {exam_year} check.'
     else:
-        lead = (f'**It\'s about as good as the best simple rule** ("{words}") on the {exam_year} check, '
-                "not clearly better or worse.")
+        lead = f'**It\'s about as good as the best simple rule** ("{words}") on the {exam_year} check.'
     years = metrics["backtest"]
     ahead = sum(
         y["results"]["model"]["average_precision"]
@@ -1651,7 +1650,7 @@ def outlook_findings(metrics, by_make):
     worst = max(years, key=lambda y: abs(y["average_score"] - y["base_rate"]))
     if abs(worst["average_score"] - worst["base_rate"]) > 0.05:
         out.append(f"**The scores are not percentages:** in {worst['year']} the average score was "
-                   f"{worst['average_score']:.0%} while {worst['base_rate']:.0%} of cars got a recall. So the "
+                   f"{worst['average_score']:.0%} while {worst['base_rate']:.0%} of cars got a recall. The "
                    "dashboard shows tiers and their track record instead.")
 
     # 5. Complaints.

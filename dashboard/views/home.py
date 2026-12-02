@@ -41,7 +41,7 @@ with st.container(key="band_home"):
     with left:
         st.html(f'<div class="aa-eyebrow">{ui.esc(ui.home_eyebrow(vehicles))}</div>'
                 '<h1 class="aa-slogan">Compare cars on what happens after you buy.</h1>'
-                '<div class="aa-lede">Fuel costs where you live, every recall, and an honest Recall outlook, '
+                '<div class="aa-lede">Fuel costs where you live, every recall, and a Recall outlook shown with its track record, '
                 "from EPA, NHTSA and EIA data.</div>")
         picked = ui.car_search(labels, key="home")
         ui.popular_buttons(labels, key="home")
