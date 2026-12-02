@@ -1216,7 +1216,7 @@ CSS = f"""
    Only keyed containers (.st-key-*, documented by Streamlit) and our own
    aa- classes are targeted, never Streamlit's internal class names. */
 .st-key-page, .st-key-footer {{ max-width: 1180px; margin-left: auto; margin-right: auto; width: 100%; }}
-.st-key-footer {{ margin-top: 48px; padding-top: 12px; border-top: 1px solid {HAIRLINE}; }}
+.st-key-footer {{ margin-top: 34px; padding-top: 12px; border-top: 1px solid {HAIRLINE}; }}
 .aa-section {{ margin-top: 48px; padding-top: 12px; border-top: 1px solid {HAIRLINE};
               font-size: 12px; font-weight: 600; color: {INK_2}; letter-spacing: 0.02em;
               display: flex; align-items: center; gap: 6px; }}
@@ -1307,7 +1307,7 @@ def identity_css():
 .aa-tile-fact {{ font-size: 16px; font-weight: 600; color: {INK}; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }}
 /* Home: the trust strip, one hairline cell per source. */
 .aa-trust {{ display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid {HAIRLINE};
-  border-bottom: 1px solid {HAIRLINE}; margin-top: 48px; }}
+  border-bottom: 1px solid {HAIRLINE}; margin-top: 34px; }}  /* + Streamlit's 14px gap = 48px */
 .aa-trust-cell {{ padding: 16px 16px 16px 0; }}
 .aa-trust-cell + .aa-trust-cell {{ border-left: 1px solid {HAIRLINE}; padding-left: 16px; }}
 .aa-trust-name {{ font-size: 14px; font-weight: 600; color: {INK}; }}

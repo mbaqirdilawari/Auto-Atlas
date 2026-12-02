@@ -190,7 +190,8 @@ note stays in the footer only.
 note cards); the statement about two cars and the road race, with "Open this comparison →"
 as a secondary button under the chart, aligned left; three tiles (recall timeline for the
 two cars, the RAV4's ten-dot outlook, the gas sparkline); the trust strip; the footer.
-48px between each of these, the section rhythm. The page ends 2rem under the footer
+48px between each of these, the section rhythm (measured on screen: spacers are 14px less, because
+Streamlit puts a 14px gap between elements; the footer's 34px margin makes 48px the same way). The page ends 2rem under the footer
 (`paddingBottom`). The link to Compare keeps the two cars in Home's order, so each keeps
 its color (slot 1 the X3, blue; slot 2 the RAV4, orange).
 

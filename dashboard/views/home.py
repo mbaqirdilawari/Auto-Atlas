@@ -71,7 +71,7 @@ if len(pair) == 2:
     bodies = {v: ui.body_type(info.at[v, "vehicle_class"])[0] for v in pair}
     tuples = [(v, info.at[v, "make"], info.at[v, "model"], int(info.at[v, "model_year"])) for v in pair]
 
-    st.html('<div style="height:48px"></div>'
+    st.html('<div style="height:34px"></div>'  # + Streamlit's 14px gap = 48px
             f'<div class="aa-statement">{ui.home_statement(tuples, yearly, bodies)}</div>'
             '<div style="height:20px"></div>')
     names = {v: labels[v] for v in pair}
@@ -88,7 +88,8 @@ if len(pair) == 2:
         ui.start_comparison(pair)
 
     # --- 3. three tiles -------------------------------------------------------------
-    st.html('<div style="height:48px"></div>')
+    # 20px + the button's and this spacer's 14px Streamlit gaps = 48px
+    st.html('<div style="height:20px"></div>')
     t1, t2, t3 = st.columns(3, gap="medium")
     with t1, st.container(key="tile_recalls"):
         st.html('<div class="aa-tile-title">Recall history</div><div class="aa-tile-fact">'
