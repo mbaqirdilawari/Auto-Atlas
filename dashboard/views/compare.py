@@ -352,9 +352,14 @@ with st.container(key="sectioncard_outlook"):
                 st.html(car_tag(vid) + ui.provenance(ui.NOT_CHECKED)
                         + '<div class="aa-small" style="margin-top:4px">This car has no Recall outlook yet.</div>')
                 continue
-            st.html(car_tag(vid) + ui.outlook_card_html(cars.at[vid, "make"], level, by_make, backtest))
+            # "Why?" comes before the make note, so the buttons line up across the cards.
+            st.html(car_tag(vid) + ui.outlook_card_html(cars.at[vid, "make"], level, by_make, backtest,
+                                                        with_note=False))
             ui.why_popover(ui.split_reasons(note_of.at[vid, "top_reasons"]) if vid in note_of.index else None,
                            "the Recall history above", recalls_not_checked)
+            note = ui.outlook_make_note(cars.at[vid, "make"], level, by_make)
+            if note:
+                st.html(ui.make_note_html(note))
     st.html(f'<div class="aa-small" style="margin-top:8px">{ui.MODEL} · as of {ui.fmt_date(dates["outlook_as_of"])}</div>')
 
 # --- 6. export and share -------------------------------------------------------------------

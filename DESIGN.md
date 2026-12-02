@@ -210,8 +210,8 @@ the fuel gap, each recall count, each report count, each tier word.
 
 **Compare**, top to bottom: the compact band (title, setting pills, scoreboard cards); the
 section cards Cost to drive (road race, "Show details"), Recall history, Owner complaints,
-Recall outlook; Export. Outlook cards keep one order (dots, tier word, sentence, make note in
-small muted text), so the dots line up.
+Recall outlook; Export. Outlook cards keep one order (dots, tier word, sentence, "Why?", then
+the make note in small muted text), so the dots and the "Why?" buttons line up.
 
 **Home**, top to bottom: the teal band (slogan, search bar, chips, the drawing with live
 note cards); the statement about two cars and the road race, with "Open this comparison →"

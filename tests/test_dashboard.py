@@ -1074,3 +1074,14 @@ def test_outlook_cards_keep_the_same_order_so_the_dots_line_up():
         html = ui.outlook_card_html(make, "Medium", by_make, "2021-2025")
         assert html.index("aa-dots10") < html.index("Middle outlook") < html.index("model-years") \
             < html.index("aa-make-note")
+
+
+
+def test_outlook_card_can_leave_the_make_note_for_after_the_why_button():
+    by_make = pd.DataFrame({"make": ["HONDA"], "risk_level": ["Medium"], "make_tier_recalled": [0.52],
+                            "make_recalled": [0.58], "make_tier_status": ["not_separated"],
+                            "make_tier_note": ["Honda note"]})
+    assert "Honda note" not in ui.outlook_card_html("HONDA", "Medium", by_make, "2021-2025", with_note=False)
+    assert ui.outlook_make_note("HONDA", "Medium", by_make) == "Honda note"
+    assert ui.outlook_make_note("BMW", "Medium", by_make) is None
+    assert "aa-make-note" in ui.make_note_html("Honda note") and ui.make_note_html(None) == ""

@@ -1059,7 +1059,7 @@ def recall_timeline_chart(rows, end_date):
     return alt.layer(*layers).properties(height=48 * n + 30, padding={"left": 8, "right": 24})
 
 
-def outlook_card_html(make, level, by_make, backtest):
+def outlook_card_html(make, level, by_make, backtest, with_note=True):
     """The Recall outlook card: ten dots, the tier word and one sentence. For a
     make the tiers don't separate, the make note leads and the card is grey."""
     if level not in TIERS:
@@ -1077,9 +1077,22 @@ def outlook_card_html(make, level, by_make, backtest):
             f"{html.escape(TIERS[level][1])} outlook</div>"
             f'<div class="aa-small" style="margin-top:4px">'
             f"{html.escape(outlook_sentence(make, level, share, status, backtest))}</div>")
-    if note:
-        card += f'<div class="aa-small aa-make-note">{html.escape(note)}</div>'
+    if note and with_note:
+        card += make_note_html(note)
     return card
+
+
+def make_note_html(note):
+    """The make's note under an outlook card, in small muted text."""
+    return f'<div class="aa-small aa-make-note">{html.escape(note)}</div>' if note else ""
+
+
+def outlook_make_note(make, level, by_make):
+    """The make note for a car's tier, or None."""
+    if level not in TIERS or not len(by_make):
+        return None
+    m = by_make[(by_make.make == make) & (by_make.risk_level == level)]
+    return m.make_tier_note.iloc[0] if len(m) and not is_missing(m.make_tier_note.iloc[0]) else None
 
 
 def reasons_markdown(reasons):
