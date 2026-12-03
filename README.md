@@ -460,7 +460,7 @@ AutoAtlas was built by a team of five working in a highly collaborative manner, 
 
 | Member | GitHub | Role | Main contributions |
 | --- | --- | --- | --- |
-| Nada Ali | [@Nada-a-ali](https://github.com/Nada-a-ali) | Data ingestion and cleaning | Downloaded and cleaned the EPA, NHTSA and EIA data with Polars, built the EPA to NHTSA model-name matching, the validation audits and `src/pipeline.py` |
+| Nada Ali | [@Nada-a-ali](https://github.com/Nada-a-ali) | Data ingestion and transformation | Ingested EPA, NHTSA, and EIA data using Python; cleaned and standardized datasets with Polars; developed EPA–NHTSA model-name matching, validation audits, an automated pipeline (`src/pipeline.py`), and six passing Pytest tests. Prepared cleaned datasets for PostgreSQL integration. |
 | Annemarie Horn | [@annemariehorn](https://github.com/annemariehorn) | Database design and SQL | Designed the PostgreSQL schema and its ERD, wrote `compare_vehicles` and the views, the SQL tests and the real-data validation report |
 | Luel Beyene | [@luel-du](https://github.com/luel-du) | Loader, testing, CI and Docker | Built the database loader, the Python tests, the GitHub Actions CI and the Makefile, then the Docker image, the Docker Compose stack and the whole-system CI job, and wrote the principles and testing sections of this README |
 | Shahad Baalkhashir | [@parvxi](https://github.com/parvxi) | Recall data, machine learning and dashboard | Added owner complaints and NHTSA's complete recall file, built Recall Radar (features, training, scoring, model card and stress tests), and built the Streamlit dashboard and its design system |
