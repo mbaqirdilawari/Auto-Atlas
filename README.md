@@ -454,8 +454,20 @@ The tests that write to a database run only when `TEST_DATABASE_URL` is set. The
 
 GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every pull request and every push to `main`, against a PostgreSQL 16 container.
 
-## Project Collaboration
+## Team and Roles
 
-This ingestion and transformation pipeline is designed for integration into the shared AutoAtlas project repository.
+AutoAtlas was built by a team of five working in a highly collaborative manner, with every member taking complete ownership of their part. Everyone contributed to each other's work along the way, and the table below shows who led each part.
 
-PostgreSQL storage, SQL analytics, automated tests and continuous integration are in place. Orchestration with Prefect, the Streamlit dashboard and the Docker setup are in place. Deployment to a hosted service is not part of this repository yet.
+| Member | GitHub | Role | Main contributions |
+| --- | --- | --- | --- |
+| Nada Ali | [@Nada-a-ali](https://github.com/Nada-a-ali) | Data ingestion and cleaning | Downloaded and cleaned the EPA, NHTSA and EIA data with Polars, built the EPA to NHTSA model-name matching, the validation audits and `src/pipeline.py` |
+| Annemarie Horn | [@annemariehorn](https://github.com/annemariehorn) | Database design and SQL | Designed the PostgreSQL schema and its ERD, wrote `compare_vehicles` and the views, the SQL tests and the real-data validation report |
+| Luel Beyene | [@luel-du](https://github.com/luel-du) | Loader, testing, CI and Docker | Built the database loader, the Python tests, the GitHub Actions CI and the Makefile, then the Docker image, the Docker Compose stack and the whole-system CI job, and wrote the principles and testing sections of this README |
+| Shahad Baalkhashir | [@parvxi](https://github.com/parvxi) | Recall data, machine learning and dashboard | Added owner complaints and NHTSA's complete recall file, built Recall Radar (features, training, scoring, model card and stress tests), and built the Streamlit dashboard and its design system |
+| Muhammad Baqir | [@mbaqirdilawari](https://github.com/mbaqirdilawari) | Orchestration and project coordination | Set up the repository and the task allocation, built the Prefect flow (run order, retries, run checks and the weekly schedule), its tests and the architecture diagrams, and wrote the project report |
+
+### How we worked
+
+- Each part was built on its own branch and merged through a pull request.
+- GitHub Actions ran every test on each pull request, and a teammate reviewed it before it was merged.
+- Tasks, deadlines and handoffs were agreed in a shared Slack group and a task allocation sheet.
