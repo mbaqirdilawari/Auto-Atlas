@@ -20,6 +20,7 @@
 AutoAtlas is a data engineering project that integrates automotive information from multiple public sources to support vehicle comparisons.
 
 The full project report is in [docs/AutoAtlas_Report.pdf](docs/AutoAtlas_Report.pdf).
+
 The project walkthrough video is in [docs/AutoAtlas_Video.mp4](docs/AutoAtlas_Video.mp4).
 
 The platform is designed to help users compare vehicles based on fuel efficiency, estimated annual fuel expenses, and historical safety recalls.
